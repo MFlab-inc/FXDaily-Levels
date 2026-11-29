@@ -1,0 +1,679 @@
+#!/usr/bin/env python3
+"""
+朝の分析（東京の朝）v1.01 — 自前データだけで、9ペアの「今日の地図」をつくる。
+手順は ops/MORNING_BRIEF.md。出力（out.*）はリポジトリに入れない（保有中・口座の情報を含むため）。
+
+使うデータ（すべて自前。TradingView のデータは使わない）
+  FXDaily-Levels : intraday.json / h1-bars.json / latest.json / mtf-feed.json / risk.json /
+                   rates.json / economic-calendar.json / daytrade-plan.json / daytrade/log.csv /
+                   mtf/ny-daily-<ペア>.csv
+  CFTC-COT       : cot-feed.json
+  FX-Options-Levels : levels.csv（非公開）
+  エントリー記録（任意）: 保有中の行を JSON にしたもの（--positions）
+
+出力
+  --out-json : 計算結果（Claude が返事を書くときに読む）
+  --out-md   : そのまま返事に使える表（Markdown）
+  --out-rows : 「朝の分析」タブに追記する行（ヘッダーと同じ並び）
+  --out-push : 通知用の要点（3〜5行）
+  --mode auto: 定期タスク用。デイトレ点検（7:40）と重なる「指標」「デイトレプラン」の節を短くする
+
+売買の判断はしない。向き・位置・幅などの事実だけを出す。
+"""
+import argparse
+import csv
+import datetime as dt
+import json
+import math
+import os
+import sys
+from zoneinfo import ZoneInfo
+
+VERSION = "1.01"
+JST = ZoneInfo("Asia/Tokyo")
+NY = ZoneInfo("America/New_York")
+PAIRS = ["USDJPY", "EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF", "EURGBP", "EURJPY"]
+COT_SLUG = {"USDJPY": "usdjpy", "EURUSD": "eurusd", "GBPUSD": "gbpusd", "AUDUSD": "audusd", "EURJPY": "eurjpy"}
+DOW = "月火水木金土日"
+ZONE_JA = {"above_R2": "R2より上", "R1_to_R2": "R1〜R2", "Pivot_to_R1": "ピボット〜R1",
+           "S1_to_Pivot": "S1〜ピボット", "S2_to_S1": "S2〜S1", "below_S2": "S2より下"}
+SWING_JA = {"Swing Main Candidate": "本命", "Conditional Swing Candidate": "条件付き",
+            "Counter-trend Caution": "逆行に注意", "No Swing / Excluded": "対象外", "Insufficient Data": "データ不足"}
+
+
+def align_ja(a):
+    if not a:
+        return ""
+    if a == "0/3":
+        return "0/3（向きなし）"   # 「0/3」だけだとシートが日付と読むため
+    return a.replace(" Up", " 上").replace(" Down", " 下").replace("Mixed", "まちまち")
+
+# 「朝の分析」タブの見出し（列の並び）。エントリー記録と同じ名前の項目は、同じ見出しにしてある
+HEADERS = [
+    "日付", "記録日時", "曜日", "ペア", "現在値", "現在値の時刻", "前日終値", "前日終値から（pips）",
+    "週明けの窓（pips）", "向き 1時間足", "向き 4時間足", "向き 日足", "MTF 月足", "MTF 週足", "MTF 日足",
+    "MTF 一致", "MTF スイング区分", "ATR 1時間足pips", "ATR 4時間足pips", "ADR20 pips", "当日の値幅消化率%", "ピボットの位置",
+    "ピボット", "R1", "S1", "週σの中の位置（σ）", "週の上限1σ", "週の下限1σ", "週の上限2σ", "週の下限2σ",
+    "週の値幅÷±1σの幅（%）", "COT 投機筋の偏り（パーセンタイル）", "COT 投機筋の向き", "COT 4週の勢い",
+    "COT 締め日", "VIX", "VIX 1年の順位%", "日米2年金利差", "今日の重要指標", "デイトレプランの候補",
+    "データの注意", "本人の見立て", "メモ", "版",
+]
+
+
+# ---------------------------------------------------------------- 小さな道具
+def pip_of(sym):
+    return 0.01 if sym.endswith("JPY") else 0.0001
+
+
+def digits_of(sym):
+    return 3 if sym.endswith("JPY") else 5
+
+
+def rnd(v, d=1):
+    if v is None or (isinstance(v, float) and (math.isnan(v) or math.isinf(v))):
+        return None
+    return round(v, d)
+
+
+def fmt(v, d=1, sign=False):
+    if v is None:
+        return "—"
+    if abs(v) < 0.5 * 10 ** (-d):
+        v = 0.0   # 「-0.00」と出さない
+    s = f"{v:+.{d}f}" if sign else f"{v:.{d}f}"
+    return s
+
+
+def load_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def parse_iso(s):
+    if not s:
+        return None
+    try:
+        s = s.replace("Z", "+00:00")
+        d = dt.datetime.fromisoformat(s)
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=JST)
+        return d
+    except Exception:
+        return None
+
+
+def jst_naive(s):
+    """'YYYY-MM-DD HH:MM'（日本時間）→ aware datetime"""
+    return dt.datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=JST)
+
+
+def server_time(d):
+    """MT4 のサーバー時刻（ニューヨーク時刻＋7時間）を、タイムゾーンなしで返す"""
+    ny = d.astimezone(NY).replace(tzinfo=None)
+    return ny + dt.timedelta(hours=7)
+
+
+def ema_series(values, n):
+    """MT4 の iMA(MODE_EMA) と同じ形：最初の値から始め、2/(n+1) で更新する"""
+    out = []
+    a = 2.0 / (n + 1)
+    e = None
+    for v in values:
+        e = v if e is None else e + a * (v - e)
+        out.append(e)
+    return out
+
+
+def atr_sma(bars, n=14):
+    """MT4 の iATR と同じ形：真の値幅（TR）の単純平均。bars は確定足（古い→新しい）"""
+    if len(bars) < n + 1:
+        return None
+    trs = []
+    for i in range(1, len(bars)):
+        h, l, pc = bars[i]["h"], bars[i]["l"], bars[i - 1]["c"]
+        trs.append(max(h - l, abs(h - pc), abs(l - pc)))
+    return sum(trs[-n:]) / n
+
+
+def trend(closes):
+    """エントリー記録（TradeJournal）と同じ物差し。
+    上＝終値＞EMA20＞EMA50 かつ EMA20 が3本前より上／下＝その逆／それ以外は横"""
+    if len(closes) < 60:
+        return ""
+    e20 = ema_series(closes, 20)
+    e50 = ema_series(closes, 50)
+    c, a, b, ap = closes[-1], e20[-1], e50[-1], e20[-4]
+    if c > a > b and a > ap:
+        return "上"
+    if c < a < b and a < ap:
+        return "下"
+    return "横"
+
+
+def h4_from_h1(h1):
+    """1時間足を MT4 と同じ区切り（サーバー時刻 0・4・8…時＝NYクローズ起点）で4時間足にまとめる。
+    最後の、まだ4本そろっていない（形成中の）足は除く"""
+    buckets = []
+    for b in h1:
+        st = server_time(jst_naive(b["time_jst"]))
+        key = st.replace(hour=st.hour - st.hour % 4, minute=0)
+        if buckets and buckets[-1]["key"] == key:
+            x = buckets[-1]
+            x["h"] = max(x["h"], b["h"]); x["l"] = min(x["l"], b["l"]); x["c"] = b["c"]; x["n"] += 1
+        else:
+            buckets.append({"key": key, "o": b["o"], "h": b["h"], "l": b["l"], "c": b["c"], "n": 1})
+    if not h1:
+        return []
+    last_end = server_time(jst_naive(h1[-1]["time_jst"])) + dt.timedelta(hours=1)
+    return [x for x in buckets if x["key"] + dt.timedelta(hours=4) <= last_end]
+
+
+def week_monday_jst(now):
+    """その週の月曜の日付（JST の日付で。土日は前の週）。FX-Options-Levels の週のキー"""
+    d = now.astimezone(JST).date()
+    back = d.weekday()  # 月=0
+    return d - dt.timedelta(days=back)
+
+
+def week_start_server(now):
+    """今週の始まり（サーバー時刻の月曜 0:00 ＝ NY の日曜 17:00）"""
+    st = server_time(now)
+    monday = (st - dt.timedelta(days=st.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+    return monday
+
+
+def prev_business_day(d):
+    d = d - dt.timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= dt.timedelta(days=1)
+    return d
+
+
+# ---------------------------------------------------------------- 本体
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", required=True, help="フィードを置いたフォルダ")
+    ap.add_argument("--positions", help="エントリー記録の保有中の行（JSON の配列。見出し→値）")
+    ap.add_argument("--now", help="現在時刻（ISO。試験用）")
+    ap.add_argument("--out-json", required=True)
+    ap.add_argument("--out-md", required=True)
+    ap.add_argument("--out-rows", required=True)
+    ap.add_argument("--out-push", help="通知用の要点（3〜5行）の書き出し先")
+    ap.add_argument("--mode", default="chat", choices=["chat", "auto"], help="auto＝定期タスク用（重なる節を短くする）")
+    ap.add_argument("--long-hold-note", default="", help="長期保有の行に添える一言（例：年末に処理予定）")
+    a = ap.parse_args()
+
+    now = parse_iso(a.now) if a.now else dt.datetime.now(JST)
+    now = now.astimezone(JST)
+    today = now.date()
+    D = a.data
+    notes = []      # 全体の注意
+    fresh = []      # データの鮮度（表示用）
+
+    intraday = load_json(os.path.join(D, "intraday.json"))
+    h1 = load_json(os.path.join(D, "h1-bars.json"))
+    daily = load_json(os.path.join(D, "latest.json"))
+    mtf = load_json(os.path.join(D, "mtf-feed.json"))
+    risk = load_json(os.path.join(D, "risk.json"))
+    rates = load_json(os.path.join(D, "rates.json"))
+    cal = load_json(os.path.join(D, "economic-calendar.json"))
+    plan = load_json(os.path.join(D, "daytrade-plan.json"))
+    cot = load_json(os.path.join(D, "cot-feed.json"))
+
+    # ---- 鮮度
+    def age_min(s):
+        t = parse_iso(s)
+        return None if not t else (now - t).total_seconds() / 60
+
+    def add_fresh(name, ok, text):
+        fresh.append({"name": name, "ok": ok, "text": text})
+        if not ok:
+            notes.append(f"{name}：{text}")
+
+    if intraday:
+        m = age_min(intraday.get("as_of"))
+        add_fresh("現在値", m is not None and m <= 40,
+                  f"{parse_iso(intraday['as_of']).strftime('%m/%d %H:%M')}（{int(m)}分前）" if m is not None else "時刻なし")
+    else:
+        add_fresh("現在値", False, "読めません")
+    if h1:
+        m = age_min(h1.get("as_of"))
+        last = h1["pairs"]["USDJPY"][-1]["time_jst"] if h1.get("pairs", {}).get("USDJPY") else "?"
+        add_fresh("1時間足", m is not None and m <= 75, f"最後の確定足 {last[5:]}（{int(m)}分前に更新）" if m is not None else "時刻なし")
+    else:
+        add_fresh("1時間足", False, "読めません")
+    exp_session = prev_business_day(today)   # 月曜なら金曜（日足の更新は火〜土の朝だけ）
+    if daily:
+        sd = daily.get("sessionDate")
+        ok = sd == exp_session.isoformat()
+        add_fresh("日足の節目", ok, f"{sd} の日足" + ("" if ok else f"（{exp_session.isoformat()} の分のはず。まだ更新されていない）"))
+    else:
+        add_fresh("日足の節目", False, "読めません")
+    if mtf:
+        ok = mtf.get("status") == "ok" and mtf.get("data_base_date") == exp_session.isoformat()
+        add_fresh("MTF判定", ok, f"{mtf.get('data_base_date')} まで・{mtf.get('status')}")
+    if cal:
+        ok = cal.get("date") == today.isoformat()
+        add_fresh("指標カレンダー", ok, f"{cal.get('date')} の分" + ("" if ok else "（今日の分ではない）"))
+    else:
+        add_fresh("指標カレンダー", False, "読めません")
+    if rates:
+        jp = (rates.get("jp2y") or {}).get("date")
+        us = (rates.get("us2y") or {}).get("date")
+        ok = bool(rates.get("jp2y", {}).get("fresh")) and bool(rates.get("us2y", {}).get("fresh"))
+        add_fresh("日米2年金利", ok, f"米 {us}・日 {jp}")
+
+    # ---- σ（今週）
+    wk = week_monday_jst(now).isoformat()
+    sigma = {}
+    try:
+        with open(os.path.join(D, "levels.csv"), encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                if r["date"] == wk:
+                    sigma[r["symbol"]] = {k: float(r[k]) for k in ("upper2", "upper1", "lower1", "lower2")}
+        add_fresh("週σ", bool(sigma), f"{wk} の週" + ("" if sigma else "（この週の行がない）"))
+    except Exception:
+        add_fresh("週σ", False, "levels.csv が読めません")
+
+    # ---- COT
+    cot_date = None
+    if cot:
+        cot_date = cot["symbols"]["usdjpy"]["latest"]["date"]
+        cd = dt.date.fromisoformat(cot_date)
+        # 公表は締め日（火曜）の3日後の金曜 15:30（米東部）＝日本の土曜の朝。直近の土曜の4日前の火曜が入っているはず
+        last_sat = today - dt.timedelta(days=(today.weekday() - 5) % 7)
+        exp_cot = last_sat - dt.timedelta(days=4)
+        ok = cd >= exp_cot
+        add_fresh("COT", ok, f"{cot_date} 締め" + ("" if ok else f"（{exp_cot.isoformat()} 締めの分はまだ入っていない）"))
+
+    # ---- 地合い
+    sent = (intraday or {}).get("sentiment", {})
+    vix = sent.get("VIX", {})
+    vixr = (risk or {}).get("vix", {})
+    market = {
+        "vix": vix.get("value"), "vix_chg_pct": vix.get("changePct"),
+        "vix_rank": vixr.get("rank_pct"), "vix_rank_date": vixr.get("date"),
+        "vix_count_le": vixr.get("count_le"), "vix_window": vixr.get("window"),
+        "dxy": sent.get("DXY", {}).get("value"), "dxy_chg_pct": sent.get("DXY", {}).get("changePct"),
+        "us10y": sent.get("US10Y", {}).get("value"), "us10y_chg": sent.get("US10Y", {}).get("change"),
+        "us500_chg_pct": sent.get("US500", {}).get("changePct"),
+    }
+    if rates:
+        market["us2y"] = rates.get("us2y", {}).get("value")
+        market["jp2y"] = rates.get("jp2y", {}).get("value")
+        sp = rates.get("spread", {})
+        market["spread"] = sp.get("value"); market["spread_date"] = sp.get("date")
+        c5 = rates.get("change_5d", {})
+        market["spread_5d_bp"] = (c5.get("spread") or {}).get("value_bp")
+        jd = rates.get("judgment") or {}
+        market["rates_judgment"] = jd.get("label")
+        market["rates_judgment_reason"] = jd.get("reason")
+
+    # ---- 指標（今日）
+    events = []
+    if cal and cal.get("date") == today.isoformat():
+        for e in cal.get("events", []):
+            events.append({"time": e["time_jst"], "ccy": e["currency"], "impact": e["impact"],
+                           "event": e["event"], "forecast": e.get("forecast"), "previous": e.get("previous"),
+                           "passed": parse_iso(e["datetime_jst"]) <= now if e.get("datetime_jst") else False})
+
+    # ---- デイトレプラン（今日）
+    dplan = {"plan_date": None, "run": None, "order_ok": None, "rows": [], "rejections": None, "banners": []}
+    if plan:
+        dplan.update({"plan_date": plan.get("plan_date"), "run": plan.get("run"), "order_ok": plan.get("order_ok"),
+                      "banners": plan.get("banners") or [],
+                      "rejections": (plan.get("summary") or {}).get("rejections_text"),
+                      "designs": [d.get("generated_at") for d in plan.get("designs", [])]})
+    try:
+        with open(os.path.join(D, "log.csv"), encoding="utf-8") as f:
+            rows = [r for r in csv.DictReader(f) if r["plan_date"] == today.isoformat()]
+        latest = {}
+        for r in rows:
+            k = (r["setup"], r["symbol"], r["side"], r["entry_low"], r["entry_high"])
+            if r["run"] in ("design", "design-b"):
+                latest.setdefault(k, {}).update({"design": r})
+            else:
+                latest.setdefault(k, {}).update({"status": r})
+        for k, v in latest.items():
+            d = v.get("design")
+            if not d:
+                continue
+            s = v.get("status") or {}
+            if s.get("reached") == "取消(再設計)":
+                continue   # 作り直された案は出さない（新しい案が別の行で出る）
+            dplan["rows"].append({
+                "setup": d["setup"], "symbol": d["symbol"], "side": "買い" if d["side"] == "buy" else "売り",
+                "entry": f"{d['entry_low']}〜{d['entry_high']}", "sl_a": d["sl_a"], "tp_a": d["tp_a"],
+                "sl_b": d["sl_b"], "tp_b": d["tp_b"], "rr_a": d["rr_a"], "rr_b": d["rr_b"],
+                "expires": d["expires_at"][11:16], "generated": d["generated_at"][11:16],
+                "state": s.get("reached") or "（設計のまま）",
+            })
+    except Exception:
+        pass
+    if dplan["plan_date"] != today.isoformat():
+        notes.append(f"デイトレプラン：今日（{today.isoformat()}）の分がまだない（最新 {dplan['plan_date']}）")
+
+    # ---- ペアごと
+    week_srv = week_start_server(now)
+    pairs_out = []
+    rows_out = []
+    for sym in PAIRS:
+        pip = pip_of(sym); dg = digits_of(sym)
+        p_note = []
+        it = ((intraday or {}).get("pairs") or {}).get(sym) or {}
+        dl = ((daily or {}).get("pairs") or {}).get(sym) or {}
+        price = it.get("price")
+        bars = ((h1 or {}).get("pairs") or {}).get(sym) or []
+        closes = [b["c"] for b in bars]
+        t_h1 = trend(closes)
+        atr_h1 = atr_sma(bars)
+        h4 = h4_from_h1(bars)
+        t_h4 = trend([b["c"] for b in h4])
+        atr_h4 = atr_sma(h4)
+        if len(h4) < 60:
+            p_note.append("4時間足の本数不足")
+        # 日足（NY17時区切り）
+        dbars = []
+        try:
+            with open(os.path.join(D, f"ny-daily-{sym}.csv"), encoding="utf-8") as f:
+                for r in csv.DictReader(f):
+                    dbars.append({"d": r["date_ny"], "o": float(r["open"]), "h": float(r["high"]),
+                                  "l": float(r["low"]), "c": float(r["close"])})
+        except Exception:
+            p_note.append("日足CSVなし")
+        t_d1 = trend([b["c"] for b in dbars])
+        prev_close = dl.get("prevClose")
+        from_prev = (price - prev_close) / pip if (price is not None and prev_close) else None
+        # 週明けの窓（月曜だけ）：今週最初の1時間足の始値 − 金曜の終値
+        gap = None
+        wk_bars = [b for b in bars if server_time(jst_naive(b["time_jst"])) >= week_srv]
+        if now.weekday() == 0 and wk_bars and dbars:
+            gap = (wk_bars[0]["o"] - dbars[-1]["c"]) / pip
+        # MTF
+        m = next((x for x in (mtf or {}).get("symbols", []) if x.get("symbol") == sym), {}) or {}
+        mm, mw, md = (m.get("monthly") or {}).get("direction"), (m.get("weekly") or {}).get("direction"), (m.get("daily") or {}).get("direction")
+        # σ
+        sg = sigma.get(sym)
+        s_pos = s_used = None
+        if sg and price is not None:
+            c = (sg["upper1"] + sg["lower1"]) / 2; s = (sg["upper1"] - sg["lower1"]) / 2
+            s_pos = (price - c) / s if s > 0 else None
+            this_week = str((intraday or {}).get("session_date") or "") >= week_srv.date().isoformat()
+            hs = [b["h"] for b in wk_bars] + [price] + ([it["today_high"]] if this_week and it.get("today_high") else [])
+            ls = [b["l"] for b in wk_bars] + [price] + ([it["today_low"]] if this_week and it.get("today_low") else [])
+            hi, lo = max(hs), min(ls)
+            s_used = (hi - lo) / (sg["upper1"] - sg["lower1"]) * 100
+        # COT
+        cslug = COT_SLUG.get(sym)
+        cst = None
+        if cot and cslug and cslug in cot.get("symbols", {}):
+            v = cot["symbols"][cslug]
+            stt = v.get("state") or {}
+            up = stt.get("side") == "long"
+            bias = {"extreme": "極端", "biased": "偏りあり", "neutral": "中立"}.get(stt.get("bias"), "")
+            cst = {"pct": stt.get("percentile_all"), "side": ("上昇方向" if up else "下落方向") + (f"（{bias}）" if bias else ""),
+                   "mom": stt.get("momentum_label"), "week": (v.get("weekly_move") or {}).get("judgment"),
+                   "date": (v.get("latest") or {}).get("date")}
+        # 指標（このペアの通貨）
+        ccy = {sym[:3], sym[3:]}
+        ev_here = [e for e in events if e["ccy"] in ccy]
+        ev_text = " / ".join(f"{e['time']} {e['ccy']} {e['event']}{'★' if e['impact'] == 'High' else ''}" for e in ev_here) or "なし"
+        plan_here = [r for r in dplan["rows"] if r["symbol"] == sym]
+        plan_text = " / ".join(f"型{r['setup']} {r['side']} {r['entry']}（{r['state']}）" for r in plan_here) or "なし"
+
+        po = {
+            "symbol": sym, "price": price, "price_digits": dg, "prev_close": prev_close,
+            "from_prev": rnd(from_prev), "gap": rnd(gap),
+            "trend_h1": t_h1, "trend_h4": t_h4, "trend_d1": t_d1,
+            "mtf_m": mm, "mtf_w": mw, "mtf_d": md, "mtf_align": align_ja(m.get("alignment_score")),
+            "mtf_swing": SWING_JA.get(m.get("swing_status"), m.get("swing_status") or ""),
+            "atr_h1": rnd(atr_h1 / pip if atr_h1 else None), "atr_h4": rnd(atr_h4 / pip if atr_h4 else None),
+            "adr20": dl.get("adr20Pips"), "adr_used_pct": it.get("adr_used_pct"),
+            "zone": ZONE_JA.get(it.get("price_zone"), it.get("price_zone")),
+            "pivot": dl.get("pivot"), "r1": dl.get("r1"), "s1": dl.get("s1"),
+            "prev_high": dl.get("prevHigh"), "prev_low": dl.get("prevLow"),
+            "sigma": sg, "sigma_pos": rnd(s_pos, 2), "sigma_used": rnd(s_used, 0),
+            "to_u1": rnd((sg["upper1"] - price) / pip) if sg and price else None,
+            "to_l1": rnd((price - sg["lower1"]) / pip) if sg and price else None,
+            "cot": cst, "events": ev_here, "plan": plan_here, "notes": p_note,
+        }
+        pairs_out.append(po)
+        rows_out.append([
+            today.isoformat(), now.strftime("%Y-%m-%d %H:%M") + " JST", DOW[now.weekday()], sym,
+            price, (parse_iso((intraday or {}).get("as_of")) or now).strftime("%H:%M"), prev_close,
+            po["from_prev"], po["gap"] if po["gap"] is not None else "",
+            t_h1, t_h4, t_d1, mm or "", mw or "", md or "", po["mtf_align"] or "", po["mtf_swing"],
+            po["atr_h1"], po["atr_h4"], po["adr20"], po["adr_used_pct"], po["zone"] or "",
+            po["pivot"], po["r1"], po["s1"],
+            po["sigma_pos"] if po["sigma_pos"] is not None else "",
+            sg["upper1"] if sg else "", sg["lower1"] if sg else "", sg["upper2"] if sg else "", sg["lower2"] if sg else "",
+            po["sigma_used"] if po["sigma_used"] is not None else "",
+            cst["pct"] if cst else "", cst["side"] if cst else "", (cst or {}).get("mom") or "", (cst or {}).get("date") or "",
+            market.get("vix"), market.get("vix_rank"), market.get("spread") if market.get("spread") is not None else "",
+            ev_text, plan_text, " / ".join(p_note + [n for n in notes if not n.startswith("デイトレプラン")]),
+            "", "", VERSION,
+        ])
+
+    # ---- 保有中（エントリー記録）
+    positions = []
+    if a.positions:
+        raw = load_json(a.positions) or []
+        if isinstance(raw, dict):   # シートの値そのまま：{"headers": [...], "rows": [[...], ...]}
+            hd = raw.get("headers") or []
+            raw = [dict(zip(hd, r + [""] * (len(hd) - len(r)))) for r in raw.get("rows", [])]
+        prices = {p["symbol"]: p["price"] for p in pairs_out}
+        for r in raw:
+            sym = str(r.get("銘柄", ""))[:6].upper()
+            if r.get("決済日時") or not r.get("口座"):
+                continue
+            pip = pip_of(sym)
+            op = float(r.get("建値") or 0)
+            pr = prices.get(sym)
+            side = r.get("売買")
+            now_pips = None
+            if pr and op:
+                now_pips = (pr - op) / pip if side == "買い" else (op - pr) / pip
+            opened = None
+            try:
+                opened = dt.datetime.strptime(str(r.get("建てた日時")), "%Y/%m/%d %H:%M").replace(tzinfo=JST)
+            except Exception:
+                pass
+            days = (now - opened).days if opened else None
+            hist = str(r.get("NYクローズ含み損益の履歴") or "")
+            last_nyc = None
+            last_nyc_label = hist.split(" / ")[-1].strip() if hist else ""
+            if hist:
+                try:
+                    last_nyc = float(last_nyc_label.split(" ")[-1])
+                except Exception:
+                    last_nyc = None
+            positions.append({
+                "acct": str(r.get("口座")), "ticket": str(r.get("チケット")), "symbol": sym, "side": side,
+                "lots": r.get("ロット"), "open": op, "opened": r.get("建てた日時"), "days": days,
+                "sl": r.get("最初の損切り") or "", "tp": r.get("最初の利確") or "",
+                "target": r.get("分析対象"), "origin": r.get("出どころ"),
+                "now_pips": rnd(now_pips), "nyc_count": r.get("NYクローズ回数") or "", "nyc_hist": hist,
+                "last_nyc": last_nyc, "last_nyc_label": last_nyc_label,
+                "rule40": (last_nyc is not None and last_nyc < -40), "rule20": (last_nyc is not None and last_nyc < -20),
+                "long_hold": days is not None and days >= 30,
+            })
+
+    hl = []
+    for word in ("上", "下"):
+        xs = [p["symbol"] for p in pairs_out if p["trend_h1"] == p["trend_h4"] == p["trend_d1"] == word]
+        if xs:
+            hl.append(f"1時間足・4時間足・日足の向きがそろって{word}：" + "・".join(xs))
+    xs = [p["symbol"] for p in pairs_out if p["mtf_swing"] == "本命"]
+    if xs:
+        hl.append("MTF のスイング区分が「本命」：" + "・".join(f"{p['symbol']}（{p['mtf_align']}）" for p in pairs_out if p["mtf_swing"] == "本命"))
+    xs = [f"{p['symbol']}（{p['sigma_pos']:+.2f}σ）" for p in pairs_out if p["sigma_pos"] is not None and abs(p["sigma_pos"]) >= 1]
+    if xs:
+        hl.append("今週の±1σの外にいる：" + "・".join(xs))
+    xs = [f"{p['symbol']}（{p['adr_used_pct']:.0f}%）" for p in pairs_out if (p["adr_used_pct"] or 0) >= 70]
+    if xs:
+        hl.append("当日の値幅をADRの70%以上使った：" + "・".join(xs))
+    xs = [f"{p['symbol']}（{fmt(p['gap'], 1, True)}p）" for p in pairs_out if p["gap"] is not None and abs(p["gap"]) >= 10]
+    if xs:
+        hl.append("週明けの窓が10pips以上：" + "・".join(xs))
+    hi_ev = [e for e in events if e["impact"] == "High" and not e["passed"]]
+    if hi_ev:
+        hl.append("この後の重要度 高の指標：" + "・".join(f"{e['time']} {e['ccy']} {e['event']}" for e in hi_ev))
+    if (market.get("vix_rank") or 0) >= 70:
+        hl.append(f"VIX が過去1年の中で高い位置（{market['vix_rank']}%＝{market.get('vix_window')}営業日のうち{market.get('vix_count_le')}日がこの値以下）")
+    rule_hits = [x for x in positions if x["target"] == "○" and x["rule40"]]
+    if rule_hits:
+        hl.append("NYクローズで含み損40pips超（検討中のルールの対象）：" + "・".join(f"{x['acct']} {x['symbol']} {x['side']}" for x in rule_hits))
+
+    out = {"version": VERSION, "mode": a.mode, "long_hold_note": a.long_hold_note, "highlights": hl, "now": now.isoformat(), "today": today.isoformat(), "dow": DOW[now.weekday()],
+           "week": wk, "fresh": fresh, "notes": notes, "market": market, "events": events,
+           "daytrade_plan": dplan, "pairs": pairs_out, "positions": positions, "cot_date": cot_date}
+    with open(a.out_json, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=1)
+    with open(a.out_rows, "w", encoding="utf-8") as f:
+        json.dump({"headers": HEADERS, "rows": rows_out}, f, ensure_ascii=False)
+    with open(a.out_md, "w", encoding="utf-8") as f:
+        f.write(render_md(out))
+    if a.out_push:
+        with open(a.out_push, "w", encoding="utf-8") as f:
+            f.write(render_push(out))
+    print(f"ok: {len(pairs_out)} pairs, {len(events)} events, {len(positions)} positions, notes={len(notes)}")
+
+
+# ---------------------------------------------------------------- 表の組み立て
+def render_md(o):
+    L = []
+    n = o["now"][:16].replace("T", " ")
+    L.append(f"## 朝の分析 {o['today'][5:].replace('-', '/')}（{o['dow']}）{n[11:]}")
+    L.append("")
+    L.append("**データ**：" + "／".join(("✓" if x["ok"] else "⚠") + f"{x['name']} {x['text']}" for x in o["fresh"]))
+    L.append("")
+    if o.get("highlights"):
+        L.append("### 0. 目立つ点（数字から機械的に拾ったもの）")
+        for h in o["highlights"]:
+            L.append(f"- {h}")
+        L.append("")
+    m = o["market"]
+    L.append("### 1. 地合い")
+    L.append(f"- VIX {fmt(m.get('vix'), 2)}（前日比 {fmt(m.get('vix_chg_pct'), 1, True)}%）・1年の中の順位 {fmt(m.get('vix_rank'), 1)}%（{m.get('vix_rank_date')}）")
+    L.append(f"- ドル指数 {fmt(m.get('dxy'), 2)}（{fmt(m.get('dxy_chg_pct'), 2, True)}%）・米10年 {fmt(m.get('us10y'), 3)}%（{fmt(m.get('us10y_chg'), 3, True)}）・S&P500 {fmt(m.get('us500_chg_pct'), 2, True)}%")
+    if m.get("us2y") is not None:
+        L.append(f"- 日米2年：米 {m.get('us2y')}%・日 {m.get('jp2y')}%・差 {fmt(m.get('spread'), 3)}%pt（{m.get('spread_date')}）・5営業日で {fmt(m.get('spread_5d_bp'), 1, True)}bp・判定 {m.get('rates_judgment') or '—'}" + (f"（{m.get('rates_judgment_reason')}）" if m.get('rates_judgment_reason') else ""))
+    L.append("")
+    L.append("### 2. 今日の重要指標（日本時間・★は重要度 高）")
+    if o.get("mode") == "auto":
+        hi = [e for e in o["events"] if e["impact"] == "High"]
+        L.append(("重要度 高：" + "・".join(f"{e['time']}{'（済）' if e['passed'] else ''} {e['ccy']} {e['event']}" for e in hi)) if hi else "重要度 高：なし")
+        L.append(f"（重要度 中も含めた {len(o['events'])}件の一覧・祝日は 7:40 のデイトレ点検を参照）")
+    elif o["events"]:
+        L.append("| 時刻 | 通貨 | 指標 | 予想 | 前回 |")
+        L.append("|---|---|---|---|---|")
+        for e in o["events"]:
+            L.append(f"| {e['time']}{'（済）' if e['passed'] else ''} | {e['ccy']} | {e['event']}{'★' if e['impact'] == 'High' else ''} | {e['forecast'] or '—'} | {e['previous'] or '—'} |")
+    else:
+        L.append("なし（重要度 高・中）")
+    L.append("")
+    L.append("### 3. ペアごと（向きはエントリー記録と同じ物差し：終値・EMA20・EMA50）")
+    L.append("| ペア | 現在値 | 前日比 | 向き 1H/4H/日 | MTF（月週日） | スイング | ATR 1H | ADR消化 | ピボット |")
+    L.append("|---|---|---|---|---|---|---|---|---|")
+    for p in o["pairs"]:
+        pr = f"{p['price']:.{p['price_digits']}f}" if p["price"] is not None else "—"
+        gap = f"（窓 {fmt(p['gap'], 1, True)}）" if p["gap"] is not None and abs(p["gap"]) >= 1 else ""
+        L.append(f"| {p['symbol']} | {pr} | {fmt(p['from_prev'], 1, True)}{gap} | {p['trend_h1'] or '—'}/{p['trend_h4'] or '—'}/{p['trend_d1'] or '—'} | "
+                 f"{p['mtf_m'] or '—'}{p['mtf_w'] or '—'}{p['mtf_d'] or '—'} {p['mtf_align'] or ''} | {p['mtf_swing'] or '—'} | {fmt(p['atr_h1'])} | {fmt(p['adr_used_pct'], 0)}% | {p['zone'] or '—'} |")
+    L.append("")
+    L.append(f"### 4. 今週の週σ（{o['week']} の週）")
+    L.append("| ペア | −2σ | −1σ | +1σ | +2σ | 今の位置 | +1σまで | −1σまで | 週の値幅÷±1σ幅 |")
+    L.append("|---|---|---|---|---|---|---|---|---|")
+    for p in o["pairs"]:
+        s = p["sigma"]
+        if not s:
+            L.append(f"| {p['symbol']} | — | — | — | — | — | — | — | — |")
+            continue
+        d = p["price_digits"]
+        L.append(f"| {p['symbol']} | {s['lower2']:.{d}f} | {s['lower1']:.{d}f} | {s['upper1']:.{d}f} | {s['upper2']:.{d}f} | "
+                 f"{fmt(p['sigma_pos'], 2, True)}σ | {fmt(p['to_u1'])}p | {fmt(p['to_l1'])}p | {fmt(p['sigma_used'], 0)}% |")
+    L.append("")
+    L.append("過去の当たり方（2025-10〜・10ペア60週）：週の終値が±1σの内側 70.5%／週のうちに1σへ届く 54.0%／届いた後に週末までに内側へ戻る 46.3%／同じ週に2σまで伸びる 19.9%")
+    L.append("")
+    L.append(f"### 5. COT（{o['cot_date']} 締め。背景だけ：翌週の方向の予測力は確認できなかった）")
+    L.append("| ペア | 投機筋の向き | 偏り（全期間の中の位置） | 4週の勢い | 週次判定 |")
+    L.append("|---|---|---|---|---|")
+    for p in o["pairs"]:
+        c = p["cot"]
+        if c:
+            L.append(f"| {p['symbol']} | {c['side']} | {fmt(c['pct'], 1)} | {c['mom'] or '—'} | {c['week'] or '—'} |")
+    L.append("")
+    L.append("### 6. 保有中（エントリー記録から・現在値は目安）")
+    ps = o["positions"]
+    mine = [x for x in ps if x["target"] == "○" and not x["long_hold"]]
+    longs = [x for x in ps if x["target"] == "○" and x["long_hold"]]
+    others = [x for x in ps if x["target"] != "○"]
+    if not ps:
+        L.append("なし（またはエントリー記録を読んでいない）")
+    if mine:
+        L.append("| 口座 | ペア | 売買 | ロット | 建値 | 今 | 直近のNYクローズ時点 | 検討中のNYクローズのルール |")
+        L.append("|---|---|---|---|---|---|---|---|")
+        for x in mine:
+            rule = "当てはまる（含み損40pips超）" if x["rule40"] else ("20pips超・40pips以下" if x["rule20"] else "当てはまらない")
+            if x["last_nyc"] is None:
+                rule = "まだNYクローズをまたいでいない"
+            L.append(f"| {x['acct']} | {x['symbol']} | {x['side']} | {x['lots']} | {x['open']} | {fmt(x['now_pips'], 1, True)}p | {(x['last_nyc_label'] + 'p') if x['last_nyc'] is not None else '—'} | {rule} |")
+    if longs:
+        tot = {}
+        for x in longs:
+            tot.setdefault(x["acct"], []).append(f"{x['symbol']} {x['side']} {x['lots']}（{x['opened'][:10]}・{fmt(x['now_pips'], 0, True)}p）")
+        for k, v in tot.items():
+            L.append(f"- 長期保有（30日以上）{k}：" + "、".join(v) + (f"（{o['long_hold_note']}）" if o.get("long_hold_note") else ""))
+    if others:
+        grp = {}
+        for x in others:
+            grp.setdefault(f"{x['acct']}・{x['origin']}", []).append(f"{x['symbol']} {x['side']}")
+        L.append(f"- 分析の対象外 {len(others)}本：" + "／".join(f"{k}：{'、'.join(v)}" for k, v in grp.items()))
+    L.append("")
+    dp = o["daytrade_plan"]
+    L.append(f"### 7. デイトレプラン（{dp.get('plan_date')}・{dp.get('run')}・{'発注可' if dp.get('order_ok') else '発注不可'}）")
+    if o.get("mode") == "auto":
+        if dp["rows"]:
+            L.append("候補 " + str(len(dp["rows"])) + "件：" + " / ".join(f"{r['symbol']} {r['side']} 型{r['setup']}（{r['state']}）" for r in dp["rows"]) + "（価格・検算は 7:40 のデイトレ点検を参照）")
+        else:
+            L.append("今日の候補はなし（条件未達の案の表は 7:40 のデイトレ点検を参照）")
+    elif dp["rows"]:
+        L.append("| 型 | ペア | 売買 | Entry帯 | SL A／B | TP A／B | RR A／B | 期限 | 状態 |")
+        L.append("|---|---|---|---|---|---|---|---|---|")
+        for r in dp["rows"]:
+            L.append(f"| {r['setup']} | {r['symbol']} | {r['side']} | {r['entry']} | {r['sl_a'] or '—'}／{r['sl_b'] or '—'} | {r['tp_a'] or '—'}／{r['tp_b'] or '—'} | {r['rr_a'] or '—'}／{r['rr_b'] or '—'} | {r['expires']} | {r['state']} |")
+    else:
+        rj = dp.get("rejections") or {}
+        rj_text = "・".join(f"{k}{v}" for k, v in rj.items() if v)
+        L.append(f"今日の候補はなし" + (f"（落ちた理由：{rj_text}）" if rj_text else ""))
+    for b in dp.get("banners") or []:
+        L.append(f"- {b}")
+    L.append("")
+    if o["notes"]:
+        L.append("**データの注意**：" + "／".join(o["notes"]))
+    return "\n".join(L) + "\n"
+
+
+def render_push(o):
+    """通知用の要点（3〜5行）。1行目は要約"""
+    warn = [x["name"] for x in o["fresh"] if not x["ok"]]
+    ps = [x for x in o["positions"] if x["target"] == "○" and not x["long_hold"]]
+    hits = [x for x in ps if x["rule40"]]
+    head = f"朝の分析 {o['today'][5:].replace('-', '/')}（{o['dow']}）：" + (f"⚠古いデータ {'・'.join(warn)}" if warn else "データ異常なし")
+    head += f"／保有中（本人の判断・30日未満）{len(ps)}本" + (f"・NYクローズで含み損40pips超 " + "、".join(f"{x['symbol']} {x['side']}" for x in hits) if hits else "")
+    lines = [head]
+    for h in o["highlights"]:
+        if h.startswith("NYクローズで含み損40pips超"):
+            continue   # 1行目に入れた
+        lines.append("・" + h)
+        if len(lines) >= 4:
+            break
+    lines.append("表は本文に。見立て（買い目線・売り目線・様子見）を返信すれば記録します")
+    return "\n".join(lines[:5]) + "\n"
+
+
+if __name__ == "__main__":
+    main()
