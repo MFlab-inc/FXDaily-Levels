@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-朝の分析（東京の朝）v1.01 — 自前データだけで、9ペアの「今日の地図」をつくる。
+朝の分析（東京の朝）v1.02 — 自前データだけで、9ペアの「今日の地図」をつくる。
 手順は ops/MORNING_BRIEF.md。出力（out.*）はリポジトリに入れない（保有中・口座の情報を含むため）。
 
 使うデータ（すべて自前。TradingView のデータは使わない）
@@ -29,7 +29,7 @@ import os
 import sys
 from zoneinfo import ZoneInfo
 
-VERSION = "1.01"
+VERSION = "1.02"
 JST = ZoneInfo("Asia/Tokyo")
 NY = ZoneInfo("America/New_York")
 PAIRS = ["USDJPY", "EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF", "EURGBP", "EURJPY"]
@@ -57,6 +57,8 @@ HEADERS = [
     "週の値幅÷±1σの幅（%）", "COT 投機筋の偏り（パーセンタイル）", "COT 投機筋の向き", "COT 4週の勢い",
     "COT 締め日", "VIX", "VIX 1年の順位%", "日米2年金利差", "今日の重要指標", "デイトレプランの候補",
     "データの注意", "本人の見立て", "メモ", "版",
+    # v1.02 で追加（AS〜AX）。既存の列を動かさないため、版の後ろに足す
+    "日足の形", "日足 値幅÷ATR", "4時間足の形", "日足の並び（高値・安値）", "4時間足の並び（高値・安値）", "前日高安との位置",
 ]
 
 
@@ -116,6 +118,12 @@ def server_time(d):
     return ny + dt.timedelta(hours=7)
 
 
+def jst_of_server(st):
+    """サーバー時刻（NY＋7時間・タイムゾーンなし）→ 日本時間の 'MM/DD HH:MM'"""
+    ny = (st - dt.timedelta(hours=7)).replace(tzinfo=NY)
+    return ny.astimezone(JST).strftime("%m/%d %H:%M")
+
+
 def ema_series(values, n):
     """MT4 の iMA(MODE_EMA) と同じ形：最初の値から始め、2/(n+1) で更新する"""
     out = []
@@ -169,6 +177,73 @@ def h4_from_h1(h1):
         return []
     last_end = server_time(jst_naive(h1[-1]["time_jst"])) + dt.timedelta(hours=1)
     return [x for x in buckets if x["key"] + dt.timedelta(hours=4) <= last_end]
+
+
+def candle_shape(bars, i, atr):
+    """確定足 bars[i] の形（上から順に、最初に当てはまったもの）。
+    包み足：前の足と色が逆で、実体が前の足の実体を包む（前より大きい）。前の足が十字線のときは包み足にしない
+    はらみ足：高値・安値とも前の足の範囲の内側
+    十字線：実体が値幅の10%以下
+    上ヒゲ（下ヒゲ）が長い：ヒゲが値幅の50%以上、かつ実体の2倍以上
+    大陽線・大陰線：実体が値幅の70%以上、かつ値幅が ATR14 の1.2倍以上
+    それ以外：陽線・陰線"""
+    if i < 1 or i >= len(bars):
+        return ""
+    b, p = bars[i], bars[i - 1]
+    o, h, l, c = b["o"], b["h"], b["l"], b["c"]
+    rng = h - l
+    if rng <= 0:
+        return "値動きなし"
+    body = abs(c - o)
+    up = h - max(o, c)
+    dn = min(o, c) - l
+    bull = c > o
+    pbull = p["c"] > p["o"]
+    pbody = abs(p["c"] - p["o"])
+    prng = p["h"] - p["l"]
+    if (bull != pbull and prng > 0 and pbody / prng > 0.10 and body > pbody
+            and max(o, c) >= max(p["o"], p["c"]) and min(o, c) <= min(p["o"], p["c"])):
+        return "陽の包み足" if bull else "陰の包み足"
+    if h <= p["h"] and l >= p["l"]:
+        return "はらみ足"
+    if body / rng <= 0.10:
+        if up / rng >= 0.5:
+            return "十字線（上ヒゲが長い）"
+        if dn / rng >= 0.5:
+            return "十字線（下ヒゲが長い）"
+        return "十字線"
+    if up / rng >= 0.5 and up >= 2 * body:
+        return "上ヒゲが長い"
+    if dn / rng >= 0.5 and dn >= 2 * body:
+        return "下ヒゲが長い"
+    if body / rng >= 0.70 and atr and rng >= 1.2 * atr:
+        return "大陽線" if bull else "大陰線"
+    return "陽線" if bull else "陰線"
+
+
+def swing_structure(bars, k=2):
+    """高値・安値の並び。山＝前後 k 本より高い足の高値、谷＝前後 k 本より安い足の安値（確定したものだけ）。
+    直近の山2つ・谷2つを比べる。返り値：(ラベル, 直近の山, 直近の谷)"""
+    n = len(bars)
+    highs, lows = [], []
+    for i in range(k, n - k):
+        hh = bars[i]["h"]
+        if hh > max(x["h"] for x in bars[i - k:i]) and hh >= max(x["h"] for x in bars[i + 1:i + k + 1]):
+            highs.append(i)
+        ll = bars[i]["l"]
+        if ll < min(x["l"] for x in bars[i - k:i]) and ll <= min(x["l"] for x in bars[i + 1:i + k + 1]):
+            lows.append(i)
+    if len(highs) < 2 or len(lows) < 2:
+        return "", None, None
+    hup = bars[highs[-1]]["h"] > bars[highs[-2]]["h"]
+    lup = bars[lows[-1]]["l"] > bars[lows[-2]]["l"]
+    if hup and lup:
+        lab = "上昇（高↑安↑）"
+    elif not hup and not lup:
+        lab = "下降（高↓安↓）"
+    else:
+        lab = "まちまち（高" + ("↑" if hup else "↓") + "安" + ("↑" if lup else "↓") + "）"
+    return lab, bars[highs[-1]]["h"], bars[lows[-1]]["l"]
 
 
 def week_monday_jst(now):
@@ -385,8 +460,23 @@ def main():
         except Exception:
             p_note.append("日足CSVなし")
         t_d1 = trend([b["c"] for b in dbars])
+        # ローソク足（直近の確定足の形・高値安値の並び）
+        d_atr = atr_sma(dbars)
+        d_shape = candle_shape(dbars, len(dbars) - 1, d_atr) if len(dbars) >= 2 else ""
+        d_rng_atr = ((dbars[-1]["h"] - dbars[-1]["l"]) / d_atr) if (dbars and d_atr) else None
+        h4_shape = candle_shape(h4, len(h4) - 1, atr_h4) if len(h4) >= 2 else ""
+        h4_last = h4[-1]["key"] if h4 else None
+        d_struct, d_sh, d_sl = swing_structure(dbars[-120:])
+        h4_struct, h4_sh, h4_sl = swing_structure(h4[-120:])
         prev_close = dl.get("prevClose")
         from_prev = (price - prev_close) / pip if (price is not None and prev_close) else None
+        # 前日高安との位置（今日のセッションの高安と比べる）
+        pos_prev = ""
+        today_sess = str((intraday or {}).get("session_date") or "") > str(dl.get("sessionDate") or "")
+        if today_sess and it.get("today_high") and dl.get("prevHigh"):
+            above = it["today_high"] > dl["prevHigh"]
+            below = it["today_low"] < dl["prevLow"]
+            pos_prev = "両方を抜けた" if (above and below) else ("前日高値を上抜け" if above else ("前日安値を下抜け" if below else "前日の範囲内"))
         # 週明けの窓（月曜だけ）：今週最初の1時間足の始値 − 金曜の終値
         gap = None
         wk_bars = [b for b in bars if server_time(jst_naive(b["time_jst"])) >= week_srv]
@@ -439,6 +529,12 @@ def main():
             "to_u1": rnd((sg["upper1"] - price) / pip) if sg and price else None,
             "to_l1": rnd((price - sg["lower1"]) / pip) if sg and price else None,
             "cot": cst, "events": ev_here, "plan": plan_here, "notes": p_note,
+            "d_shape": d_shape, "d_date": dbars[-1]["d"] if dbars else None, "d_rng_atr": rnd(d_rng_atr, 2),
+            "h4_shape": h4_shape, "h4_srv": h4_last.strftime("%m/%d %H:%M") if h4_last else None,
+            "h4_jst": jst_of_server(h4_last) if h4_last else None,
+            "d_struct": d_struct, "d_swing_high": d_sh, "d_swing_low": d_sl,
+            "h4_struct": h4_struct, "h4_swing_high": h4_sh, "h4_swing_low": h4_sl,
+            "pos_prev": pos_prev,
         }
         pairs_out.append(po)
         rows_out.append([
@@ -455,6 +551,7 @@ def main():
             market.get("vix"), market.get("vix_rank"), market.get("spread") if market.get("spread") is not None else "",
             ev_text, plan_text, " / ".join(p_note + [n for n in notes if not n.startswith("デイトレプラン")]),
             "", "", VERSION,
+            d_shape, po["d_rng_atr"] if po["d_rng_atr"] is not None else "", h4_shape, d_struct, h4_struct, pos_prev,
         ])
 
     # ---- 保有中（エントリー記録）
@@ -518,6 +615,9 @@ def main():
     xs = [f"{p['symbol']}（{fmt(p['gap'], 1, True)}p）" for p in pairs_out if p["gap"] is not None and abs(p["gap"]) >= 10]
     if xs:
         hl.append("週明けの窓が10pips以上：" + "・".join(xs))
+    xs = [f"{p['symbol']}（{p['d_shape']}）" for p in pairs_out if p["d_shape"] and p["d_shape"] not in ("陽線", "陰線", "はらみ足", "値動きなし")]
+    if xs:
+        hl.append("前日の日足の形が目立つ：" + "・".join(xs))
     hi_ev = [e for e in events if e["impact"] == "High" and not e["passed"]]
     if hi_ev:
         hl.append("この後の重要度 高の指標：" + "・".join(f"{e['time']} {e['ccy']} {e['event']}" for e in hi_ev))
@@ -583,6 +683,23 @@ def render_md(o):
         gap = f"（窓 {fmt(p['gap'], 1, True)}）" if p["gap"] is not None and abs(p["gap"]) >= 1 else ""
         L.append(f"| {p['symbol']} | {pr} | {fmt(p['from_prev'], 1, True)}{gap} | {p['trend_h1'] or '—'}/{p['trend_h4'] or '—'}/{p['trend_d1'] or '—'} | "
                  f"{p['mtf_m'] or '—'}{p['mtf_w'] or '—'}{p['mtf_d'] or '—'} {p['mtf_align'] or ''} | {p['mtf_swing'] or '—'} | {fmt(p['atr_h1'])} | {fmt(p['adr_used_pct'], 0)}% | {p['zone'] or '—'} |")
+    L.append("")
+    L.append("### 3b. ローソク足（直近の確定足の形と、高値・安値の並び）")
+    if o["pairs"] and o["pairs"][0].get("d_date"):
+        p0 = o["pairs"][0]
+        L.append(f"日足は {p0['d_date']}（NYクローズ区切り）、4時間足は {p0.get('h4_jst') or '—'} 開始の足（日本時間）が直近の確定足")
+    L.append("| ペア | 日足の形 | 日足の値幅÷ATR | 4時間足の形 | 日足の並び | 4時間足の並び | 今日（前日高安と比べて） |")
+    L.append("|---|---|---|---|---|---|---|")
+    for p in o["pairs"]:
+        dg = p["price_digits"]
+        def sw(lab, hi, lo):
+            if not lab:
+                return "—"
+            return lab + (f"・山 {hi:.{dg}f}／谷 {lo:.{dg}f}" if hi is not None and lo is not None else "")
+        L.append(f"| {p['symbol']} | {p['d_shape'] or '—'} | {fmt(p['d_rng_atr'], 2)} | {p['h4_shape'] or '—'} | "
+                 f"{sw(p['d_struct'], p['d_swing_high'], p['d_swing_low'])} | {sw(p['h4_struct'], p['h4_swing_high'], p['h4_swing_low'])} | {p['pos_prev'] or '—'} |")
+    L.append("")
+    L.append("形の決め方：包み足＝前の足と色が逆で実体が前の実体を包む（前が十字線のときは除く）／はらみ足＝前の足の高安の内側／十字線＝実体が値幅の10%以下／長いヒゲ＝ヒゲが値幅の50%以上かつ実体の2倍以上／大陽線・大陰線＝実体が値幅の70%以上かつ値幅がATRの1.2倍以上。並び＝前後2本より高い山・安い谷の、直近2つずつを比べる（高↑＝高値切り上げ、安↓＝安値切り下げ）。山・谷は確定したものだけなので、直近の値動きが並びに入るまで2本ほど遅れる")
     L.append("")
     L.append(f"### 4. 今週の週σ（{o['week']} の週）")
     L.append("| ペア | −2σ | −1σ | +1σ | +2σ | 今の位置 | +1σまで | −1σまで | 週の値幅÷±1σ幅 |")
