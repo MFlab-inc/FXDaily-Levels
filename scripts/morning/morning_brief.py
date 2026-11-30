@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-朝の分析（東京の朝）v1.02 — 自前データだけで、9ペアの「今日の地図」をつくる。
+朝の分析（東京の朝）v1.03 — 自前データだけで、9ペアの「今日の地図」をつくる。
 手順は ops/MORNING_BRIEF.md。出力（out.*）はリポジトリに入れない（保有中・口座の情報を含むため）。
 
 使うデータ（すべて自前。TradingView のデータは使わない）
@@ -29,7 +29,7 @@ import os
 import sys
 from zoneinfo import ZoneInfo
 
-VERSION = "1.02"
+VERSION = "1.03"
 JST = ZoneInfo("Asia/Tokyo")
 NY = ZoneInfo("America/New_York")
 PAIRS = ["USDJPY", "EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF", "EURGBP", "EURJPY"]
@@ -471,11 +471,23 @@ def main():
         prev_close = dl.get("prevClose")
         from_prev = (price - prev_close) / pip if (price is not None and prev_close) else None
         # 前日高安との位置（今日のセッションの高安と比べる）
+        # v1.03：今日のセッション（サーバー時刻 0時＝NY17時から）の高値・安値は、前日高安（latest.json）と同じ取得元の
+        # 1時間足（確定足）と、今の値でつくる。intraday.json の today_high・today_low は取得元（Twelve Data）も
+        # 日の区切りも違うので使わない（11/30 9:50 の EURGBP で、1時間足では前日の範囲内なのに「安値を下抜け」になった）。
+        # v1.02 は intraday の session_date（中身は「前のセッションの日付」）を「＞」で比べていたため、AX 列が毎回空だった。
+        # latest.json がまだ前々日のまま（朝の更新前）なら比べない。
         pos_prev = ""
-        today_sess = str((intraday or {}).get("session_date") or "") > str(dl.get("sessionDate") or "")
-        if today_sess and it.get("today_high") and dl.get("prevHigh"):
-            above = it["today_high"] > dl["prevHigh"]
-            below = it["today_low"] < dl["prevLow"]
+        st_now = server_time(now)
+        prev_sess = str(dl.get("sessionDate") or "")
+        today_sess = bool(st_now.weekday() < 5 and prev_sess == prev_business_day(st_now.date()).isoformat())
+        t_bars = [b for b in bars if server_time(jst_naive(b["time_jst"])).date() == st_now.date()] if today_sess else []
+        it_asof = parse_iso((intraday or {}).get("as_of"))
+        px_ok = price is not None and it_asof is not None and server_time(it_asof).date() == st_now.date()
+        t_hs = [b["h"] for b in t_bars] + ([price] if px_ok else [])
+        t_ls = [b["l"] for b in t_bars] + ([price] if px_ok else [])
+        if today_sess and t_hs and dl.get("prevHigh") and dl.get("prevLow"):
+            above = max(t_hs) > dl["prevHigh"]
+            below = min(t_ls) < dl["prevLow"]
             pos_prev = "両方を抜けた" if (above and below) else ("前日高値を上抜け" if above else ("前日安値を下抜け" if below else "前日の範囲内"))
         # 週明けの窓（月曜だけ）：今週最初の1時間足の始値 − 金曜の終値
         gap = None
@@ -491,9 +503,9 @@ def main():
         if sg and price is not None:
             c = (sg["upper1"] + sg["lower1"]) / 2; s = (sg["upper1"] - sg["lower1"]) / 2
             s_pos = (price - c) / s if s > 0 else None
-            this_week = str((intraday or {}).get("session_date") or "") >= week_srv.date().isoformat()
-            hs = [b["h"] for b in wk_bars] + [price] + ([it["today_high"]] if this_week and it.get("today_high") else [])
-            ls = [b["l"] for b in wk_bars] + [price] + ([it["today_low"]] if this_week and it.get("today_low") else [])
+            # v1.03：今週の値幅は、今週の1時間足（確定足）と今の値だけでつくる（intraday の today_high・today_low は取得元と日の区切りが違うので使わない）
+            hs = [b["h"] for b in wk_bars] + [price]
+            ls = [b["l"] for b in wk_bars] + [price]
             hi, lo = max(hs), min(ls)
             s_used = (hi - lo) / (sg["upper1"] - sg["lower1"]) * 100
         # COT
