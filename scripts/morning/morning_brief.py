@@ -471,9 +471,11 @@ def main():
         prev_close = dl.get("prevClose")
         from_prev = (price - prev_close) / pip if (price is not None and prev_close) else None
         # 前日高安との位置（今日のセッションの高安と比べる）
-        # v1.03：今日のセッション（サーバー時刻 0時＝NY17時から）の高値・安値は、前日高安（latest.json）と同じ取得元の
-        # 1時間足（確定足）と、今の値でつくる。intraday.json の today_high・today_low は取得元（Twelve Data）も
-        # 日の区切りも違うので使わない（11/30 9:50 の EURGBP で、1時間足では前日の範囲内なのに「安値を下抜け」になった）。
+        # v1.03：今日のセッション（サーバー時刻 0時＝NY17時から）の高値・安値は、前日高安（latest.json）とそろう
+        # 1時間足（Twelve Data の time_series・確定足）と、今の値でつくる。intraday.json の today_high・today_low
+        # （Twelve Data の quote の当日の値）は1時間足と合わないことがあるので使わない（11/30 9:50 は、EURGBP が
+        # 1時間足では前日の範囲内なのに quote の安値では「下抜け」、USDJPY の quote の高値 159.71 に対し1時間足は 159.599。
+        # 合わない理由は確かめていない）。
         # v1.02 は intraday の session_date（中身は「前のセッションの日付」）を「＞」で比べていたため、AX 列が毎回空だった。
         # latest.json がまだ前々日のまま（朝の更新前）なら比べない。
         pos_prev = ""
@@ -503,7 +505,7 @@ def main():
         if sg and price is not None:
             c = (sg["upper1"] + sg["lower1"]) / 2; s = (sg["upper1"] - sg["lower1"]) / 2
             s_pos = (price - c) / s if s > 0 else None
-            # v1.03：今週の値幅は、今週の1時間足（確定足）と今の値だけでつくる（intraday の today_high・today_low は取得元と日の区切りが違うので使わない）
+            # v1.03：今週の値幅は、今週の1時間足（確定足）と今の値だけでつくる（intraday の today_high・today_low は1時間足と合わないことがあるので使わない）
             hs = [b["h"] for b in wk_bars] + [price]
             ls = [b["l"] for b in wk_bars] + [price]
             hi, lo = max(hs), min(ls)
