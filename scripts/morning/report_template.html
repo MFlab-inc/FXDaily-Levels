@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="mb-report-key" content="__MB_KEY__">
+<meta name="mb-batch" content="__MB_BATCH__">
+<meta name="mb-status" content="__MB_STATUS__">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>朝の分析レポート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* 朝の分析レポート ひな形 v1（データは下の mb-data に差し込む。ここは毎回同じ）
+   レイアウト：上に時刻と要点、左に9通貨の向きの一覧、右（スマホは下）に選んだ通貨の詳細、最後に全項目 */
+:root{
+  --bg:#f2f3f5; --surface:#ffffff; --surface-2:#eceef2; --line:#d6dae1;
+  --ink:#141922; --ink-2:#495262; --ink-3:#747e8f;
+  --accent:#1e4fc2; --accent-soft:#e2eafc;
+  --up:#0d7558; --up-bg:#dcf2e8; --down:#b03c26; --down-bg:#fae4dc; --flat:#566070; --flat-bg:#e7eaef;
+  --warn:#7d5200; --warn-bg:#fff1cf; --crit:#a02020; --crit-bg:#fde2de;
+  --f-body:"IBM Plex Sans JP","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  --f-num:"IBM Plex Mono","SFMono-Regular","Menlo","Consolas",monospace;
+  --cols:minmax(78px,1.15fr) repeat(3,minmax(42px,.8fr)) minmax(70px,1.25fr);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0e1115; --surface:#161a20; --surface-2:#1e232b; --line:#2c333d;
+    --ink:#eef1f5; --ink-2:#b5bdc9; --ink-3:#838d9b;
+    --accent:#93b3ff; --accent-soft:#1c2946;
+    --up:#62d6ad; --up-bg:#12382d; --down:#ff9c82; --down-bg:#482217; --flat:#b5bdc9; --flat-bg:#242a33;
+    --warn:#ffd075; --warn-bg:#3a2d0f; --crit:#ffa198; --crit-bg:#461f1b;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0e1115; --surface:#161a20; --surface-2:#1e232b; --line:#2c333d;
+  --ink:#eef1f5; --ink-2:#b5bdc9; --ink-3:#838d9b;
+  --accent:#93b3ff; --accent-soft:#1c2946;
+  --up:#62d6ad; --up-bg:#12382d; --down:#ff9c82; --down-bg:#482217; --flat:#b5bdc9; --flat-bg:#242a33;
+  --warn:#ffd075; --warn-bg:#3a2d0f; --crit:#ffa198; --crit-bg:#461f1b;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.6}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3,p,dl,dd,ul{margin:0}
+ul{padding:0;list-style:none}
+h1{font-size:22px;line-height:1.3;font-weight:700;text-wrap:balance}
+h2{font-size:15px;font-weight:700}
+h3{font-size:12px;font-weight:500;color:var(--ink-3)}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.eyebrow{font-size:12px;color:var(--ink-3);letter-spacing:.08em}
+.head{display:flex;flex-direction:column;gap:8px}
+.times{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.times div{background:var(--surface);padding:8px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.times dt{font-size:11px;color:var(--ink-3)}
+.times dd{font-family:var(--f-num);font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.times small{font-family:var(--f-body);font-size:11px;font-weight:400;color:var(--ink-3)}
+.banner{border-radius:10px;padding:12px 14px;border:1px solid var(--line);background:var(--surface-2);display:flex;flex-direction:column;gap:4px}
+.banner strong{font-weight:700}
+.banner.crit{background:var(--crit-bg);border-color:transparent;color:var(--crit)}
+.banner.warn{background:var(--warn-bg);border-color:transparent;color:var(--warn)}
+.banner.info{color:var(--ink-2)}
+.points{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.points li{position:relative;padding-left:14px;overflow-wrap:anywhere}
+.points li::before{content:"";position:absolute;left:2px;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--ink-3)}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.hint,.legend,.cap{font-size:12px;color:var(--ink-3)}
+.dirs{display:flex;flex-direction:column;gap:4px}
+.dhead,.row{display:grid;grid-template-columns:var(--cols);gap:4px;align-items:center}
+.dhead{font-size:11px;color:var(--ink-3);padding:0 6px 4px;border-bottom:1px solid var(--line)}
+.dhead span{text-align:center}.dhead span:first-child{text-align:left}.dhead span:last-child{text-align:right}
+.row{width:100%;border:1px solid transparent;border-radius:9px;background:none;color:inherit;font:inherit;padding:5px 6px;cursor:pointer;text-align:left}
+.row:hover{background:var(--surface-2)}
+.row:focus-visible,.nav button:focus-visible,summary:focus-visible,.back:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.sym{font-family:var(--f-num);font-weight:600;font-size:13px;white-space:nowrap}
+.dir{display:block;text-align:center;border-radius:6px;padding:4px 0;font-size:13px;font-weight:500;white-space:nowrap}
+.dir.up{background:var(--up-bg);color:var(--up)}
+.dir.down{background:var(--down-bg);color:var(--down)}
+.dir.flat{background:var(--flat-bg);color:var(--flat)}
+.dir.none{color:var(--ink-3);border:1px dashed var(--line);font-weight:400;font-size:11px}
+.use{display:flex;flex-direction:column;gap:3px;align-items:stretch}
+.use .v{font-family:var(--f-num);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.row[aria-pressed="true"] .bar{background:var(--surface)}
+.bar i{display:block;height:100%;background:var(--ink-2);border-radius:3px}
+.blank{color:var(--ink-3);font-family:var(--f-body);font-weight:400}
+.d-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.pair{font-family:var(--f-num);font-size:20px;font-weight:600;line-height:1.2}
+.px{text-align:right}
+.px .lbl{display:block;font-size:11px;color:var(--ink-3)}
+.px .val{font-family:var(--f-num);font-size:24px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.nav{display:flex;gap:6px;align-items:center}
+.nav button,.back{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font:inherit;font-size:12px;border-radius:7px;padding:4px 9px;cursor:pointer}
+.nav button:hover,.back:hover{background:var(--surface-2)}
+.back{display:none;align-self:flex-start}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink-2)}
+.meta b{font-weight:500;color:var(--ink)}
+.scale{position:relative;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 0}
+.scale svg{display:block;width:100%}
+.scale text{font-family:var(--f-num);font-size:12px;fill:var(--ink-2)}
+.scale .lv-name{font-family:var(--f-body);fill:var(--ink-3);font-size:11px}
+.scale .cur-t{fill:var(--accent);font-weight:600;font-size:13px}
+.scale .cur-n{font-family:var(--f-body);fill:var(--accent);font-size:11px}
+.scale .ax{stroke:var(--line);stroke-width:2}
+.scale .band{stroke:var(--ink-3);stroke-width:2}
+.scale .tk{stroke:var(--ink-3);stroke-width:1.5;fill:none}
+.scale .dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+.scale .cl{stroke:var(--accent);stroke-width:1.5}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.stats dt{font-size:11px;color:var(--ink-3)}
+.stats dd{font-family:var(--f-num);font-size:16px;font-weight:600}
+.stats dd small{font-family:var(--f-body);font-size:11px;font-weight:400;color:var(--ink-3)}
+.block{display:flex;flex-direction:column;gap:5px;border-top:1px solid var(--line);padding-top:10px}
+.usebig{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.usebig .v{font-family:var(--f-num);font-size:16px;font-weight:600}
+.block .bar{height:8px;border-radius:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-2)}
+.chip .dir{display:inline-block;padding:2px 8px}
+.ev li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;font-size:13px}
+.ev time{font-family:var(--f-num);color:var(--ink-2)}
+.star{color:var(--warn);font-weight:700}
+details.all,details.old{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+details.old{background:none;border-style:dashed}
+summary{cursor:pointer;padding:12px 14px;font-weight:700;font-size:14px;border-radius:12px}
+details.old>.inner{padding:0 0 4px;display:flex;flex-direction:column;gap:16px}
+.all .groups{padding:0 14px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px}
+.grp{display:flex;flex-direction:column;gap:4px;min-width:0}
+.kv{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1.1fr);gap:6px;font-size:12.5px;padding:3px 0;border-bottom:1px solid var(--surface-2);align-items:baseline}
+.kv .col{font-family:var(--f-num);font-size:10px;color:var(--ink-3)}
+.kv dt{color:var(--ink-2);overflow-wrap:anywhere}
+.kv dd{font-family:var(--f-num);text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.kv dd.txt{font-family:var(--f-body)}
+.foot{font-size:12px;color:var(--ink-3);display:flex;flex-direction:column;gap:4px}
+[hidden]{display:none!important}
+@media (max-width:859px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .times{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .all .groups{grid-template-columns:minmax(0,1fr)}
+  .back{display:inline-block}
+  h1{font-size:20px}
+}
+@media (max-width:359px){.wrap{padding-inline:12px}.panel{padding:10px}.dir{font-size:12px}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <p class="eyebrow">朝の分析｜東京の朝・9通貨</p>
+    <h1 id="title">朝の分析</h1>
+    <dl class="times" id="times"></dl>
+  </header>
+  <div id="status" hidden></div>
+  <div id="body">
+    <div class="inner" id="inner" style="display:flex;flex-direction:column;gap:16px">
+      <section class="points" id="points-box" aria-labelledby="pt-h">
+        <h2 id="pt-h">要点</h2>
+        <ul id="points"></ul>
+      </section>
+      <div class="banner warn" id="caution" hidden></div>
+      <div class="grid">
+        <section class="panel" aria-labelledby="list-h" id="list">
+          <h2 id="list-h">通貨ごとの向き</h2>
+          <p class="hint">通貨を選ぶと、詳細が切り替わります。</p>
+          <div class="dirs">
+            <div class="dhead"><span>通貨</span><span>1時間</span><span>4時間</span><span>日足</span><span>値幅消化率</span></div>
+            <div id="rows" style="display:flex;flex-direction:column;gap:4px"></div>
+          </div>
+          <p class="legend">↑ 上 ／ ↓ 下 ／ → 横。値幅消化率は「当日の高値−安値 ÷ ADR20」で、価格の時刻までに動いた割合です。</p>
+        </section>
+        <section class="panel" id="detail" aria-live="polite" aria-labelledby="d-pair"></section>
+      </div>
+      <details class="all" id="all">
+        <summary id="all-sum">全項目を開く</summary>
+        <div class="groups" id="groups"></div>
+      </details>
+    </div>
+  </div>
+  <footer class="foot" id="foot"></footer>
+</main>
+<script type="application/json" id="mb-data">__MB_DATA__</script>
+<script>
+(function(){
+"use strict";
+var D = JSON.parse(document.getElementById("mb-data").textContent);
+var $ = function(id){ return document.getElementById(id); };
+function el(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text !== undefined && text !== null) e.textContent = text; return e; }
+function svg(tag, attrs){ var e = document.createElementNS("http://www.w3.org/2000/svg", tag); for(var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+var DOW = ["日","月","火","水","木","金","土"];
+function md(iso){ var p = iso.split("-"); var d = new Date(Date.UTC(+p[0], +p[1]-1, +p[2])); return (+p[1]) + "/" + (+p[2]) + "（" + DOW[d.getUTCDay()] + "）"; }
+function hm(rec){ var m = /(\d{1,2}:\d{2})/.exec(rec || ""); return m ? m[1] : (rec || ""); }
+function num(s){ if(s === undefined || s === null) return null; var t = String(s).replace(/,/g, "").trim(); if(t === "") return null; var v = Number(t); return isFinite(v) ? v : null; }
+function slash(sym){ return sym && sym.length === 6 ? sym.slice(0,3) + "/" + sym.slice(3) : sym; }
+function colName(i){ var s = ""; i += 1; while(i > 0){ var r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; }
+// 日本時間の今（端末の時刻帯に関係なく）
+function jstNow(){
+  var f = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Tokyo", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
+  var o = {}; f.formatToParts(new Date()).forEach(function(p){ o[p.type] = p.value; });
+  return {date: o.year + "-" + o.month + "-" + o.day, hm: o.hour + ":" + o.minute};
+}
+function addDays(iso, n){ var p = iso.split("-"); var d = new Date(Date.UTC(+p[0], +p[1]-1, +p[2] + n)); return d.toISOString().slice(0,10); }
+function isWeekday(iso){ var p = iso.split("-"); var w = new Date(Date.UTC(+p[0], +p[1]-1, +p[2])).getUTCDay(); return w >= 1 && w <= 5; }
+// その時点で「できているはず」の最新の記録の日付（平日 9:52 に更新。10:10 までは前の営業日でよい）
+function expectedDate(now){
+  var d = now.date;
+  if(!(isWeekday(d) && now.hm >= D.grace_hm)) d = addDays(d, -1);
+  while(!isWeekday(d)) d = addDays(d, -1);
+  return d;
+}
+
+var B = D.batch;                      // 1回の更新分（同じ日付・同じ記録日時の9行）。無ければ null
+var H = B ? B.headers : [];
+var idx = {}; H.forEach(function(h, i){ idx[h] = i; });
+function val(row, name){ var i = idx[name]; if(i === undefined) return ""; var v = row[i]; return (v === undefined || v === null) ? "" : String(v); }
+var rows = B ? B.rows : [];
+var bySym = {}; rows.forEach(function(r){ bySym[val(r, "ペア")] = r; });
+var order = rows.map(function(r){ return val(r, "ペア"); });
+
+// ---------- 見出しと時刻
+var now = jstNow();
+function timeCell(label, value, note){
+  var d = el("div"); d.appendChild(el("dt", null, label));
+  var dd = el("dd", null, value || "");
+  if(!value){ dd.textContent = "記録なし"; dd.className = "blank"; }
+  if(note){ dd.appendChild(document.createTextNode(" ")); dd.appendChild(el("small", null, note)); }
+  d.appendChild(dd); return d;
+}
+// ---------- 状態（未更新・未完了・古い）
+var failed = D.status !== "ok";      // 作成の時点で、今日の更新が無い・そろっていない
+var lastTxt = B ? md(B.date) + " " + hm(B.recorded_at) : "なし";
+var S = $("status");
+function banner(kind, head, body){ var b = el("div", "banner " + kind); b.appendChild(el("strong", null, head)); if(body) b.appendChild(el("span", null, body)); S.appendChild(b); S.hidden = false; }
+if(failed){
+  banner("crit", D.status_head, D.status_text + " 最終更新：" + lastTxt + "（日本時間）。");
+} else if(B && B.date !== now.date){
+  var exp = expectedDate(now);
+  if(B.date < exp){
+    failed = true;
+    banner("crit", md(exp) + "の報告は、まだ作られていません。", "更新が終わっていないか、失敗しています。最終更新：" + lastTxt + "（日本時間）。");
+  } else {
+    banner("info", "最新の記録は " + lastTxt + " です。", "次の更新は平日 9:52 ごろ（日本時間）。");
+  }
+}
+if(failed && B){
+  // 古い記録は、ふつうの最新の報告として見せない。たたんでおく
+  var old = el("details", "old"); var sm = el("summary", null, "最終更新分（" + lastTxt + "）の記録を開く");
+  old.appendChild(sm); var inner = $("inner"); inner.className = "inner"; old.appendChild(inner); $("body").appendChild(old);
+}
+if(!B){ $("body").hidden = true; }
+// 見出しと4つの時刻（古い記録を出しているときは、そのことを見出しに書く）
+$("title").textContent = !B ? "朝の分析（表示できる記録なし）" : failed ? "朝の分析（最新の報告は未完了）" : "朝の分析 " + md(B.date);
+var pre = failed ? "最終更新分の" : "";
+var T = $("times");
+T.appendChild(timeCell(pre + "価格の時刻", B ? B.price_time : "", B ? "現在値を取った時刻" : ""));
+T.appendChild(timeCell(pre + "更新の完了（シートへの記録）", B ? B.recorded_at : "", ""));
+T.appendChild(timeCell("この報告の作成", D.generated_at, ""));
+T.appendChild(timeCell(pre + "COTの基準日（締め日）", B ? B.cot_date : "", B && B.cot_date ? "COTのある通貨だけ" : ""));
+
+// ---------- 要点・データの注意
+(D.points || []).forEach(function(t){ $("points").appendChild(el("li", null, t)); });
+if(!(D.points || []).length) $("points").appendChild(el("li", null, "当てはまる項目なし"));
+if((D.cautions || []).length){
+  var c = $("caution"); c.hidden = false; c.appendChild(el("strong", null, "データの注意"));
+  D.cautions.forEach(function(t){ c.appendChild(el("span", null, t)); });
+}
+
+// ---------- 向きの表示
+function dirEl(v){
+  var m = {"上":["↑ 上","up"], "下":["↓ 下","down"], "横":["→ 横","flat"]}[v];
+  return m ? el("span", "dir " + m[1], m[0]) : el("span", "dir none", v ? v : "空欄");
+}
+function useEl(v, big){
+  var n = num(v); var w = el("div", "use");
+  var t = el("span", "v", n === null ? "" : v + "%"); if(n === null){ t.textContent = "空欄"; t.className = "v blank"; }
+  var bar = el("div", "bar"); var fill = el("i"); fill.style.width = (n === null ? 0 : Math.max(0, Math.min(100, n))) + "%"; bar.appendChild(fill);
+  if(!big) w.appendChild(t); w.appendChild(bar); return w;
+}
+
+// ---------- 一覧
+var selected = null;
+var R = $("rows");
+order.forEach(function(sym){
+  var r = bySym[sym];
+  var b = el("button", "row"); b.type = "button"; b.setAttribute("data-sym", sym); b.setAttribute("aria-pressed", "false");
+  b.appendChild(el("span", "sym", slash(sym)));
+  b.appendChild(dirEl(val(r, "向き 1時間足"))); b.appendChild(dirEl(val(r, "向き 4時間足"))); b.appendChild(dirEl(val(r, "向き 日足")));
+  b.appendChild(useEl(val(r, "当日の値幅消化率%")));
+  b.addEventListener("click", function(){ select(sym, true); });
+  R.appendChild(b);
+});
+
+// ---------- 価格の目盛り（現在値・S1・ピボット・R1 を、値のとおりの位置に置く）
+function drawScale(host, r){
+  host.textContent = "";
+  var items = [["R1", val(r, "R1")], ["ピボット", val(r, "ピボット")], ["S1", val(r, "S1")]].map(function(a){ return {name:a[0], text:a[1], v:num(a[1])}; }).filter(function(a){ return a.v !== null; });
+  var curT = val(r, "現在値"), cur = num(curT);
+  var all = items.map(function(a){ return a.v; }); if(cur !== null) all.push(cur);
+  if(all.length < 2 || Math.max.apply(null, all) === Math.min.apply(null, all)){ host.appendChild(el("p", "cap", "目盛りを描くための値（現在値・S1・ピボット・R1）が足りません。")); return; }
+  var W = Math.max(240, Math.round(host.clientWidth || 300)), Hh = 200, top = 22, bot = 18;
+  var hi = Math.max.apply(null, all), lo = Math.min.apply(null, all);
+  function y(v){ return top + (hi - v) / (hi - lo) * (Hh - top - bot); }
+  var ax = Math.round(W * 0.5);
+  var s = svg("svg", {viewBox:"0 0 " + W + " " + Hh, height:Hh, role:"img"});
+  var desc = "価格の目盛り。" + (cur !== null ? "現在値 " + curT + "。" : "") + items.map(function(a){ return a.name + " " + a.text; }).join("、");
+  s.setAttribute("aria-label", desc);
+  s.appendChild(svg("line", {x1:ax, y1:top - 12, x2:ax, y2:Hh - bot + 12, "class":"ax"}));
+  if(items.length >= 2){ var ys = items.map(function(a){ return y(a.v); }); s.appendChild(svg("line", {x1:ax, y1:Math.min.apply(null, ys), x2:ax, y2:Math.max.apply(null, ys), "class":"band"})); }
+  // 右側の札は重ならないように上下へずらす（目盛りの線は値の位置のまま）
+  items.sort(function(a, b){ return b.v - a.v; });
+  items.forEach(function(a){ a.y = y(a.v); a.ly = a.y; });
+  var gap = 20, i;
+  for(i = 1; i < items.length; i++){ if(items[i].ly - items[i-1].ly < gap) items[i].ly = items[i-1].ly + gap; }
+  var maxY = Hh - 8;
+  for(i = items.length - 1; i >= 0; i--){ var lim = (i === items.length - 1) ? maxY : items[i+1].ly - gap; if(items[i].ly > lim) items[i].ly = lim; }
+  items.forEach(function(a){
+    s.appendChild(svg("polyline", {points:(ax) + "," + a.y + " " + (ax + 10) + "," + a.y + " " + (ax + 18) + "," + a.ly + " " + (ax + 24) + "," + a.ly, "class":"tk"}));
+    var t1 = svg("text", {x:ax + 29, y:a.ly + 4, "class":"lv-name"}); t1.textContent = a.name; s.appendChild(t1);
+    var t2 = svg("text", {x:ax + 29 + (a.name.length > 2 ? 50 : 22), y:a.ly + 4}); t2.textContent = a.text; s.appendChild(t2);
+  });
+  if(cur !== null){
+    var cy = y(cur);
+    s.appendChild(svg("line", {x1:ax - 22, y1:cy, x2:ax, y2:cy, "class":"cl"}));
+    s.appendChild(svg("circle", {cx:ax, cy:cy, r:5.5, "class":"dot"}));
+    var c1 = svg("text", {x:ax - 27, y:cy - 4, "text-anchor":"end", "class":"cur-n"}); c1.textContent = "現在値"; s.appendChild(c1);
+    var c2 = svg("text", {x:ax - 27, y:cy + 11, "text-anchor":"end", "class":"cur-t"}); c2.textContent = curT; s.appendChild(c2);
+  }
+  host.appendChild(s);
+  host.appendChild(el("p", "cap", cur === null ? "現在値は空欄です（記録なし）。" : "上ほど高い価格。線の間隔は値の差のとおりです。"));
+}
+
+// ---------- 詳細
+function kvText(label, v, unit){ var s = el("span"); s.appendChild(document.createTextNode(label + " ")); var b = el("b", null, v === "" ? "空欄" : v + (unit || "")); if(v === "") b.className = "blank"; s.appendChild(b); return s; }
+function stat(label, v, unit){ var d = el("div"); d.appendChild(el("dt", null, label)); var dd = el("dd", null, v === "" ? "空欄" : v); if(v === "") dd.className = "blank"; else if(unit){ dd.appendChild(document.createTextNode(" ")); dd.appendChild(el("small", null, unit)); } d.appendChild(dd); return d; }
+function renderDetail(sym){
+  var r = bySym[sym], host = $("detail"); host.textContent = "";
+  var back = el("button", "back", "↑ 一覧に戻る"); back.type = "button"; back.addEventListener("click", function(){ $("list").scrollIntoView({behavior:"smooth", block:"start"}); }); host.appendChild(back);
+  var top = el("div", "d-top"); var left = el("div"); left.style.display = "flex"; left.style.flexDirection = "column"; left.style.gap = "6px";
+  var h = el("h2", "pair", slash(sym)); h.id = "d-pair"; left.appendChild(h);
+  var nav = el("div", "nav"); var i = order.indexOf(sym);
+  var pv = el("button", null, "‹ 前の通貨"); pv.type = "button"; pv.addEventListener("click", function(){ select(order[(i - 1 + order.length) % order.length], false); });
+  var nx = el("button", null, "次の通貨 ›"); nx.type = "button"; nx.addEventListener("click", function(){ select(order[(i + 1) % order.length], false); });
+  nav.appendChild(pv); nav.appendChild(nx); left.appendChild(nav); top.appendChild(left);
+  var px = el("div", "px"); px.appendChild(el("span", "lbl", "現在値（" + (val(r, "現在値の時刻") || "時刻の記録なし") + "）")); var pvv = val(r, "現在値"); var pe = el("span", "val", pvv || "空欄"); if(!pvv) pe.className = "val blank"; px.appendChild(pe); top.appendChild(px);
+  host.appendChild(top);
+  var meta = el("p", "meta"); meta.appendChild(kvText("位置", val(r, "ピボットの位置"))); meta.appendChild(kvText("前日終値から", val(r, "前日終値から（pips）"), " pips"));
+  if(val(r, "週明けの窓（pips）") !== "") meta.appendChild(kvText("週明けの窓", val(r, "週明けの窓（pips）"), " pips"));
+  host.appendChild(meta);
+  var sc = el("div", "scale"); host.appendChild(sc); drawScale(sc, r);
+  var st = el("dl", "stats"); st.appendChild(stat("ADR20", val(r, "ADR20 pips"), "pips")); st.appendChild(stat("ATR 1時間足", val(r, "ATR 1時間足pips"), "pips")); st.appendChild(stat("ATR 4時間足", val(r, "ATR 4時間足pips"), "pips")); host.appendChild(st);
+  // 値幅消化率（動いた割合。残りの値幅の見込みではない）
+  var u = el("div", "block"); var ub = el("div", "usebig"); ub.appendChild(el("h3", null, "当日の値幅消化率")); var uv = val(r, "当日の値幅消化率%"); var ue = el("span", "v", uv === "" ? "空欄" : uv + "%"); if(uv === "") ue.className = "v blank"; ub.appendChild(ue); u.appendChild(ub);
+  u.appendChild(useEl(uv, true).lastChild); u.appendChild(el("p", "cap", "当日の高値−安値 ÷ ADR20。価格の時刻までに動いた割合で、この後の値幅の見込みではありません。")); host.appendChild(u);
+  // 向き
+  var d = el("div", "block"); d.appendChild(el("h3", null, "向き")); var ch = el("div", "chips");
+  [["1時間足","向き 1時間足"],["4時間足","向き 4時間足"],["日足","向き 日足"]].forEach(function(a){ var c = el("span", "chip", a[0]); c.appendChild(dirEl(val(r, a[1]))); ch.appendChild(c); }); d.appendChild(ch); host.appendChild(d);
+  // スイング用の区分
+  var sw = el("div", "block"); sw.appendChild(el("h3", null, "スイング用の区分（MTF：月足・週足・日足）"));
+  var sp = el("p", "meta"); sp.appendChild(kvText("月足", val(r, "MTF 月足"))); sp.appendChild(kvText("週足", val(r, "MTF 週足"))); sp.appendChild(kvText("日足", val(r, "MTF 日足"))); sp.appendChild(kvText("一致", val(r, "MTF 一致"))); sp.appendChild(kvText("区分", val(r, "MTF スイング区分"))); sw.appendChild(sp);
+  sw.appendChild(el("p", "cap", "3〜5日のスイング用の区分です。デイトレードの順位ではありません。")); host.appendChild(sw);
+  // 重要指標
+  var ev = el("div", "block ev"); ev.appendChild(el("h3", null, "今日の重要指標（日本時間・記録の文のまま）")); var evv = val(r, "今日の重要指標");
+  if(evv === ""){ ev.appendChild(el("p", "blank", "空欄")); }
+  else if(evv === "なし"){ ev.appendChild(el("p", null, "なし")); }
+  else { var ul = el("ul"); evv.split(" / ").forEach(function(x){ var li = el("li"); var m = /^(\d{1,2}:\d{2})\s+(.*)$/.exec(x.trim()); var body = m ? m[2] : x.trim(); li.appendChild(el("time", null, m ? m[1] : "")); var sp2 = el("span"); if(body.indexOf("★") >= 0){ sp2.appendChild(document.createTextNode(body.replace(/★/g, "") + " ")); sp2.appendChild(el("span", "star", "★")); } else sp2.textContent = body; li.appendChild(sp2); ul.appendChild(li); }); ev.appendChild(ul); ev.appendChild(el("p", "cap", "★は重要度「高」。")); }
+  host.appendChild(ev);
+  var pl = el("div", "block"); pl.appendChild(el("h3", null, "デイトレプランの候補（記録の時点）")); var plv = val(r, "デイトレプランの候補"); var pe2 = el("p", plv === "" ? "blank" : null, plv === "" ? "空欄" : plv); pl.appendChild(pe2); host.appendChild(pl);
+}
+
+// ---------- 全項目（シートの列をすべて）
+var GROUPS = [
+  ["記録", ["日付","記録日時","曜日","ペア","版"]],
+  ["価格", ["現在値","現在値の時刻","前日終値","前日終値から（pips）","週明けの窓（pips）"]],
+  ["向き", ["向き 1時間足","向き 4時間足","向き 日足"]],
+  ["MTF（スイング用の区分）", ["MTF 月足","MTF 週足","MTF 日足","MTF 一致","MTF スイング区分"]],
+  ["値幅と節目", ["ATR 1時間足pips","ATR 4時間足pips","ADR20 pips","当日の値幅消化率%","ピボットの位置","ピボット","R1","S1"]],
+  ["週σ", ["週σの中の位置（σ）","週の上限1σ","週の下限1σ","週の上限2σ","週の下限2σ","週の値幅÷±1σの幅（%）"]],
+  ["COT（背景）", ["COT 投機筋の偏り（パーセンタイル）","COT 投機筋の向き","COT 4週の勢い","COT 締め日"]],
+  ["地合い", ["VIX","VIX 1年の順位%","日米2年金利差"]],
+  ["予定・候補・注意", ["今日の重要指標","デイトレプランの候補","データの注意"]],
+  ["本人の記入", ["本人の見立て","メモ"]],
+  ["ローソク足", ["日足の形","日足 値幅÷ATR","4時間足の形","日足の並び（高値・安値）","4時間足の並び（高値・安値）","前日高安との位置"]]
+];
+function renderAll(sym){
+  var r = bySym[sym], g = $("groups"); g.textContent = "";
+  $("all-sum").textContent = slash(sym) + " の全" + H.length + "項目を開く";
+  var used = {};
+  var groups = GROUPS.map(function(a){ return [a[0], a[1].filter(function(n){ return idx[n] !== undefined; })]; });
+  groups.forEach(function(a){ a[1].forEach(function(n){ used[n] = 1; }); });
+  var rest = H.filter(function(n){ return !used[n]; }); if(rest.length) groups.push(["その他", rest]);
+  groups.forEach(function(a){
+    if(!a[1].length) return;
+    var box = el("div", "grp"); box.appendChild(el("h3", null, a[0])); var dl = el("dl");
+    a[1].forEach(function(n){
+      var v = val(r, n); var row = el("div", "kv"); row.appendChild(el("span", "col", colName(idx[n]))); row.appendChild(el("dt", null, n));
+      var dd = el("dd", null, v === "" ? "空欄" : v); if(v === "") dd.className = "blank"; else if(num(v) === null) dd.className = "txt"; row.appendChild(dd); dl.appendChild(row);
+    });
+    box.appendChild(dl); g.appendChild(box);
+  });
+}
+
+function select(sym, fromList){
+  if(!bySym[sym]) return; selected = sym;
+  Array.prototype.forEach.call(R.children, function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-sym") === sym ? "true" : "false"); });
+  renderDetail(sym); renderAll(sym);
+  try{ localStorage.setItem("mb-sym", sym); }catch(e){}
+  if(fromList && window.matchMedia("(max-width:859px)").matches){
+    var calm = window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+    $("detail").scrollIntoView({behavior: calm ? "auto" : "smooth", block:"start"});
+  }
+}
+if(order.length){
+  var first = order[0]; try{ var s0 = localStorage.getItem("mb-sym"); if(s0 && bySym[s0]) first = s0; }catch(e){}
+  select(first, false);
+  var tm = null; window.addEventListener("resize", function(){ clearTimeout(tm); tm = setTimeout(function(){ var sc = document.querySelector("#detail .scale"); if(sc && selected) drawScale(sc, bySym[selected]); }, 150); });
+  var oldBox = document.querySelector("details.old"); if(oldBox) oldBox.addEventListener("toggle", function(){ var sc = document.querySelector("#detail .scale"); if(sc && selected) drawScale(sc, bySym[selected]); });
+}
+
+// ---------- 出典
+var F = $("foot");
+F.appendChild(el("p", null, "出典：" + D.source + "。数値と判定は記録のままです（空欄は埋めていません）。時刻はすべて日本時間。"));
+F.appendChild(el("p", null, "事実の一覧です。売買の判断や勧めではありません。この画面は開いている間に自動では更新されません。"));
+})();
+</script>
+</body>
+</html>
