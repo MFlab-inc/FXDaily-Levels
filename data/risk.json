@@ -1,6 +1,6 @@
 {
   "schema": "fxdaily-levels/risk/v1",
-  "as_of": "2026-12-02T00:06:03+09:00",
+  "as_of": "2026-12-02T08:35:59+09:00",
   "timezone": "Asia/Tokyo",
   "vix": {
     "date": "2026-11-30",
@@ -23,8 +23,8 @@
     "warnings": [],
     "source": {
       "url": "https://cdn-api.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
-      "last_modified": "Tue, 01 Dec 2026 02:11:04 GMT",
-      "fetched_at": "2026-12-01T11:31:32+09:00"
+      "last_modified": "Tue, 01 Dec 2026 02:31:03 GMT",
+      "fetched_at": "2026-12-02T08:35:59+09:00"
     },
     "history": [
       {
@@ -299,9 +299,9 @@
   },
   "trial": {
     "note": "試し運転（記事にはまだ使わない）。MOVE の代わりの候補を、GPT経由の値と比べるために計算している。",
-    "fetched_at": "2026-12-01T11:31:32+09:00",
-    "attempts": 8,
-    "attempts_for": "us:2026-11-30",
+    "fetched_at": "2026-12-02T08:35:59+09:00",
+    "attempts": 1,
+    "attempts_for": "us:2026-12-01",
     "rates_vol": {
       "date": "2026-11-30",
       "rank_pct": 97.2,
@@ -621,15 +621,18 @@
         "10 Yr",
         "30 Yr"
       ],
-      "source": "https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics"
+      "source": "https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics",
+      "last_error": "米国債の値動き：HTTP 404 (treasury:csv:2026)"
     },
-    "warnings": []
+    "warnings": [
+      "米国債の値動き：HTTP 404 (treasury:csv:2026)"
+    ]
   },
   "generation": {
     "status": "ok",
     "errors": [],
     "warnings": [],
-    "run_url": "https://github.com/MFlab-inc/FXDaily-Levels/actions/runs/46675007822"
+    "run_url": "https://github.com/MFlab-inc/FXDaily-Levels/actions/runs/46771277298"
   },
   "citations": {
     "vix": "出典：Cboe「VIX Index Historical Data」（https://www.cboe.com/tradable_products/vix/vix_historical_data）の日次終値。過去1年（252営業日）での順位はMFlab-inc／FXDaily-Levelsが計算",
