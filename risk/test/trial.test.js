@@ -290,6 +290,8 @@ test("取得先：米財務省の年ごとのファイル（2026-12-01 の作り
   assert.ok(srv.calls.includes(`${base}/par-yield-curve-rates-2026.csv`) && srv.calls.includes(`${base}/par-yield-curve-rates-2025.csv`), srv.calls.join("\n"));
   assert.ok(!srv.calls.some((u) => u.includes("daily-treasury-rates.csv")));
   assert.equal(srv.n(".xml"), 0);
+  // 予備のXMLの取得先（CSVが取れないときだけ使うので、ここで正しいことを確かめておく）
+  assert.equal(cfg.TRIAL.ratesVol.xmlUrl(2026), `${base}/par-yield-curve-rates-2026.xml`);
 });
 
 test("CSVが404：同じ財務省のXMLの値を使う。順位・履歴はCSVのときと同じ。source_format・csv_error・注釈で知らせ、実行は赤くしない", async () => {
@@ -303,6 +305,7 @@ test("CSVが404：同じ財務省のXMLの値を使う。順位・履歴はCSV�
   assert.deepEqual(rest, viaCsv);
   assert.equal(source_format, "xml");
   assert.match(csv_error, /HTTP 404 \(treasury:csv:2026\)/);
+  assert.ok(srv.calls.includes(cfg.TRIAL.ratesVol.xmlUrl(2026)) && srv.calls.includes(cfg.TRIAL.ratesVol.xmlUrl(2025)));
   assert.ok(!("last_error" in r.trial.rates_vol) && !("error" in r.trial.rates_vol));
   assert.equal(r.trial.warnings.length, 1);
   assert.match(logs.join("\n"), /::warning title=試し運転の指標（記事には未使用）::米国債の値動き：財務省のCSVを取得できず、同じ財務省のXMLの値を使いました/);
@@ -367,6 +370,32 @@ test("年初の扱いは404・今年のファイルだけ：1月でも、503 は
   assert.match(readRisk(dir3).trial.rates_vol.error, /CSV=HTTP 404 \(treasury:csv:2026\)／XML=HTTP 404 \(treasury:xml:2026\)/);
 });
 
+test("1月：今年のCSVが404で、今年のXMLも確かめられない（503・HTMLのページ）ときは、年初として前の年から続ける", async () => {
+  for (const [name, xmlRes] of [["503", () => new Response("x", { status: 503 })], ["HTML", () => new Response("<html>maintenance</html>", { status: 200 })]]) {
+    const base = server({ to: "2026-12-31", missing: [2027] }), logs = [], dir = tmp();
+    const srv = { ...base, fetchImpl: async (url) => (url.endsWith("rates-2027.xml") ? xmlRes() : base.fetchImpl(url)) };
+    assert.equal(await go(dir, srv, "2027-01-04 10:00", [], logs), 0, name);
+    const rv = readRisk(dir).trial.rates_vol;
+    assert.equal(rv.date, "2026-12-31", name);
+    assert.ok(!("error" in rv) && !("last_error" in rv) && !("source_format" in rv), name);
+    assert.equal(logs.filter((m) => m.includes("財務省の2027年のファイルはまだありません")).length, 1, name);
+  }
+});
+
+test("年初のログは、XMLの経路で前の年へ進んだときも出す。CSV・XMLの両方で進んでも1回だけ", async () => {
+  // 今年のCSVが503 → XMLへ。XMLの今年は404（年初）なので前の年から
+  const logs = [], dir = tmp();
+  assert.equal(await go(dir, server({ to: "2026-12-31", missing: [2027], fail: { "rates-2027.csv": 503 } }), "2027-01-04 10:00", [], logs), 0);
+  assert.equal(readRisk(dir).trial.rates_vol.source_format, "xml");
+  assert.equal(readRisk(dir).trial.rates_vol.date, "2026-12-31");
+  assert.equal(logs.filter((m) => m.includes("財務省の2027年のファイルはまだありません")).length, 1);
+  // CSVの経路で年初として進んだあと、前の年のCSVが失敗してXMLへ（XMLでも今年は無い）：ログは1回
+  const logs2 = [], dir2 = tmp();
+  assert.equal(await go(dir2, server({ to: "2026-12-31", missing: [2027], fail: { "rates-2025.csv": 503 } }), "2027-01-04 10:00", [], logs2), 0);
+  assert.equal(readRisk(dir2).trial.rates_vol.source_format, "xml");
+  assert.equal(logs2.filter((m) => m.includes("財務省の2027年のファイルはまだありません")).length, 1);
+});
+
 test("今年のファイルが空の本文（1月以外）は「行が無い」として扱わない：前の年の値に戻さず、前回の値を残して last_error", async () => {
   const dir = tmp();
   assert.equal(await go(dir, server(), "2026-10-30 10:00"), 0);
@@ -401,22 +430,77 @@ test("前回の値より古い日付に戻さない：取得したファイル�
   assert.match(rv.last_error, /最新日 2026-10-20 が、前回の値の日付 2026-10-29 より古い/);
 });
 
-test("CSVが失敗し、XMLも行が足りないとき：失敗の理由にCSV・XMLの両方を書き、「XMLの値を使いました」とは書かない", async () => {
-  const dir = tmp();
-  // 2026年のCSVが503、XMLは2026年分しか行が無い（前の年は空のフィード）ので足りない
-  const yields = H.syntheticYields("2026-09-01", "2026-10-29");
+// 米財務省のファイルの中身を年ごとに差し替えられる試験用の取得（csv／xml：その形式の行。null なら 503）
+function treasuryServer({ csv, xml, to = "2026-10-29" }) {
+  const calls = [];
   const fetchImpl = async (url) => {
+    calls.push(url);
     const f = H.treasuryFileOf(url);
-    if (f && f.kind === "csv") return new Response("x", { status: 503 });
-    if (f) return new Response(H.toTreasuryXml(yields, f.year), { status: 200 });
-    if (url.includes("cdn-api.cboe.com")) return new Response(H.toCboeCsv(H.syntheticRows("2024-06-03", "2026-10-29")), { status: 200 });
+    const rows = f && (f.kind === "csv" ? csv : xml);
+    if (f && rows === null) return new Response("x", { status: 503 });
+    if (f) return new Response(f.kind === "csv" ? H.toTreasuryCsv(rows, f.year) : H.toTreasuryXml(rows, f.year), { status: 200 });
+    if (url.includes("cdn-api.cboe.com")) return new Response(H.toCboeCsv(H.syntheticRows("2024-06-03", to)), { status: 200 });
     return new Response("not found", { status: 404 });
   };
-  assert.equal(await run({ argv: [], nowMs: H.jst("2026-10-30 10:00"), fetchImpl, sleep: async () => {}, dataDir: dir, log: () => {}, env: {} }), 0);
+  return { fetchImpl, calls, n: (frag) => calls.filter((u) => u.includes(frag)).length };
+}
+// 各年の9〜10月だけ行がある（どの年のファイルも読めるが、4年分を合わせても331行に足りない）
+const autumnOnly = () => [2023, 2024, 2025, 2026].flatMap((y) => H.syntheticYields(`${y}-09-01`, y === 2026 ? "2026-10-29" : `${y}-10-31`));
+
+test("CSVが失敗し、XMLも行が足りないとき：失敗の理由にCSV・XMLの両方を書き、「XMLの値を使いました」とは書かない", async () => {
+  // (a) XMLはどの年も読めるが、合わせても行が足りない（順位の計算まで進んで足りない）
+  const dir = tmp(), srv = treasuryServer({ csv: null, xml: autumnOnly() });
+  assert.equal(await go(dir, srv, "2026-10-30 10:00"), 0);
   const t = readRisk(dir).trial;
-  assert.match(t.rates_vol.error, /CSV=HTTP 503 \(treasury:csv:2026\)／XML=財務省XML: entry がありません/);
+  assert.match(t.rates_vol.error, /CSV=HTTP 503 \(treasury:csv:2026\)／XML=値が\d+個しかなく、順位に必要な252個に足りません/);
+  assert.deepEqual(Object.keys(t.rates_vol), ["error"]);
   assert.equal(t.warnings.length, 1);
   assert.ok(!t.warnings.some((w) => w.includes("XMLの値を使いました")));
+  // (b) XMLは2026年分しか行が無く、前の年は空のフィード（10月なので「行が無い」は失敗）
+  const dir2 = tmp(), srv2 = treasuryServer({ csv: null, xml: H.syntheticYields("2026-09-01", "2026-10-29") });
+  assert.equal(await go(dir2, srv2, "2026-10-30 10:00"), 0);
+  const t2 = readRisk(dir2).trial;
+  assert.match(t2.rates_vol.error, /CSV=HTTP 503 \(treasury:csv:2026\)／XML=財務省XML: entry がありません/);
+  assert.ok(!t2.warnings.some((w) => w.includes("XMLの値を使いました")));
+});
+
+test("CSVは読めるが行が足りないとき：XMLの値を使う（csv_error に足りない理由）", async () => {
+  const full = H.syntheticYields("2023-06-01", "2026-10-29");
+  const dir = tmp(), srv = treasuryServer({ csv: autumnOnly(), xml: full });
+  assert.equal(await go(dir, srv, "2026-10-30 10:00"), 0);
+  const rv = readRisk(dir).trial.rates_vol;
+  assert.equal(rv.date, "2026-10-29");
+  assert.equal(rv.source_format, "xml");
+  assert.match(rv.csv_error, /値が\d+個しかなく、順位に必要な252個に足りません/);
+  assert.ok(!("error" in rv) && !("last_error" in rv));
+});
+
+test("米東部の今日より先の日付の行があれば使わない（ファイルの誤り）。前回の値があれば残して last_error、無ければ error", async () => {
+  // 10/30 10:00 JST＝米東部 10/29。ファイルに 11/27 までの行がある
+  const dir = tmp();
+  assert.equal(await go(dir, server({ ratesTo: "2026-11-27" }), "2026-10-30 10:00"), 0);
+  assert.match(readRisk(dir).trial.rates_vol.error,
+    /CSV=取得したファイルの最新日 2026-11-27 が、米東部の今日（2026-10-29）より先です.*／XML=取得したファイルの最新日 2026-11-27 が/);
+  const dir2 = tmp();
+  assert.equal(await go(dir2, server(), "2026-10-30 10:00"), 0);
+  const before = readRisk(dir2).trial.rates_vol;
+  assert.equal(await go(dir2, server({ ratesTo: "2026-11-27" }), "2026-10-30 11:30"), 0); // 手動の実行
+  const rv = readRisk(dir2).trial.rates_vol;
+  assert.equal(rv.date, "2026-10-29");
+  assert.deepEqual(rv.history, before.history);
+  assert.match(rv.last_error, /最新日 2026-11-27 が、米東部の今日（2026-10-29）より先です/);
+});
+
+test("前回の値の日付が米東部の今日より先（以前の版が書いた誤った値）なら、古い日付に戻さない確認をせず、正しい値に置き換える", async () => {
+  const dir = tmp();
+  assert.equal(await go(dir, server(), "2026-10-30 10:00"), 0);
+  const p = path.join(dir, "risk.json"), doc = JSON.parse(fs.readFileSync(p, "utf8"));
+  doc.trial.rates_vol.date = "2026-11-27"; // 誤って先の日付の値が残っている状態
+  fs.writeFileSync(p, JSON.stringify(doc, null, 2) + "\n");
+  assert.equal(await go(dir, server(), "2026-10-30 11:30"), 0); // 手動の実行
+  const rv = readRisk(dir).trial.rates_vol;
+  assert.equal(rv.date, "2026-10-29");
+  assert.ok(!("last_error" in rv) && !("error" in rv));
 });
 
 test("失敗したときは、前回の正しい値を残して last_error を付ける", async () => {

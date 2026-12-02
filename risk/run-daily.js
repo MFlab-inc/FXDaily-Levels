@@ -146,16 +146,22 @@ async function fetchTrial({ nowMs, fetchImpl, sleep, attempts, attemptsFor, prev
       cache.set(key, part);
       return part;
     };
+    let yearStartLogged = false; // 年初のログは、CSV・XMLのどちらで前の年へ進んでも1回だけ出す
     const readSeries = async (kind) => {
       let rows = [];
       for (let y = nyYear; y >= nyYear - 3; y--) {
         const part = await readYear(kind, y);
-        if (kind === "csv" && y === nyYear && yearNotStarted && !part.length) {
-          // 今年のCSVが無いとき、同じ年のXMLに行があれば、年初ではなくCSVだけの不具合（XMLへ切り替える）
-          let xmlRows = [];
-          try { xmlRows = await readYear("xml", y); } catch { /* XMLも確かめられない：年初として続ける */ }
-          if (xmlRows.length) throw new Error(`財務省CSV: ${y}年の行がありません（同じ年のXMLにはあります）`);
-          log(`  米国債の値動き: 財務省の${y}年のファイルはまだありません（年初のため、前の年から計算します）`);
+        if (y === nyYear && yearNotStarted && !part.length) {
+          if (kind === "csv") {
+            // 今年のCSVが無いとき、同じ年のXMLに行があれば、年初ではなくCSVだけの不具合（XMLへ切り替える）
+            let xmlRows = [];
+            try { xmlRows = await readYear("xml", y); } catch { /* XMLも確かめられない：年初として続ける */ }
+            if (xmlRows.length) throw new Error(`財務省CSV: ${y}年の行がありません（同じ年のXMLにはあります）`);
+          }
+          if (!yearStartLogged) {
+            log(`  米国債の値動き: 財務省の${y}年のファイルはまだありません（年初のため、前の年から計算します）`);
+            yearStartLogged = true;
+          }
         }
         rows = mergeByDate(part, rows);
         if (rows.filter((x) => R.tenors.every((t) => Number.isInteger(x.bp[t]))).length >= ratesVolRowsNeeded(R)) break;
@@ -163,6 +169,15 @@ async function fetchTrial({ nowMs, fetchImpl, sleep, attempts, attemptsFor, prev
       const snap = trialLib.rankSnapshot(trialLib.realizedVolSeries(rows, R.tenors, R.lookback),
         { window: R.window, thresholdPct: R.thresholdPct, historyN: R.historyN, keepValue: true });
       if (snap.error) throw new Error(snap.error);
+      // 米東部の今日より先の日付の値は使わない（ファイルの誤り。VIX と同じ扱い）
+      if (snap.date > nyDate) {
+        throw new Error(`取得したファイルの最新日 ${snap.date} が、米東部の今日（${nyDate}）より先です（ファイルの誤りの可能性）`);
+      }
+      // 前回の正しい値より古い日付に戻ることはしない（ファイルの欠け・取得先の変更など。前回の値を残して last_error）。
+      // ただし前回の値の日付が米東部の今日より先（誤った値）なら、比べずに置き換える（手動の実行で直せるように）
+      if (prevGood && prevGood.date <= nyDate && snap.date < prevGood.date) {
+        throw new Error(`取得したファイルの最新日 ${snap.date} が、前回の値の日付 ${prevGood.date} より古い（ファイルの欠け・取得先の変更の可能性）`);
+      }
       return snap;
     };
     let snap, csvError = null;
@@ -175,10 +190,6 @@ async function fetchTrial({ nowMs, fetchImpl, sleep, attempts, attemptsFor, prev
       } catch (e2) {
         throw new Error(`CSV=${csvError}／XML=${e2.message}`);
       }
-    }
-    // 前回の正しい値より古い日付に戻ることはしない（ファイルの欠け・取得先の変更など。前回の値を残して last_error）
-    if (prevGood && snap.date < prevGood.date) {
-      throw new Error(`取得したファイルの最新日 ${snap.date} が、前回の値の日付 ${prevGood.date} より古い（ファイルの欠け・取得先の変更の可能性）`);
     }
     if (csvError) out.warnings.push(`米国債の値動き：財務省のCSVを取得できず、同じ財務省のXMLの値を使いました（${csvError}）`);
     out.rates_vol = { ...snap, unit: "bp", lookback: R.lookback, tenors: R.tenors, source: R.pageUrl,
