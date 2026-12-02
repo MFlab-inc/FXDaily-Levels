@@ -1,6 +1,6 @@
 # 日米2年金利フィード 仕様書
 
-- 版：v1.2（2026-10-08）
+- 版：v1.3（2026-12-02）
 - 目的：USD/JPY の「日米の政策比較」の材料として、公開データの日米2年国債利回りと、その金利差の5営業日の動きを、機械的に分類した結果（判定）とともに、`data/rates.json` と GPT フィード（`data/gpt-feed.txt`・`data/gpt-feed.html`）に出す。
 - 範囲：値・日付・5営業日差・判定・出典を出す。トレード判定ではない。既存の `fetch.js`・`intraday.js`・`daily-levels.json` には触れない（`build-feed.js` に区画を足しただけ。7節）。
 - 根拠の調査：swing-flow リポジトリの `out/rates_survey_20261007.md`（2026-10-07。入手先・形式・公表時刻・利用条件・5営業日差の分布）。
@@ -19,13 +19,15 @@
 
 | 項目 | 内容 |
 |---|---|
-| 米2年（一次） | 米財務省のCSV（年ごと）`https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/<年>/all?type=daily_treasury_yield_curve&field_tdr_date_value=<年>&page&_format=csv`。UTF-8、日付 `MM/DD/YYYY`、新しい日付が先頭、列 `2 Yr` |
-| 米2年（照合） | **同じ財務省のXML** `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=<年>`（Atomフィード。`NEW_DATE`・`BC_2YEAR`）。CSVと値を比べ、`xml_check.status` を次のとおりにする：`match`（判定に使う日付〔最新日と5営業日前の日〕がXMLにあり、共通の日付がすべて同じ値）／**`mismatch`（共通の日付で値が違う日が1日でもある。取得・照合の問題として記録し、判定できません）**／`incomplete`（値の違いは無いが、判定に使う日付がXMLに無い、または共通の日が無い＝照合できていない。XMLの更新が遅れた場合など）／`unavailable`（XMLを取得できない）。**`incomplete`・`unavailable` は判定を止めない**（照合できていないことを `xml_check` とフィードに出す。止めるかどうかは運用で決める）。`match` と書くのは、判定に使う値を実際に照合できたときだけ |
+| 米2年（一次） | 米財務省の**年ごとのCSV** `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-<年>.csv`。UTF-8、日付 `MM/DD/YYYY`、新しい日付が先頭、列 `2 Yr`（2026-12-02 から。下の「取得先の変更」） |
+| 米2年（照合・代わり） | **同じ財務省の年ごとのXML** `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-<年>.xml`（Atomフィード。`NEW_DATE`・`BC_2YEAR`）。CSVを取れたときは、CSVと値を比べ、`xml_check.status` を次のとおりにする：`match`（判定に使う日付〔最新日と5営業日前の日〕がXMLにあり、共通の日付がすべて同じ値）／**`mismatch`（共通の日付で値が違う日が1日でもある。取得・照合の問題として記録し、判定できません）**／`incomplete`（値の違いは無いが、判定に使う日付がXMLに無い、または共通の日が無い＝照合できていない。XMLの更新が遅れた場合など）／`unavailable`（XMLを取得できない、またはXMLの値を使った）。**`incomplete`・`unavailable` は判定を止めない**（照合できていないことを `xml_check` とフィードに出す。止めるかどうかは運用で決める）。`match` と書くのは、判定に使う値を実際に照合できたときだけ。**CSVを取得・解析できないときは、XMLの値を使う**（2026-12-02）：`us2y.source` を `treasury_xml`、`us2y.csv_error` にCSVの失敗の理由、`xml_check` は `unavailable`（`reason`：CSVを取得できなかったため、XMLの値を使っている）。同じ財務省の同じデータなので、取得の問題（`generation.errors`）には数えず、判定も止めない。GitHub Actions の注釈（`::warning title=米財務省CSV::`）とフィードの区画（「CSVを取得できなかったため、同じ財務省のXMLの値（照合なし）」）で知らせる。**CSV・XMLとも取得・解析できないときは、従来どおり失敗**（米2年は前回の値に `stale` を付けて残し、判定できません。5-2） |
 | **FREDは使わない** | 米2年は財務省のCSVを一次とする（調査で、財務省CSV・XMLとFRED DGS2は値が一致したが、FREDは1営業日遅い。FREDの規約に自動取得（scraping等）の禁止の文があり、位置づけを確認できていないため） |
 | 日2年 | 財務省「国債金利情報」`https://www.mof.go.jp/jgbs/reference/interest_rate/jgbcm.csv`（当月）と `.../data/jgbcm_all.csv`（過去分）。**Shift_JIS（CP932）**、日付は**和暦の略号**（`R8.10.6`＝令和8年10月6日。S=昭和 H=平成 R=令和。月日は0埋めなし）、古い日付が先頭、列 `基準日,1年,2年,…`、休日の行は無い、満期の値が無い所は `-`、末尾に空のカンマ行と「※…」の注意書き。当月ファイルの行が12行未満（月初）のときだけ、全期間ファイル（約1.2MB）も取って重ねる。全期間ファイルを取得できなくても、当月ファイルだけで5営業日差まで足りれば続行する（足りなければ取得の問題として記録し、判定できません）。公式の公表は「翌営業日午前9時30分頃」（財務省FAQ）。実測では `jgbcm.csv` の Last-Modified が日本時間の8:30（2026-10-07）で公式より早いが、ファイルがいつから取れるかは確認できていないため、9:40 を「公表済みとみなす時刻」にしている |
 | 祝日 | 内閣府「国民の祝日」CSV（Shift_JIS）`https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv`。取得できなければ、同梱の `rates/jp-holidays.csv`（2022〜2027年）だけで続行する。`--check-fresh` は同梱の表だけを使う（外部へ接続しない） |
 
-形式が想定と違うとき（列名・日付・値）は、黙って捨てずに取得の失敗として扱う。ただし**年初**は、その年の最初の行が出るまで、財務省のその年のCSVが**本文が空のHTTP 200**で返る（2027年のCSVで確認）。行が無い年は空として扱い、前の年のCSVで続行する（米国の値の年は米東部の年。両方の年とも1行も無ければ失敗）。
+形式が想定と違うとき（列名・日付・値）は、黙って捨てずに取得の失敗として扱う（米2年は、CSVの形式が違えばXMLの値を使い、両方とも違えば失敗）。ただし**年初**は、その年の最初の行が出るまで、その年のファイルが無いことがある。旧取得先は**本文が空のHTTP 200**で返した（2027年のCSVで確認）。新しい取得先は、ファイルが無いと**HTTP 404**になりうる（未確認。2027年1月に初めて分かる）。どちらも、**米東部の1月に限り**「その年の行はまだ無い」として扱い、前の年のファイルで続行する（CSV・XMLとも同じ。米国の値の年は米東部の年。両方の年とも1行も無ければ失敗）。**1月以外の404は失敗**（年初の扱いにしない。取得先が変わった等を見逃さないため）。
+
+**取得先の変更（2026-12-02）。** 米財務省は 2026-12-01（米東部）に金利のページを作り替え、それまでの取得先（CSV `…/interest-rates/daily-treasury-rates.csv/<年>/all?type=daily_treasury_yield_curve&field_tdr_date_value=<年>&page&_format=csv`、XML `…/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=<年>`）は、接続元・User-Agent を問わず HTTP 404 になった（2026-12-02、GitHub Actions とそれ以外の接続元の両方で確認。配信元は CloudFront＋S3）。新しいページ（`…/interest-rates/TextView?type=daily_treasury_yield_curve`）が読む年ごとのファイル（上の表）に切り替えた。列・要素（`Date`・`2 Yr`、`NEW_DATE`・`BC_2YEAR`）は以前と同じで、読み取り（`rates/lib/parse.js`）は変えていない（新しいCSVの列名は `1.5 Mo` が `1.5 Month` になったが、読まない列）。2026年のファイルで、CSVとXMLの値は229日すべて一致し、11/30 の値（4.74%）は旧取得先で取った値と同じ。新しいページは、ほかに当月分（`…/current-month/par-yield-curve/csv/current-month.csv`）と `/api/rates/…` のJSONも出しているが、使っていない。
 
 ## 3. 計算
 
@@ -76,7 +78,7 @@
 | （作らない） | 米・日ともに取得できない：`rates.json` を更新せず終了コード1 | 古ければ赤 |
 
 - `generation.errors` に取得・照合の問題を書く。`retry_expected` は、`rates.yml` の schedule（月〜金 JST 〜13:45）による同日中の再試行が残っているかの目安（status が ok でなく、実行が JST 14時前）。`rates.yml` は `intraday.yml`・`daily.yml` の完了（`workflow_run`）でも起動するため、**14時以降も自動の再取得は続きうる**。`retry_expected` が false でも「自動の再試行が無い」とは限らない（実際より悲観的に言う側。8-2）。
-- 片方だけ失敗したときは、成功した側だけ更新し、失敗した側は前回の値に `stale: true` を付けて残す（null で上書きしない）。
+- 片方だけ失敗したときは、成功した側だけ更新し、失敗した側は前回の値に `stale: true` を付けて残す（null で上書きしない）。米2年の「失敗」は、CSV・XMLの両方を取得・解析できないとき（CSVだけ取れないときは、XMLの値を使って成功として扱う。2節）。
 - 前回と内容（取得時刻などを除く）が同じなら、`rates.json` を書き換えない（再試行のたびにコミットが増えない）。
 - 時刻の注意：日本の値は東京の、米国の値は米東部の観測日。同じ暦日どうしを並べているが、約13時間ずれる。
 
@@ -92,7 +94,7 @@
 
 ### 7-1. `data/rates.json`（`schema: "fxdaily-levels/rates/v1"`）
 
-`as_of`（JST）／`us2y`・`jp2y`（`date`・`value`・`unit`・`source`・`fetched_at`・`stale`・`expected_date`・`fresh`。米は `xml_check`、日は `last_modified`・`published_hint`）／`spread`（`date`・`value`・`unit`）／`change_5d`（`us`・`jp`・`spread`：`value_bp`・`date`・`base_date`・`value`・`base_value`）／`judgment`（`available`・`label`・`threshold_bp`・`rule`・`basis`・`reason`）／`generation`／`calendar_source`／`citations`／`notes`。
+`as_of`（JST）／`us2y`・`jp2y`（`date`・`value`・`unit`・`source`・`source_url`・`fetched_at`・`stale`・`expected_date`・`fresh`。米は `xml_check`、`source` は `treasury_csv`（通常）か `treasury_xml`（CSVを取れずXMLの値を使った。このときだけ `csv_error`）。日は `last_modified`・`published_hint`）／`spread`（`date`・`value`・`unit`）／`change_5d`（`us`・`jp`・`spread`：`value_bp`・`date`・`base_date`・`value`・`base_value`）／`judgment`（`available`・`label`・`threshold_bp`・`rule`・`basis`・`reason`）／`generation`／`calendar_source`／`citations`／`notes`。
 
 ### 7-2. フィード（`build-feed.js`）
 
@@ -150,7 +152,7 @@ node --test rates/test/*.test.js
 - `snapshot.test.js`：境界（±10.0bp は含む、±9.9bp は含まない）、古い・stale・取得失敗・CSVとXMLの不一致・履歴の穴・祝日表不足で「判定できません」になること、10/12 の週。
 - `calendar.test.js`：日本の営業日の規則が財務省の全918行と、米国の規則が財務省CSVの全941行と一致すること、期待する最新日。
 - `calc.test.js`：整数での判定・表示（境界、小数のしきい値、`-0.00` を出さない）。
-- `parse.test.js`・`http.test.js`・`view.test.js`・`run-daily.test.js`：形式、再試行、表示時点の鮮度（週末・月曜の朝、公表待ち）、取得の失敗時の挙動、年初（本文が空のCSV）、全期間ファイルの失敗、9:40の境界、`retry_note` の文言（ok・14時前・14時以降）。
+- `parse.test.js`・`http.test.js`・`view.test.js`・`run-daily.test.js`：形式、再試行、表示時点の鮮度（週末・月曜の朝、公表待ち）、取得の失敗時の挙動、年初（本文が空のCSV）、全期間ファイルの失敗、9:40の境界、`retry_note` の文言（ok・14時前・14時以降）。2026-12-02 から：新しい取得先のURLを使い旧取得先を使わないこと、新しい取得先の実データの一部（`fixtures/ust-archive-2026-head.csv`・`.xml`）を今の読み取りで読めて値が一致すること、CSVが404・形式違いのときXMLの値を使うこと（`source`・`csv_error`・注釈・フィードの文、`errors` に入れない）、CSV・XMLとも取れないときは従来どおり stale・判定できません、年初（米東部の1月）に今年のファイルが404なら前の年で続けること、1月以外の404は年初の扱いにしないこと、404 のステータスを例外に持たせること、XMLの空の年（`allowEmpty`）。
 - `workflows.test.js`：`rates.yml` の起動条件が壊れていないこと（外部へは接続しない。YAML の読み込みライブラリは使わず、必要な行だけを読む。コメント・空行・CRLF は読み飛ばす）。検査の関数 `validate()` を、(1) 実ファイル、(2) 19通りの改悪、(3) 意味が同じ7通りの書き換え、に当てて、検出と誤検出なしを確かめる。検査する項目：`workflow_run` の上流名が `intraday.yml`・`daily.yml` の `name:` と一致すること、`types: [completed]`・`branches: [main]`、自分自身を上流に入れていないこと、schedule 2本・`workflow_dispatch`（`if_stale` の型と既定）・`concurrency`（`rates-data`、`cancel-in-progress: false`）・`permissions`（`contents: write`）が残っていること、ジョブ直下に `if:` が無いこと、`checkout` の `ref`、取得の式（手動実行で `if_stale` オフのときだけ全取得、それ以外は `--if-stale`。式の真理値表）、`git add` が `data/rates.json` だけであること。(2) の改悪：上流名の誤記・上流を落とす・自己参照、`types`・`branches` の変更、式の改悪（旧式・常に空・正しい式をコメントにして別の式を置く）、`ref` の削除・コメント化・別の式、`git add data/`、`cancel-in-progress`・`group` の変更、cron のコメントアウト・旧い値を行末コメントに残す改悪、`if_stale` の既定、ジョブ直下の `if:`、`permissions` の変更。(3) の書き換え：行末コメント・コメント行・CRLF・cron の引用符・`group` の引用符・`checkout` のバージョン・`ref` の引用符。`workflow_run` は PR の段階で起動を確かめられないため、名前の書き間違い・変更で黙って起動しなくなるのをここで防ぐ。**見ないもの**：YAML の文法・字下げの誤り（actionlint などで別に確かめる）、`timeout-minutes`・`runs-on`・`Assert` の中身、push の再試行ループ、他のトリガーの追加。
 - `build-feed.test.js`：**rates.json が無いとき、フィードが従来（`rates/` を足す前の `build-feed.js`）の出力とバイトまで一致する**（`fixtures/feed-golden/`）、フィードの判定が「いま」で見直されること（時刻を固定して実行）、ヘッダ、壊れた・欠けた rates.json でもフィードを作ること。
 
@@ -167,6 +169,8 @@ node --test rates/test/*.test.js
 - 現行フィードの `US2Y`（`yahoo:2YY=F`）は、財務省の2年とは別の値（2026-10-07 11:22 JSTで 4.647%、財務省の 10/6 は 4.79%）。本フィードの米2年は財務省の値。
 - 日2年は半複利最終利回り、米2年は par yield（債券等価ベース）。同じ定義とは確認できない。
 - 米財務省のデータの再利用の条件は確認できていない（6節）。
+- **米財務省の取得先は、予告なく変わりうる**（2026-12-01 の作り替えで旧取得先が404になった。2節）。CSV・XMLは同じサイトの同じ仕組みから出ているため、サイト全体の変更では両方とも取れなくなる（XMLへの切り替えで防げるのは、CSVだけの障害）。新しい年ごとのファイルが年初にどう返るか（404か、空か）は、2027年1月まで確認できない。
+- `risk/`（米国債の値動きの試し運転。`risk/config.js` の `TRIAL.ratesVol.csvUrl`）も旧取得先のCSVを使っていて、同じく 2026-12-02 から404になっている。本変更（`rates/`）では直していない。
 
 ## 11. 改訂履歴
 
@@ -175,3 +179,4 @@ node --test rates/test/*.test.js
 | v1.0 | 2026-10-07 | 初版 |
 | v1.1 | 2026-10-07 | `rates.yml` の「Rebuild GPT feed」の手順を外し、フィードへの反映を `intraday.yml`・`daily.yml` に任せる（7-2・8・8-1・10）。外部cronの登録手順（`CRON_SETUP.md`）を追加 |
 | v1.2 | 2026-10-08 | `rates.yml` に `workflow_run`（`Intraday Snapshot`・`Daily FX Data` の完了のたび、`--if-stale`）を追加。取得の式を「手動実行で `if_stale` オフのときだけ全取得、それ以外は `--if-stale`」に変更し、`checkout` に `ref` を明示。外部cronを「任意」に変更。起動の回数・所要時間・赤の条件を 8-2 に、限界を 10節に追記（5-2・8・8-1・9・10）。`rates/test/workflows.test.js` を追加。`retry_note` の文言を3通り（ok・再試行が残る・残らない）に分けた（14時以降も `workflow_run` で再取得は続きうるため。5-2・10） |
+| v1.3 | 2026-12-02 | 米財務省の金利のページの作り替え（2026-12-01）で旧取得先が404になったため、米2年の取得先を年ごとのファイル（`daily-treasury-rate-archives/par-yield-curve-rates-<年>.csv`・`.xml`）に変更。CSVを取得・解析できないときはXMLの値を使う（`us2y.source=treasury_xml`・`csv_error`。取得の問題に数えず判定を止めない。注釈とフィードで知らせる）。CSV・XMLとも取れないときは従来どおり stale・判定できません。年初（米東部の1月）に今年のファイルが404なら前の年で続ける（1月以外の404は失敗）。`httpGet` の例外に HTTP ステータス（`status`）を持たせ、`parseTreasuryXml` に `allowEmpty` を足した。出典（6節）のページ `interest-rate-statistics` は作り替え後も表示されるため変えていない（`source_url` は新しいファイルのURLになる）。2・5-2・7-1・9・10節 |

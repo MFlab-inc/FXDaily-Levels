@@ -22,7 +22,11 @@ test("503→200：再試行して成功する。404：再試行せず失敗す�
   assert.equal(n, 3);
   let m = 0;
   const gone = async () => { m++; return new Response("x", { status: 404 }); };
-  await assert.rejects(httpGet("https://example.test/b", { label: "b", fetchImpl: gone, sleep: noSleep }), /HTTP 404 \(b\)/);
+  await assert.rejects(httpGet("https://example.test/b", { label: "b", fetchImpl: gone, sleep: noSleep }), (e) => {
+    assert.match(e.message, /HTTP 404 \(b\)/);
+    assert.equal(e.status, 404); // 呼び出し側が 404 を見分けられる（年初の米財務省ファイル）
+    return true;
+  });
   assert.equal(m, 1);
 });
 

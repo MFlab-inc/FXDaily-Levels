@@ -18,12 +18,13 @@ const LABELS = {
 };
 
 // ---- 取得先（SPEC 2節）----
-const treasuryCsvUrl = (year) =>
-  `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/${year}/all` +
-  `?type=daily_treasury_yield_curve&field_tdr_date_value=${year}&page&_format=csv`;
-const treasuryXmlUrl = (year) =>
-  "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml" +
-  `?data=daily_treasury_yield_curve&field_tdr_date_value=${year}`;
+// 米財務省は 2026-12-01（米東部）に金利のページを作り替え、それまでの取得先
+// （daily-treasury-rates.csv/<年>/all?… と pages/xml?data=…）は 404 になった。新しいページ
+// （TextView）が使う年ごとのファイルを取る。CSV・XMLとも、列・要素は以前と同じ（Date と 2 Yr、NEW_DATE と BC_2YEAR）。
+const TREASURY_ARCHIVE_BASE =
+  "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives";
+const treasuryCsvUrl = (year) => `${TREASURY_ARCHIVE_BASE}/par-yield-curve-rates-${year}.csv`;
+const treasuryXmlUrl = (year) => `${TREASURY_ARCHIVE_BASE}/par-yield-curve-rates-${year}.xml`;
 const URLS = {
   treasuryCsv: treasuryCsvUrl,
   treasuryXml: treasuryXmlUrl,
