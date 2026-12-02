@@ -83,7 +83,25 @@ h3{font-size:12px;font-weight:500;color:var(--ink-3)}
 .rv-row .mk.ok{color:var(--accent)}
 .rv-row .mk.ng{color:var(--down)}
 .rv-row .mk.na{color:var(--ink-3);font-weight:400}
-.rv-row .sub{grid-column:1/-1;font-size:12px;color:var(--ink-3);overflow-wrap:anywhere}
+.rv-row .sub{grid-column:1/-1;font-size:12px;color:var(--ink-3);overflow-wrap:anywhere;display:flex;flex-wrap:wrap;gap:0 12px}
+.rv-row .sub>span.empty{display:none}
+.rv-row .lb{font-style:normal}
+.rv-head{display:none}
+@media (min-width:860px){
+  .rv-body{gap:4px}
+  .rv-row,.rv-head{grid-template-columns:76px 64px 84px 76px minmax(0,1fr) 72px minmax(0,1.7fr) minmax(0,1fr);gap:0 10px;align-items:center}
+  .rv-head{display:grid;font-size:11px;color:var(--ink-3);padding:6px 0 4px;border-top:1px solid var(--line)}
+  .rv-head span:nth-child(3){text-align:right}
+  .rv-head span:nth-child(4){text-align:center}
+  .rv-row{padding:4px 0}
+  .rv-row:nth-of-type(even){background:var(--surface-2)}
+  .rv-row .sub{display:contents}
+  .rv-row .sub>span{font-size:13px;color:var(--ink-2)}
+  .rv-row .sub>span.empty{display:block;color:var(--ink-3)}
+  .rv-row .lb{display:none}
+  .rv-row .mk{font-size:13px}
+  .rv-body .rv-det{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 24px}
+}
 .rv-det{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink-2)}
 .rv-det li{overflow-wrap:anywhere}
 .rv-none{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--ink-2)}
@@ -324,6 +342,9 @@ if((D.cautions || []).length){
   s.appendChild(el("b", null, "前日の答え合わせ " + md(V.date))); s.appendChild(el("span", null, line)); d.appendChild(s);
   var body = el("div", "rv-body");
   body.appendChild(el("p", null, "朝の記録 " + (V.recorded_at || "") + " → NYクローズ " + (V.nyc || "") + "（日本時間）。○＝朝の日足の向きどおり、×＝逆、ほぼ横ばい＝動きが ADR20 の10%未満、—＝日足が横。数字は朝→NYクローズの pips。事実だけを並べています。"));
+  var hd = el("div", "rv-head");
+  ["ペア", "朝の向き 1H/4H/日", "朝→NYクローズ", "日足の向きどおり", "前日高安（NYクローズ時点）", "値幅÷ADR20", "本人の取引", "見立て"].forEach(function(x){ hd.appendChild(el("span", null, x)); });
+  body.appendChild(hd);
   var det = [];
   (V.rows || []).forEach(function(r){
     var sym = rv(r, "ペア"); var row = el("div", "rv-row");
@@ -332,17 +353,23 @@ if((D.cautions || []).length){
     row.appendChild(el("span", "mv", sg(rv(r, "朝→NYクローズ（pips）"))));
     var m = rv(r, "日足の向きどおりか");
     row.appendChild(el("span", "mk " + (m === "○" ? "ok" : m === "×" ? "ng" : "na"), m === "" ? "空欄" : m));
-    var sub = [];
-    sub.push(rv(r, "前日高安との位置（NYクローズ時点）") || "前日高安 空欄");
-    var t = rv(r, "値幅÷ADR20（%）"); sub.push("値幅÷ADR " + (t === "" ? "空欄" : t + "%"));
+    var sub = el("span", "sub");
+    function cell(cls, label, text, emptyText){
+      var c = el("span", cls + (text ? "" : " empty"));
+      if(label) c.appendChild(el("i", "lb", label + " "));
+      c.appendChild(document.createTextNode(text || emptyText)); sub.appendChild(c);
+    }
+    cell("c-pos", "", rv(r, "前日高安との位置（NYクローズ時点）") || "空欄", "空欄");
+    var t = rv(r, "値幅÷ADR20（%）"); cell("c-adr", "値幅÷ADR", t === "" ? "空欄" : t + "%", "空欄");
     var tr = [];
     [["本人の取引 同じ向き（本数）", "本人の取引 同じ向き（pips）", "同"], ["本人の取引 逆向き（本数）", "本人の取引 逆向き（pips）", "逆"], ["本人の取引 日足が横（本数）", "本人の取引 日足が横（pips）", "横"]].forEach(function(x){
       var c = n2(rv(r, x[0])); if(c) tr.push(x[2] + " " + c + "本 " + sg(rv(r, x[1])));
     });
     var op = n2(rv(r, "未決済（本数）")); if(op) tr.push("未決済 " + op);
-    if(tr.length) sub.push("取引 " + tr.join("・"));
-    var v = rv(r, "本人の見立て"); if(v) sub.push("見立て " + v + (rv(r, "見立てどおりか") ? "（" + rv(r, "見立てどおりか") + "）" : ""));
-    row.appendChild(el("span", "sub", sub.join("　")));
+    cell("c-tr", "取引", tr.join("・"), "—");
+    var v = rv(r, "本人の見立て");
+    cell("c-view", "見立て", v ? v + (rv(r, "見立てどおりか") ? "（" + rv(r, "見立てどおりか") + "）" : "") : "", "—");
+    row.appendChild(sub);
     body.appendChild(row);
     var a = rv(r, "取引の明細"); if(a) a.split("／").forEach(function(x){ det.push(slash(sym) + " " + x); });
   });
@@ -351,6 +378,7 @@ if((D.cautions || []).length){
     var ul = el("ul", "rv-det"); det.forEach(function(x){ ul.appendChild(el("li", null, x)); }); body.appendChild(ul);
   }
   d.appendChild(body); host.appendChild(d);
+  try { if(window.matchMedia && window.matchMedia("(min-width:860px)").matches) d.open = true; } catch(e){}
 })();
 
 // ---------- 向きの表示
