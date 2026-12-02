@@ -308,12 +308,20 @@ test("米国の不確かな日（聖金曜 2027-03-26）：表示時点では、
   assert.equal(s.judgment.available, true, s.judgment.reason);
   assert.equal(s.spread.date, "2027-03-26");
   // 閉じていた年は、取り直した時刻に24時間たっているので休場とみなし、木曜の金利差で判定できる。翌朝（火曜）も判定できる
+  // （月曜 9:50 の時点で公表済みなのは、米は 3/25 まで〔3/29 分は日本時間の火曜 7:00〕、日は 3/26 まで）
   const closed = synth("2027-03-31", { uncertainOpen: false });
-  const s2 = at("2027-03-29 09:50", "2027-03-29", "2027-03-26", closed);
+  const s2 = at("2027-03-29 09:50", "2027-03-25", "2027-03-26", closed);
   assert.equal(s2.judgment.available, true, s2.judgment.reason);
   assert.equal(s2.spread.date, "2027-03-25");
-  const tue = view.evaluate(asSaved(s2), H.jst("2027-03-30 08:35"), holidays);
-  assert.equal(tue.state, "ok", tue.reasons.join("／")); // 直す前は「米2年が最新の営業日（期待 2027-03-26）まで…」で公表待ち
+  for (const now of ["2027-03-30 07:35", "2027-03-30 08:35", "2027-03-30 09:35"]) {
+    const tue = view.evaluate(asSaved(s2), H.jst(now), holidays);
+    assert.equal(tue.state, "ok", `${now} ${tue.reasons.join("／")}`); // 直す前は「米2年が最新の営業日（期待 2027-03-26）まで…」で公表待ち
+  }
+  // 米2年の取得に失敗して前回の値のまま（stale）のときは、取得した時刻を使わず今から数える（取得の時刻が確かめた時刻にならないため）
+  const staleFri = { ...fri, us2y: { ...fri.us2y, stale: true } };
+  const sv = view.evaluate(staleFri, H.jst("2027-03-29 09:47"), holidays);
+  assert.equal(sv.view.us2y.required_date, "2027-03-25"); // 今から数えると金曜は休場とみなす（fetched_at から数えると 3/26）
+  assert.notEqual(sv.state, "ok"); // stale なので、どちらにしても判定できません
 });
 
 test("2026-11〜2027-12 の1時間ごと：米・日とも期待する日まで値があれば、いつでも判定できる（米国の不確かな日が開いた場合・閉じた場合）", () => {
