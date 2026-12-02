@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const { buildSnapshot } = require("../lib/snapshot");
 const C = require("../lib/calc");
 const H = require("./helpers");
+const cfgRates = require("../config");
 
 const holidays = H.holidays();
 const NOW = H.jst("2026-10-07 10:00"); // 水曜の朝。米2年・日2年とも 10/6 分が最新のはず
@@ -187,4 +188,100 @@ test("週末：金曜に取った状態（米・日とも木曜まで）は、�
   assert.equal(s.us2y.required_date, "2026-10-08");
   assert.equal(s.us2y.fresh, true); assert.equal(s.judgment.available, true, s.judgment.reason);
   assert.equal(s.spread.date, "2026-10-08");
+});
+
+// ---- 米国だけ（または日本だけ）が休む日をまたぐとき（2026-12-02 追加） ----
+// 実データ（10/6 まで）の後ろに、10/7〜 の行を合成する。米は米国債市場の開く日、日は日本の営業日だけ。
+// 米国の「不確か」な日（聖金曜など）は、開いていた（行がある）ものとして作る。
+const cal = require("../lib/calendar");
+const { latestCommonOpenDay } = require("../lib/snapshot");
+const { addDays } = require("../../mtf/lib/ny-time");
+function synth(to) {
+  const addUs = [], addJp = [];
+  let k = 0;
+  for (let d = "2026-10-07"; d <= to; d = addDays(d, 1), k++) {
+    if (cal.usClosure(d) !== "closed") addUs.push({ date: d, milli: 4790 + (k % 7) * 10 });
+    if (cal.isJpBusinessDay(d, holidays)) addJp.push({ date: d, milli: 1930 + (k % 5) * 10 });
+  }
+  return { usAll: [...us, ...addUs], jpAll: [...jp, ...addJp] };
+}
+const upTo = (rows, d) => rows.filter((r) => r.date <= d);
+const at = (now, usTo, jpTo, all) => buildSnapshot(input({
+  nowMs: H.jst(now),
+  us: { rows: upTo(all.usAll, usTo), xml: { rows: upTo(all.usAll, usTo) }, fetchedAt: "t" },
+  jp: { rows: upTo(all.jpAll, jpTo), lastModified: null, fetchedAt: "t" },
+}));
+
+test("米・日の両方が開いていた最新の日：休場日・祝日・不確かな日をさかのぼる", () => {
+  assert.equal(latestCommonOpenDay("2026-11-25", new Set(), holidays), "2026-11-25"); // 両方とも開く日はそのまま
+  assert.equal(latestCommonOpenDay("2026-11-26", new Set(), holidays), "2026-11-25"); // 感謝祭（米だけ休場）
+  assert.equal(latestCommonOpenDay("2026-11-23", new Set(), holidays), "2026-11-20"); // 勤労感謝の日（日本だけ休み）→ 金曜
+  assert.equal(latestCommonOpenDay("2026-11-11", new Set(), holidays), "2026-11-10"); // 退役軍人の日（米だけ休場）
+  // 聖金曜（2027-03-26。米国は不確か）：米の行があれば開いていた日、無ければさかのぼる
+  assert.equal(latestCommonOpenDay("2027-03-26", new Set(["2027-03-26"]), holidays), "2027-03-26");
+  assert.equal(latestCommonOpenDay("2027-03-26", new Set(), holidays), "2027-03-25");
+});
+
+test("感謝祭（11/26。米だけ休場）の後の土曜：米は11/27、日は11/26まで最新なら、金利差（両方がある11/25まで）で判定できる", () => {
+  const all = synth("2026-11-27");
+  const s = at("2026-11-28 10:00", "2026-11-27", "2026-11-26", all);
+  assert.equal(s.us2y.expected_date, "2026-11-27"); assert.equal(s.jp2y.expected_date, "2026-11-26");
+  assert.equal(s.us2y.required_date, "2026-11-26");
+  assert.equal(s.us2y.fresh, true); assert.equal(s.jp2y.fresh, true);
+  assert.deepEqual(s.errors, []);
+  assert.equal(s.judgment.available, true, s.judgment.reason); // 直す前は「金利差の最新日（2026-11-25）が、期待する日付（2026-11-26）より古い」
+  assert.equal(s.spread.date, "2026-11-25");
+  // 5営業日差は、両方に値がある日で数える（11/23 は日本の祝日なので数えない）
+  assert.deepEqual([s.judgment.basis.date, s.judgment.basis.base_date], ["2026-11-25", "2026-11-17"]);
+  // 月曜 11/30 の 9:40 より前も同じ。9:40 を過ぎて日の11/27分が届けば、金利差も11/27まで進む
+  assert.equal(at("2026-11-30 09:00", "2026-11-27", "2026-11-26", all).judgment.available, true);
+  const mon = at("2026-11-30 10:00", "2026-11-27", "2026-11-27", all);
+  assert.equal(mon.judgment.available, true, mon.judgment.reason);
+  assert.equal(mon.spread.date, "2026-11-27");
+});
+
+test("退役軍人の日（11/11。米だけ休場）の2日後の朝 9:00：日の11/12分の公表前でも判定できる（金利差は11/10まで）", () => {
+  const all = synth("2026-11-12");
+  const s = at("2026-11-13 09:00", "2026-11-12", "2026-11-11", all);
+  assert.equal(s.us2y.required_date, "2026-11-11");
+  assert.equal(s.judgment.available, true, s.judgment.reason);
+  assert.equal(s.spread.date, "2026-11-10");
+});
+
+test("米だけ休場の日をまたいでも、本当に古いときは今までどおり判定できません（日・米・金利差）", () => {
+  const all = synth("2026-11-27");
+  // 日2年が11/25まで（11/26分が届いていない）
+  const jpOld = at("2026-11-28 10:00", "2026-11-27", "2026-11-25", all);
+  assert.equal(jpOld.judgment.available, false);
+  assert.match(jpOld.judgment.reason, /日2年が最新の営業日（期待 2026-11-26）まで更新されていません（最新 2026-11-25）/);
+  // 米2年が11/25まで（11/27分が届いていない）
+  const usOld = at("2026-11-28 10:00", "2026-11-25", "2026-11-26", all);
+  assert.equal(usOld.judgment.available, false);
+  assert.match(usOld.judgment.reason, /米2年が最新の営業日（期待 2026-11-26）まで更新されていません（最新 2026-11-25）/);
+  // 米・日とも新しい日はあるのに、両方が開いていた日（11/25）の米の値が空：金利差は11/24までなので古い
+  const hole = buildSnapshot(input({
+    nowMs: H.jst("2026-11-28 10:00"),
+    us: { rows: upTo(all.usAll, "2026-11-27").map((r) => (r.date === "2026-11-25" ? { ...r, milli: null } : r)), xml: { rows: upTo(all.usAll, "2026-11-27") }, fetchedAt: "t" },
+    jp: { rows: upTo(all.jpAll, "2026-11-26"), lastModified: null, fetchedAt: "t" },
+  }));
+  assert.equal(hole.judgment.available, false);
+});
+
+test("2026-11〜2027-12 の1時間ごと：米・日とも期待する日まで値があれば、いつでも判定できる（米だけ・日だけの休場日をまたいでも）", () => {
+  const all = synth("2027-12-31");
+  const usSet = new Set(all.usAll.map((r) => r.date));
+  const opts = { readyMin: cfgRates.US_READY_ET_MIN, uncertainClosedAfterHours: cfgRates.UNCERTAIN_US_CLOSED_AFTER_HOURS };
+  const bad = [];
+  let n = 0;
+  for (let t = H.jst("2026-11-01 00:00"); t < H.jst("2028-01-01 00:00"); t += 3600000, n++) {
+    const usTo = cal.expectedUsLatest(t, usSet, opts), jpTo = cal.expectedJpLatest(t, holidays, cfgRates.JP_READY_JST_MIN);
+    const s = buildSnapshot(input({
+      nowMs: t,
+      us: { rows: upTo(all.usAll, usTo), xml: { rows: upTo(all.usAll, usTo) }, fetchedAt: "t" },
+      jp: { rows: upTo(all.jpAll, jpTo), lastModified: null, fetchedAt: "t" },
+    }));
+    if (!s.judgment.available) bad.push(`${new Date(t + 9 * 3600000).toISOString().slice(0, 13)}JST: ${s.judgment.reason}`);
+  }
+  assert.ok(n > 10000);
+  assert.deepEqual(bad.slice(0, 5), []);
 });
