@@ -21,10 +21,8 @@ function server({ to = "2026-10-29", status = 200, body, trialFail = {} } = {}) 
   const fetchImpl = async (url) => {
     calls.push(url);
     for (const [frag, st] of Object.entries(trialFail)) if (url.includes(frag)) return new Response("x", { status: st });
-    if (url.includes("daily-treasury-rates.csv/")) {
-      const y = /daily-treasury-rates\.csv\/(\d{4})\//.exec(url)[1];
-      return new Response(H.toTreasuryCsv(yields, y), { status: 200 });
-    }
+    const f = H.treasuryFileOf(url);
+    if (f) return new Response(f.kind === "csv" ? H.toTreasuryCsv(yields, f.year) : H.toTreasuryXml(yields, f.year), { status: 200 });
     if (!url.includes("cdn-api.cboe.com")) return new Response("not found", { status: 404 });
     if (status !== 200) return new Response("x", { status });
     return new Response(body ?? H.toCboeCsv(H.syntheticRows("2024-06-03", to)), { status: 200, headers: { "last-modified": "Thu, 29 Oct 2026 22:05:00 GMT" } });

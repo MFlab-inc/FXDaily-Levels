@@ -51,10 +51,13 @@ const EVENT = {
 const TRIAL = {
   // ② MOVE の代わり：米国債の金利の実際の値動きの大きさ（自前の定義）
   ratesVol: {
-    // 米財務省 Daily Treasury Par Yield Curve Rates の年ごとのCSV（rates/ と同じ取得先）
+    // 米財務省 Daily Treasury Par Yield Curve Rates の年ごとのCSV・XML（rates/ と同じ取得先）。
+    // 米財務省は 2026-12-01（米東部）に金利のページを作り替え、それまでの取得先（daily-treasury-rates.csv/<年>/all?…）は
+    // 404 になった。新しいページが使う年ごとのファイルを取る。列・要素は以前と同じ。CSVが取れないときはXMLを使う（SPEC 10-1）
     csvUrl: (year) =>
-      `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/${year}/all` +
-      `?type=daily_treasury_yield_curve&field_tdr_date_value=${year}&page&_format=csv`,
+      `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-${year}.csv`,
+    xmlUrl: (year) =>
+      `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-${year}.xml`,
     pageUrl: "https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics",
     tenors: ["2 Yr", "5 Yr", "10 Yr", "30 Yr"],
     lookback: 20,      // 直近20営業日の1日の変化

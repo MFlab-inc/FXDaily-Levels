@@ -116,19 +116,51 @@ async function fetchTrial({ nowMs, fetchImpl, sleep, attempts, attemptsFor, prev
   const T = cfg.TRIAL, R = T.ratesVol;
   const out = { note: TRIAL_NOTE, fetched_at: toJstIso(nowMs), attempts, attempts_for: attemptsFor, rates_vol: null, warnings: [] };
 
-  // ② MOVE の代わり：米国債の金利の実際の値動きの大きさ。今年から1年ずつさかのぼり、足りたら止める（最大4年分）
+  // ② MOVE の代わり：米国債の金利の実際の値動きの大きさ。今年から1年ずつさかのぼり、足りたら止める（最大4年分）。
+  // 年ごとのCSVを使い、取れない・読めないときは同じ財務省の年ごとのXMLを使う（両方だめなら失敗。SPEC 10-1・10-3）。
+  // 年初（米東部の1月）は今年のファイルがまだ無く 404 になりうるので、その年は空として前の年へ進む（1月以外の404は失敗）
   try {
-    const nyYear = Number(isoDate(nyWallMs(nowMs)).slice(0, 4));
-    let rows = [];
-    for (let y = nyYear; y >= nyYear - 3; y--) {
-      const r = await httpGet(R.csvUrl(y), { label: `treasury:csv:${y}`, fetchImpl, sleep, ...T.http });
-      rows = mergeByDate(trialLib.parseParYieldCsv(r.text, R.tenors, { allowEmpty: true }), rows);
-      if (rows.filter((x) => R.tenors.every((t) => Number.isInteger(x.bp[t]))).length >= ratesVolRowsNeeded(R)) break;
+    const nyDate = isoDate(nyWallMs(nowMs));
+    const nyYear = Number(nyDate.slice(0, 4));
+    const january = nyDate.slice(5, 7) === "01";
+    const KIND = {
+      csv: { url: R.csvUrl, parse: trialLib.parseParYieldCsv },
+      xml: { url: R.xmlUrl, parse: trialLib.parseParYieldXml },
+    };
+    const readSeries = async (kind) => {
+      let rows = [];
+      for (let y = nyYear; y >= nyYear - 3; y--) {
+        let part;
+        try {
+          const r = await httpGet(KIND[kind].url(y), { label: `treasury:${kind}:${y}`, fetchImpl, sleep, ...T.http });
+          part = KIND[kind].parse(r.text, R.tenors, { allowEmpty: true });
+        } catch (e) {
+          if (!(january && y === nyYear && e.status === 404)) throw e;
+          part = []; // 年初：今年のファイルがまだ無い
+        }
+        rows = mergeByDate(part, rows);
+        if (rows.filter((x) => R.tenors.every((t) => Number.isInteger(x.bp[t]))).length >= ratesVolRowsNeeded(R)) break;
+      }
+      return rows;
+    };
+    let rows, csvError = null;
+    try {
+      rows = await readSeries("csv");
+    } catch (e) {
+      csvError = e.message;
+      try {
+        rows = await readSeries("xml");
+      } catch (e2) {
+        throw new Error(`CSV=${csvError}／XML=${e2.message}`);
+      }
+      out.warnings.push(`米国債の値動き：財務省のCSVを取得できず、同じ財務省のXMLの値を使いました（${csvError}）`);
     }
     const snap = trialLib.rankSnapshot(trialLib.realizedVolSeries(rows, R.tenors, R.lookback),
       { window: R.window, thresholdPct: R.thresholdPct, historyN: R.historyN, keepValue: true });
     if (snap.error) throw new Error(snap.error);
-    out.rates_vol = { ...snap, unit: "bp", lookback: R.lookback, tenors: R.tenors, source: R.pageUrl };
+    out.rates_vol = { ...snap, unit: "bp", lookback: R.lookback, tenors: R.tenors, source: R.pageUrl,
+      // XMLの値を使ったときだけ、その印とCSVの失敗の理由を残す（ふだんの形は変えない）
+      ...(csvError ? { source_format: "xml", csv_error: csvError } : {}) };
   } catch (e) {
     const msg = `米国債の値動き：${e.message}`;
     out.warnings.push(msg);

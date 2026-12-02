@@ -46,6 +46,41 @@ function parseParYieldCsv(text, tenors, { allowEmpty = false } = {}) {
   return [...rows.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([date, bp]) => ({ date, bp }));
 }
 
+// ---------- 米財務省 同じデータのXML（Atomフィード、1日1エントリ。CSVが取れないときの代わり） ----------
+// 年限の名前（CSVの列名 "2 Yr" など）→ XMLの要素名（BC_2YEAR など）。年の年限だけ使う
+function xmlElementOf(tenor) {
+  const m = /^(\d+) Yr$/.exec(tenor);
+  if (!m) throw new TrialError(`財務省XML: 年限 ${tenor} に対応する要素名が決められません`);
+  return `BC_${m[1]}YEAR`;
+}
+// 返り値は parseParYieldCsv と同じ形（古い順の [{ date, bp }]）。値が空の要素は null
+function parseParYieldXml(text, tenors, { allowEmpty = false } = {}) {
+  const s = String(text);
+  const entries = s.match(/<entry>[\s\S]*?<\/entry>/g) || [];
+  if (!entries.length) {
+    // 行が無い年（年初）：本文が空、または entry の無いフィード。allowEmpty のときだけ空にする（CSVと同じ）
+    if (allowEmpty && (s.trim() === "" || /<feed[\s>]/.test(s))) return [];
+    throw new TrialError("財務省XML: entry がありません（形式が変わった可能性）");
+  }
+  const els = tenors.map(xmlElementOf);
+  const rows = new Map();
+  entries.forEach((e, k) => {
+    const d = /<d:NEW_DATE[^>]*>(\d{4})-(\d{2})-(\d{2})T/.exec(e);
+    if (!d || !isRealDate(+d[1], +d[2], +d[3])) throw new TrialError(`財務省XML: ${k + 1}番目の entry の NEW_DATE が読めません`);
+    const bp = {};
+    tenors.forEach((t, j) => {
+      const v = new RegExp(`<d:${els[j]}(?:\\s[^>]*)?>([^<]*)</d:${els[j]}>`).exec(e);
+      const raw = v ? v[1].trim() : "";
+      if (raw === "") { bp[t] = null; return; }
+      const milli = parseMilli(raw);
+      if (milli === null || milli % 10 !== 0) throw new TrialError(`財務省XML: ${d[1]}-${d[2]}-${d[3]} の ${t} の値が読めません`);
+      bp[t] = milli / 10;
+    });
+    rows.set(`${d[1]}-${d[2]}-${d[3]}`, bp);
+  });
+  return [...rows.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([date, bp]) => ({ date, bp }));
+}
+
 // 実際の値動きの大きさ（自前の定義）：
 //   各年限の金利の1日の変化（bp）を、直近 lookback 日分ならべた二乗平均平方根（RMS）。それを年限で単純平均する。
 //   4つの年限すべてに値がある日だけを使う（前の日も、4つすべてに値がある日を数える）。
@@ -96,4 +131,4 @@ function rankSnapshot(series, { window, thresholdPct, historyN, keepValue }) {
 }
 const round2 = (x) => Math.round(x * 100) / 100;
 
-module.exports = { TrialError, parseParYieldCsv, realizedVolSeries, rankSnapshot };
+module.exports = { TrialError, parseParYieldCsv, parseParYieldXml, realizedVolSeries, rankSnapshot };

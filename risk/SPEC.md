@@ -115,7 +115,7 @@
 | `event.count` / `high_count` / `items` | 窓の中の件数、2、予定の一覧（日本時間・種類・名前・現地の日時） |
 | `event.calendar` | 予定表の終わり、ファイルの SHA-256、行数 |
 | `event.reason` / `warnings` | `unknown` の理由、予定表の終わりが近い等の警告 |
-| `trial` | 試し運転の指標（10節）。`rates_vol` に `date`・`value`（bp）・`rank_pct`・`count_le`・`window`・`window_start`・`threshold_pct`・`over_threshold`・`history`（`{date, value, rank_pct}`）・`unit`（bp）・`lookback`（20）・`tenors`・`source`、古いときだけ `stale`、取得に失敗して前回の値を残したときだけ `last_error`（前回の正しい値が無いときは `error` だけ）。ほかに `fetched_at`（取りに行った時刻）・`attempts_for`（そのとき待っていた米国の日付。`us:YYYY-MM-DD`、決められないときは `jst:YYYY-MM-DD`）・`attempts`（その日付のために取りに行った回数）・`warnings`・`note` |
+| `trial` | 試し運転の指標（10節）。`rates_vol` に `date`・`value`（bp）・`rank_pct`・`count_le`・`window`・`window_start`・`threshold_pct`・`over_threshold`・`history`（`{date, value, rank_pct}`）・`unit`（bp）・`lookback`（20）・`tenors`・`source`、CSVが取れずXMLの値を使ったときだけ `source_format`（`xml`）・`csv_error`、古いときだけ `stale`、取得に失敗して前回の値を残したときだけ `last_error`（前回の正しい値が無いときは `error` だけ）。ほかに `fetched_at`（取りに行った時刻）・`attempts_for`（そのとき待っていた米国の日付。`us:YYYY-MM-DD`、決められないときは `jst:YYYY-MM-DD`）・`attempts`（その日付のために取りに行った回数）・`warnings`・`note` |
 | `generation` | `status`（ok／warning／error）、`errors`、`warnings`（VIX の警告・古い版を受け取った記録・イベント警戒の警告）、`run_url`。試し運転の失敗はここに入れない（実行を赤くしない） |
 | `citations` / `notes` | 出典、定義の要約 |
 
@@ -141,6 +141,10 @@
 ### 10-1. 米国債の値動き（`trial.rates_vol`。MOVE の代わり）
 
 - 元データ：米財務省 Daily Treasury Par Yield Curve Rates の年ごとの CSV（`rates/` と同じ取得先）。2・5・10・30年の利回り。
+  - **取得先（2026-12-02 から）**：`https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-<年>.csv`。米財務省が 2026-12-01（米東部）に金利のページを作り替え、それまでの取得先（`…/daily-treasury-rates.csv/<年>/all?type=daily_treasury_yield_curve&…&_format=csv`）が接続元を問わず HTTP 404 になったため（2026-12-02 の取得はすべて失敗し、11/30 の値に `last_error` が付いていた）。列は以前と同じ（新しいCSVの `1.5 Mo` は `1.5 Month` になったが、読まない列）。新しい取得先から計算した値は、旧取得先で作った `history` の、重なる59日すべてで一致した（値・順位とも）。
+  - **CSVが取れないとき**は、同じ財務省の年ごとの XML（同じ場所の `par-yield-curve-rates-<年>.xml`。Atomフィード、要素 `NEW_DATE`・`BC_2YEAR`・`BC_5YEAR`・`BC_10YEAR`・`BC_30YEAR`）で、同じ年数をそろえ直す（`rates/` と同じ考え方。2026-12-02）。2025〜2026年の実データで、CSVとXMLの4つの年限は478日すべて同じ値。XMLの値を使ったときは `rates_vol` に `source_format: "xml"` と `csv_error`（CSVの失敗の理由）を付け、`trial.warnings` と Actions の注釈で知らせる。値そのものは正しいので、`last_error`・`error` は付けず、取り直しの条件（下）にも数えない。CSV・XMLとも取れないときは、これまでどおり失敗（10-3）。
+  - **年初**：その年の最初の行が出るまで、その年のファイルが無いことがある（旧取得先は本文が空の HTTP 200、新しい取得先は HTTP 404 になりうる。後者は 2027年1月まで確認できない）。**米東部の1月に限り**、今年のファイルの404を「行はまだ無い」として前の年へ進む（CSV・XMLとも）。1月以外の404は失敗（取得先がまた変わった等を見逃さないため）。
+  - 新しい取得先にある年ごとのファイルは、2026-12-02 の時点で 2024〜2026年だけ（2023年以前は404）。ふだんは今年と前の年の2つで足り、1〜4月は3つ（2027年なら2025〜2027年）。それより前の年が要る状況（行の欠けが多いなど）では、404で失敗する。
 - 計算：年限ごとに、1日の変化（bp）を直近20営業日分ならべた**二乗平均平方根**を出し、4つの年限で**単純平均**する（単位 bp）。4つの年限すべてに値がある日だけを使う。
 - 順位：VIX と同じ（当日を含む直近252個のうち、当日以下の割合）。基準は **80%以上**（MOVE の基準と同じ。試し運転で確かめる）。
 - 必要な行の数は 20＋252＋60−1＝331（最初の値に21行、順位に252個、履歴の60個にさらに59個）。今年の CSV から1年ずつさかのぼり、331行そろったら止める（最大4年分）。前の年はおよそ250行なので、今年の行が81行そろう4月末ごろまでは3つ、それ以降は2つ。
@@ -163,7 +167,7 @@
 
 ### 10-3. 失敗したとき
 
-試し運転の指標の取得・形式の問題は `trial.warnings` に書き、前回の正しい値があればそれを残して `trial.rates_vol.last_error` を、無ければ `trial.rates_vol.error` を付ける（GPT の値との比較の記録を途切れさせない）。`generation.errors` には入れない（実行を赤くしない）。Actions の画面には `::warning`（試し運転の指標）として出す。最新の値が7日（暦日）より古いときも `stale: true` と警告を付ける（取得先のファイルが更新されていないことに気づけるように）。`--check-fresh` は試し運転の状態を1行表示するが、終了コードには影響しない。
+試し運転の指標の取得・形式の問題は `trial.warnings` に書き（CSVが取れずXMLの値を使ったときも、その旨を書く。10-1）、前回の正しい値があればそれを残して `trial.rates_vol.last_error` を、無ければ `trial.rates_vol.error` を付ける（GPT の値との比較の記録を途切れさせない）。`generation.errors` には入れない（実行を赤くしない）。Actions の画面には `::warning`（試し運転の指標）として出す。最新の値が7日（暦日）より古いときも `stale: true` と警告を付ける（取得先のファイルが更新されていないことに気づけるように）。`--check-fresh` は試し運転の状態を1行表示するが、終了コードには影響しない。
 
 ## 11. 変更履歴
 
@@ -171,3 +175,4 @@
 |---|---|---|
 | 1.0 | 2026-10-30 | 新設。VIX 順位（Cboe 公式 CSV、NYSE の252営業日）とイベント警戒（6つの中央銀行・米雇用統計・米CPI、日本時間の9:00から7日以内に2件以上で High）。PR の live-check で、Cboe のファイルに米国の祝日の行があると分かり、NYSE の営業日だけで数える定義にした（GPT の値との近さは変わらなかった）。独立の点検の指摘を反映：途中の値を使わない、古い版に戻さない、失敗の文に CSV の値を入れない、失敗の記録が残っていれば作り直す、unknown を赤にする。公開リポジトリのため、VIX の終値は risk.json・ログに載せない。2回目の点検の任意の指摘（警告の文から Last-Modified を外す、休場日の行を2つの欄に重ねない）も反映。試験50件 |
 | 1.1 | 2026-11-02 | 試し運転の指標を追加（10節）：米国債の値動き（MOVE の代わり、米財務省の金利表）。記事・判定には使わない。2026-11-02 のユーザー決定による。HY OAS の代わりの候補（FRB の CP 金利差・シカゴ連銀 NFCI）も同じ PR で試算したが、GPT の値と似た動きをしない／取得先の CSV が古いため外し、HY OAS は当面 GPT の値のまま（10-2）。最新の値が古いときの警告を追加。独立の点検の指摘を反映：取りに行くのは新しい値が出たはずのとき・前回失敗したときだけ、待っている米国の日付ごとに3回まで（値が届かない日に書き換えが1日中続いていた。日本時間の日付で区切ると夜中に回数を使い切るため、2回目の点検で米国の日付に変更）、失敗したときは前回の値を残して次の起動で取り直す、待ち時間を短くする、必要な行の数（331）、`--if-stale` の説明。3回目の点検は修正必須なし（任意の指摘のうち、説明の正確さを反映）。試験65件 |
+| 1.2 | 2026-12-02 | 米財務省の金利のページの作り替え（2026-12-01）で旧取得先が404になったため、米国債の値動きの取得先を年ごとのファイル（`daily-treasury-rate-archives/par-yield-curve-rates-<年>.csv`）に変更（今は2025年と2026年を使う）。CSVが取れないときは同じ財務省の年ごとのXMLの値を使う（`source_format`・`csv_error`・警告。`rates/` と同じ考え方）。年初（米東部の1月）に今年のファイルが404なら前の年へ進む（1月以外の404は失敗）。`httpGet` の例外に HTTP ステータスを持たせ、XMLの読み取り（`parseParYieldXml`）を足した。試験70件（10-1・10-3・7節） |
