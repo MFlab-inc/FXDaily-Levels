@@ -29,7 +29,7 @@ import os
 import sys
 from zoneinfo import ZoneInfo
 
-VERSION = "1.03"
+VERSION = "1.04"
 JST = ZoneInfo("Asia/Tokyo")
 NY = ZoneInfo("America/New_York")
 PAIRS = ["USDJPY", "EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF", "EURGBP", "EURJPY"]
@@ -84,6 +84,18 @@ def fmt(v, d=1, sign=False):
         v = 0.0   # 「-0.00」と出さない
     s = f"{v:+.{d}f}" if sign else f"{v:.{d}f}"
     return s
+
+
+def dget(o, k):
+    """o[k] が dict ならそれを、無い・null・ほかの型なら {} を返す（v1.04：JSON の一部が null でも止まらないため）"""
+    v = o.get(k) if isinstance(o, dict) else None
+    return v if isinstance(v, dict) else {}
+
+
+def lget(o, k):
+    """o[k] が list ならそれを、無い・null・ほかの型なら [] を返す"""
+    v = o.get(k) if isinstance(o, dict) else None
+    return v if isinstance(v, list) else []
 
 
 def load_json(path):
@@ -316,7 +328,8 @@ def main():
         add_fresh("現在値", False, "読めません")
     if h1:
         m = age_min(h1.get("as_of"))
-        last = h1["pairs"]["USDJPY"][-1]["time_jst"] if h1.get("pairs", {}).get("USDJPY") else "?"
+        _u = lget(dget(h1, "pairs"), "USDJPY")
+        last = str((_u[-1] if isinstance(_u[-1], dict) else {}).get("time_jst") or "?") if _u else "?"
         add_fresh("1時間足", m is not None and m <= 75, f"最後の確定足 {last[5:]}（{int(m)}分前に更新）" if m is not None else "時刻なし")
     else:
         add_fresh("1時間足", False, "読めません")
@@ -336,10 +349,13 @@ def main():
     else:
         add_fresh("指標カレンダー", False, "読めません")
     if rates:
-        jp = (rates.get("jp2y") or {}).get("date")
-        us = (rates.get("us2y") or {}).get("date")
-        ok = bool(rates.get("jp2y", {}).get("fresh")) and bool(rates.get("us2y", {}).get("fresh"))
-        add_fresh("日米2年金利", ok, f"米 {us}・日 {jp}")
+        r_jp, r_us = dget(rates, "jp2y"), dget(rates, "us2y")
+        jp, us = r_jp.get("date"), r_us.get("date")
+        ok = bool(r_jp.get("fresh")) and bool(r_us.get("fresh"))
+        why = [f"{nm}2年は前回の値のまま" for nm, x in (("米", r_us), ("日", r_jp)) if x and not x.get("fresh")]
+        if rates.get("spread") is None:
+            why.append("金利差は出せない")
+        add_fresh("日米2年金利", ok, f"米 {us}・日 {jp}" + (f"（{'・'.join(why)}）" if why else ""))
 
     # ---- σ（今週）
     wk = week_monday_jst(now).isoformat()
@@ -356,43 +372,53 @@ def main():
     # ---- COT
     cot_date = None
     if cot:
-        cot_date = cot["symbols"]["usdjpy"]["latest"]["date"]
-        cd = dt.date.fromisoformat(cot_date)
+        cot_date = dget(dget(dget(cot, "symbols"), "usdjpy"), "latest").get("date")
+        try:
+            cd = dt.date.fromisoformat(str(cot_date))
+        except ValueError:
+            cd = None
+            cot_date = None
         # 公表は締め日（火曜）の3日後の金曜 15:30（米東部）＝日本の土曜の朝。直近の土曜の4日前の火曜が入っているはず
         last_sat = today - dt.timedelta(days=(today.weekday() - 5) % 7)
         exp_cot = last_sat - dt.timedelta(days=4)
-        ok = cd >= exp_cot
-        add_fresh("COT", ok, f"{cot_date} 締め" + ("" if ok else f"（{exp_cot.isoformat()} 締めの分はまだ入っていない）"))
+        if cd is None:
+            add_fresh("COT", False, "締め日が読めません")
+        else:
+            ok = cd >= exp_cot
+            add_fresh("COT", ok, f"{cot_date} 締め" + ("" if ok else f"（{exp_cot.isoformat()} 締めの分はまだ入っていない）"))
 
     # ---- 地合い
-    sent = (intraday or {}).get("sentiment", {})
-    vix = sent.get("VIX", {})
-    vixr = (risk or {}).get("vix", {})
+    sent = dget(intraday, "sentiment")
+    vix = dget(sent, "VIX")
+    vixr = dget(risk, "vix")
     market = {
         "vix": vix.get("value"), "vix_chg_pct": vix.get("changePct"),
         "vix_rank": vixr.get("rank_pct"), "vix_rank_date": vixr.get("date"),
         "vix_count_le": vixr.get("count_le"), "vix_window": vixr.get("window"),
-        "dxy": sent.get("DXY", {}).get("value"), "dxy_chg_pct": sent.get("DXY", {}).get("changePct"),
-        "us10y": sent.get("US10Y", {}).get("value"), "us10y_chg": sent.get("US10Y", {}).get("change"),
-        "us500_chg_pct": sent.get("US500", {}).get("changePct"),
+        "dxy": dget(sent, "DXY").get("value"), "dxy_chg_pct": dget(sent, "DXY").get("changePct"),
+        "us10y": dget(sent, "US10Y").get("value"), "us10y_chg": dget(sent, "US10Y").get("change"),
+        "us500_chg_pct": dget(sent, "US500").get("changePct"),
     }
     if rates:
-        market["us2y"] = rates.get("us2y", {}).get("value")
-        market["jp2y"] = rates.get("jp2y", {}).get("value")
-        sp = rates.get("spread", {})
+        # v1.04：米（または日）の値が取れない日は、rates.json の spread・change_5d が null で来る（rates の設計どおり）。
+        # 12/2 はここで止まった。null なら金利差は空欄（AL 列）、out.md は「差 —」にする。
+        market["us2y"] = dget(rates, "us2y").get("value")
+        market["jp2y"] = dget(rates, "jp2y").get("value")
+        sp = dget(rates, "spread")
         market["spread"] = sp.get("value"); market["spread_date"] = sp.get("date")
-        c5 = rates.get("change_5d", {})
-        market["spread_5d_bp"] = (c5.get("spread") or {}).get("value_bp")
-        jd = rates.get("judgment") or {}
+        market["spread_5d_bp"] = dget(dget(rates, "change_5d"), "spread").get("value_bp")
+        jd = dget(rates, "judgment")
         market["rates_judgment"] = jd.get("label")
         market["rates_judgment_reason"] = jd.get("reason")
 
     # ---- 指標（今日）
     events = []
     if cal and cal.get("date") == today.isoformat():
-        for e in cal.get("events", []):
-            events.append({"time": e["time_jst"], "ccy": e["currency"], "impact": e["impact"],
-                           "event": e["event"], "forecast": e.get("forecast"), "previous": e.get("previous"),
+        for e in lget(cal, "events"):
+            if not isinstance(e, dict) or not e.get("time_jst"):
+                continue
+            events.append({"time": e["time_jst"], "ccy": e.get("currency"), "impact": e.get("impact"),
+                           "event": e.get("event"), "forecast": e.get("forecast"), "previous": e.get("previous"),
                            "passed": parse_iso(e["datetime_jst"]) <= now if e.get("datetime_jst") else False})
 
     # ---- デイトレプラン（今日）
@@ -400,8 +426,8 @@ def main():
     if plan:
         dplan.update({"plan_date": plan.get("plan_date"), "run": plan.get("run"), "order_ok": plan.get("order_ok"),
                       "banners": plan.get("banners") or [],
-                      "rejections": (plan.get("summary") or {}).get("rejections_text"),
-                      "designs": [d.get("generated_at") for d in plan.get("designs", [])]})
+                      "rejections": dget(plan, "summary").get("rejections_text"),
+                      "designs": [d.get("generated_at") for d in lget(plan, "designs") if isinstance(d, dict)]})
     try:
         with open(os.path.join(D, "log.csv"), encoding="utf-8") as f:
             rows = [r for r in csv.DictReader(f) if r["plan_date"] == today.isoformat()]
@@ -438,10 +464,10 @@ def main():
     for sym in PAIRS:
         pip = pip_of(sym); dg = digits_of(sym)
         p_note = []
-        it = ((intraday or {}).get("pairs") or {}).get(sym) or {}
-        dl = ((daily or {}).get("pairs") or {}).get(sym) or {}
+        it = dget(dget(intraday, "pairs"), sym)
+        dl = dget(dget(daily, "pairs"), sym)
         price = it.get("price")
-        bars = ((h1 or {}).get("pairs") or {}).get(sym) or []
+        bars = [b for b in lget(dget(h1, "pairs"), sym) if isinstance(b, dict)]
         closes = [b["c"] for b in bars]
         t_h1 = trend(closes)
         atr_h1 = atr_sma(bars)
@@ -497,7 +523,7 @@ def main():
         if now.weekday() == 0 and wk_bars and dbars:
             gap = (wk_bars[0]["o"] - dbars[-1]["c"]) / pip
         # MTF
-        m = next((x for x in (mtf or {}).get("symbols", []) if x.get("symbol") == sym), {}) or {}
+        m = next((x for x in lget(mtf, "symbols") if isinstance(x, dict) and x.get("symbol") == sym), {})
         mm, mw, md = (m.get("monthly") or {}).get("direction"), (m.get("weekly") or {}).get("direction"), (m.get("daily") or {}).get("direction")
         # σ
         sg = sigma.get(sym)
@@ -513,14 +539,14 @@ def main():
         # COT
         cslug = COT_SLUG.get(sym)
         cst = None
-        if cot and cslug and cslug in cot.get("symbols", {}):
-            v = cot["symbols"][cslug]
-            stt = v.get("state") or {}
+        if cot and cslug and dget(dget(cot, "symbols"), cslug):
+            v = dget(dget(cot, "symbols"), cslug)
+            stt = dget(v, "state")
             up = stt.get("side") == "long"
             bias = {"extreme": "極端", "biased": "偏りあり", "neutral": "中立"}.get(stt.get("bias"), "")
             cst = {"pct": stt.get("percentile_all"), "side": ("上昇方向" if up else "下落方向") + (f"（{bias}）" if bias else ""),
-                   "mom": stt.get("momentum_label"), "week": (v.get("weekly_move") or {}).get("judgment"),
-                   "date": (v.get("latest") or {}).get("date")}
+                   "mom": stt.get("momentum_label"), "week": dget(v, "weekly_move").get("judgment"),
+                   "date": dget(v, "latest").get("date")}
         # 指標（このペアの通貨）
         ccy = {sym[:3], sym[3:]}
         ev_here = [e for e in events if e["ccy"] in ccy]
@@ -674,7 +700,8 @@ def render_md(o):
     L.append(f"- VIX {fmt(m.get('vix'), 2)}（前日比 {fmt(m.get('vix_chg_pct'), 1, True)}%）・1年の中の順位 {fmt(m.get('vix_rank'), 1)}%（{m.get('vix_rank_date')}）")
     L.append(f"- ドル指数 {fmt(m.get('dxy'), 2)}（{fmt(m.get('dxy_chg_pct'), 2, True)}%）・米10年 {fmt(m.get('us10y'), 3)}%（{fmt(m.get('us10y_chg'), 3, True)}）・S&P500 {fmt(m.get('us500_chg_pct'), 2, True)}%")
     if m.get("us2y") is not None:
-        L.append(f"- 日米2年：米 {m.get('us2y')}%・日 {m.get('jp2y')}%・差 {fmt(m.get('spread'), 3)}%pt（{m.get('spread_date')}）・5営業日で {fmt(m.get('spread_5d_bp'), 1, True)}bp・判定 {m.get('rates_judgment') or '—'}" + (f"（{m.get('rates_judgment_reason')}）" if m.get('rates_judgment_reason') else ""))
+        sp_txt = f"{fmt(m.get('spread'), 3)}%pt（{m.get('spread_date')}）" if m.get("spread") is not None else "—"
+        L.append(f"- 日米2年：米 {m.get('us2y')}%・日 {m.get('jp2y')}%・差 {sp_txt}・5営業日で {(fmt(m.get('spread_5d_bp'), 1, True) + 'bp') if m.get('spread_5d_bp') is not None else '—'}・判定 {m.get('rates_judgment') or '—'}" + (f"（{m.get('rates_judgment_reason')}）" if m.get('rates_judgment_reason') else ""))
     L.append("")
     L.append("### 2. 今日の重要指標（日本時間・★は重要度 高）")
     if o.get("mode") == "auto":
