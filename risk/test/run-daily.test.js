@@ -10,7 +10,7 @@ const H = require("./helpers");
 const noSleep = async () => {};
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "risk-test-"));
 const readRisk = (dir) => JSON.parse(fs.readFileSync(path.join(dir, "risk.json"), "utf8"));
-// 取得の時刻（as_of・試し運転の fetched_at と、その日に取りに行った回数 attempts）を除いた中身
+// 取得の時刻（as_of・米国債の値動きの fetched_at と、その日に取りに行った回数 attempts）を除いた中身
 const core = (dir) => { const d = readRisk(dir); delete d.as_of; if (d.trial) { delete d.trial.fetched_at; delete d.trial.attempts; } if (d.vix && d.vix.source) { delete d.vix.source.fetched_at; delete d.vix.source.last_modified; } return JSON.stringify(d); };
 
 // Cboe・米財務省の URL に、試験用のデータを返す差し替えの fetch。
@@ -133,7 +133,7 @@ test("内容が同じなら、取得の時刻のほかは変わらない。--if-
   const dir = tmp();
   await go(dir, server(), "2026-10-30 10:00");
   const before = core(dir);
-  assert.equal(await go(dir, server(), "2026-10-30 11:00"), 0); // --if-stale なしで取得し直す（試し運転の取得時刻だけ変わる）
+  assert.equal(await go(dir, server(), "2026-10-30 11:00"), 0); // --if-stale なしで取得し直す（米国債の値動きの取得時刻だけ変わる）
   assert.equal(core(dir), before);
   const text = fs.readFileSync(path.join(dir, "risk.json"), "utf8");
   assert.equal(await go(dir, server(), "2026-10-30 11:30", ["--if-stale"]), 0);
@@ -186,7 +186,7 @@ test("最新の行が休場日（労働者の日）なら、その前の営業�
   const open = H.syntheticRows("2024-06-03", "2026-09-04");
   const all = [...open, { date: "2026-09-07", close: 30 }];
   const dir = tmp();
-  assert.equal(await go(dir, server({ body: H.toCboeCsv(all) }), "2026-09-08 10:00"), 0);
+  assert.equal(await go(dir, server({ to: "2026-09-04", body: H.toCboeCsv(all) }), "2026-09-08 10:00"), 0);
   assert.equal(readRisk(dir).vix.date, "2026-09-04");
   assert.equal(await go(dir, server(), "2026-09-08 10:05", ["--check-fresh"]), 0);
 });
@@ -275,7 +275,7 @@ test("感謝祭の夕方に取ると、その日の行は excluded_closed_days �
   const all = [...open, { date: "2026-11-26", close: 30 }];
   const dir = tmp();
   // 11/27 06:00 JST＝米東部 11/26 16:00（感謝祭）。期待する最新日は 11/25
-  assert.equal(await go(dir, server({ body: H.toCboeCsv(all) }), "2026-11-27 06:00"), 0);
+  assert.equal(await go(dir, server({ to: "2026-11-25", body: H.toCboeCsv(all) }), "2026-11-27 06:00"), 0);
   const r = readRisk(dir);
   assert.equal(r.vix.date, "2026-11-25");
   assert.ok(r.vix.excluded_closed_days.includes("2026-11-26"));
