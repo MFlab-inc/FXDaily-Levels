@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""朝の分析レポート（1枚の HTML）をつくる。v1.00（Python 3・標準ライブラリだけ）
+"""朝の分析レポート（1枚の HTML）をつくる。v1.01（Python 3・標準ライブラリだけ）
 
 入力は「朝の分析」タブの中身（見出し＋行）。計算はしない。記録された値を、決まったひな形に差し込むだけ。
   - 値・向き・区分は記録のまま（丸め直し・言い換え・並べ替えをしない）
@@ -15,6 +15,9 @@
     --expect-date 報告の対象の日付（省略時は、--now 以前でいちばん近い平日）
     --source      出典の一文
     --fail-note   今日の更新が失敗したときに、状態の説明に足す一文
+    --review      「答え合わせ」タブの見出しと直近の行（v1.01。省略したときは今までどおり）
+                  前の営業日の9行がそろっていれば「前日の答え合わせ」の節を出す。
+                  ここだけは、取引の本数と pips の列を足し算した合計の1行をつくる（ほかは計算しない）
 """
 import argparse
 import collections
@@ -26,7 +29,7 @@ import os
 import re
 import sys
 
-VERSION = "1.00"
+VERSION = "1.01"
 JST = dt.timezone(dt.timedelta(hours=9))
 DOW = "月火水木金土日"
 EXPECTED = ["USDJPY", "EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF", "EURGBP", "EURJPY"]
@@ -112,6 +115,60 @@ def check_group(rows, col):
     return (not why), "、".join(why)
 
 
+RV_COUNT = ["本人の取引 同じ向き（本数）", "本人の取引 逆向き（本数）", "本人の取引 日足が横（本数）", "未決済（本数）",
+            "朝の記録より前に建てた取引（本数）"]
+RV_PIPS = {"本人の取引 同じ向き（本数）": "本人の取引 同じ向き（pips）", "本人の取引 逆向き（本数）": "本人の取引 逆向き（pips）",
+           "本人の取引 日足が横（本数）": "本人の取引 日足が横（pips）"}
+
+
+def prev_weekday(iso):
+    d = dt.date.fromisoformat(iso) - dt.timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= dt.timedelta(days=1)
+    return d.isoformat()
+
+
+def build_review(path, expect):
+    """「答え合わせ」タブから、前の営業日の9行を選ぶ。合計（足し算）だけをつくる"""
+    target = prev_weekday(expect)
+    try:
+        headers, rows = load_table(path)
+    except (OSError, ValueError):
+        return {"status": "none", "date": target, "reason": "答え合わせの行が読めません"}
+    col = {h: i for i, h in enumerate(headers)}
+    if "対象日" not in col or "ペア" not in col:
+        return {"status": "none", "date": target, "reason": "答え合わせの見出しが読めません"}
+    groups = collections.OrderedDict()
+    for r in rows:
+        if norm_date(r[col["対象日"]]) != target:
+            continue
+        k = tuple(r[col[h]].strip() for h in ("朝の記録日時", "作成日時") if h in col)
+        groups.setdefault(k, []).append(r)
+    good = [(k, g) for k, g in groups.items() if check_group(g, col)[0]]
+    if not good:
+        return {"status": "none", "date": target,
+                "reason": "9ペアがそろっていません" if groups else f"{md(target)}の行が「答え合わせ」タブにありません"}
+    k, g = max(good, key=lambda x: x[0])
+    order = {p: i for i, p in enumerate(EXPECTED)}
+    g = sorted(g, key=lambda r: order.get(r[col["ペア"]].strip(), 99))
+    tot = {}
+    have = False
+    for h in RV_COUNT:
+        if h not in col:
+            continue
+        vals = [num(r[col[h]]) for r in g]
+        if any(v is not None for v in vals):
+            have = True
+        n = sum(v for v in vals if v is not None)
+        p = None
+        if h in RV_PIPS and RV_PIPS[h] in col:
+            p = round(sum(num(r[col[RV_PIPS[h]]]) or 0 for r in g), 1)
+        tot[h] = {"count": int(n), "pips": p}
+    return {"status": "ok", "date": target, "recorded_at": k[0] if k else "", "created_at": k[1] if len(k) > 1 else "",
+            "headers": headers, "rows": g, "totals": tot if have else None,
+            "nyc": next((r[col["NYクローズ（日本時間）"]] for r in g if "NYクローズ（日本時間）" in col), "")}
+
+
 def build_points(rows, col):
     """要点。記録された値をそのまま並べるだけ（朝の通知と同じ言い方・同じ区切り）"""
     def v(r, name):
@@ -173,6 +230,7 @@ def main():
     ap.add_argument("--expect-date")
     ap.add_argument("--source", default="スプレッドシート「MT4取引記録」の「朝の分析」タブ")
     ap.add_argument("--fail-note", default="")
+    ap.add_argument("--review", help="「答え合わせ」タブの見出しと直近の行（v1.01）")
     a = ap.parse_args()
 
     now = dt.datetime.strptime(a.now, "%Y-%m-%d %H:%M").replace(tzinfo=JST) if a.now else dt.datetime.now(JST)
@@ -238,14 +296,19 @@ def main():
         points = build_points(b_rows, col)
         cautions = build_cautions(b_rows, col) + extra_caution
 
+    review = build_review(a.review, expect) if a.review else None
+
     with open(a.template, encoding="utf-8") as f:
         tpl = f.read()
-    key_src = json.dumps([VERSION, hashlib.sha256(tpl.encode("utf-8")).hexdigest(), status, expect, reason, batch], ensure_ascii=False, sort_keys=True)
+    key_parts = [VERSION, hashlib.sha256(tpl.encode("utf-8")).hexdigest(), status, expect, reason, batch]
+    if review is not None:   # 答え合わせだけが変わっても作り直す
+        key_parts.append(review)
+    key_src = json.dumps(key_parts, ensure_ascii=False, sort_keys=True)
     key = hashlib.sha256(key_src.encode("utf-8")).hexdigest()[:16]
     data = {
         "schema": 1, "report_version": VERSION, "status": status, "status_head": head, "status_text": text,
         "expected_date": expect, "generated_at": now.strftime("%Y-%m-%d %H:%M") + " JST", "grace_hm": GRACE_HM,
-        "batch": batch, "points": points, "cautions": cautions,
+        "batch": batch, "points": points, "cautions": cautions, "review": review,
         "source": a.source + (f"（{md(batch['date'])}の{len(batch['rows'])}行・{len(headers)}列）" if batch else ""),
     }
     blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/").replace("<!--", "<\\!--")
@@ -257,11 +320,12 @@ def main():
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(page)
     st = {"status": status, "expected_date": expect, "reason": reason, "batch_id": batch["id"] if batch else "",
-          "report_key": key, "generated_at": data["generated_at"], "points": points, "cautions": cautions, "out": os.path.abspath(a.out)}
+          "report_key": key, "generated_at": data["generated_at"], "points": points, "cautions": cautions, "out": os.path.abspath(a.out),
+          "review": (review or {}).get("status", ""), "review_date": (review or {}).get("date", "")}
     if a.out_status:
         with open(a.out_status, "w", encoding="utf-8") as f:
             json.dump(st, f, ensure_ascii=False, indent=1)
-    print(f"{'ok' if status == 'ok' else 'ng'}: status={status} expect={expect} batch={st['batch_id'] or '-'} key={key} points={len(points)}")
+    print(f"{'ok' if status == 'ok' else 'ng'}: status={status} expect={expect} batch={st['batch_id'] or '-'} key={key} points={len(points)} review={(review or {}).get('status', '-')}")
 
 
 if __name__ == "__main__":

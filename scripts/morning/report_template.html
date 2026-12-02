@@ -65,6 +65,28 @@ h3{font-size:12px;font-weight:500;color:var(--ink-3)}
 .banner.info{color:var(--ink-2)}
 .points{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
 .points li{position:relative;padding-left:14px;overflow-wrap:anywhere}
+/* 前日の答え合わせ（v1.01） */
+.rv{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0}
+.rv>summary{cursor:pointer;padding:12px 14px;list-style:none;display:flex;flex-direction:column;gap:2px}
+.rv>summary::-webkit-details-marker{display:none}
+.rv>summary b{font-weight:700}
+.rv>summary b::after{content:" ＋";color:var(--ink-3);font-weight:400}
+.rv[open]>summary b::after{content:" －"}
+.rv>summary span{font-size:12px;color:var(--ink-2);overflow-wrap:anywhere}
+.rv-body{padding:0 14px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.rv-body p{font-size:12px;color:var(--ink-3);overflow-wrap:anywhere}
+.rv-row{display:grid;grid-template-columns:minmax(64px,auto) minmax(0,1fr) auto minmax(2em,auto);gap:2px 8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);min-width:0}
+.rv-row .sym{font-weight:600}
+.rv-row .dirs{font-family:var(--f-num);color:var(--ink-2);font-size:13px;letter-spacing:.06em}
+.rv-row .mv{font-family:var(--f-num);font-variant-numeric:tabular-nums;text-align:right}
+.rv-row .mk{text-align:center;font-weight:700;font-size:12px;white-space:nowrap}
+.rv-row .mk.ok{color:var(--accent)}
+.rv-row .mk.ng{color:var(--down)}
+.rv-row .mk.na{color:var(--ink-3);font-weight:400}
+.rv-row .sub{grid-column:1/-1;font-size:12px;color:var(--ink-3);overflow-wrap:anywhere}
+.rv-det{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink-2)}
+.rv-det li{overflow-wrap:anywhere}
+.rv-none{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--ink-2)}
 .points li::before{content:"";position:absolute;left:2px;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--ink-3)}
 .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -165,6 +187,7 @@ details.old>.inner{padding:0 0 4px;display:flex;flex-direction:column;gap:16px}
         <ul id="points"></ul>
       </section>
       <div class="banner warn" id="caution" hidden></div>
+      <div id="review-wrap" hidden></div>
       <div class="grid">
         <section class="panel" aria-labelledby="list-h" id="list">
           <h2 id="list-h">通貨ごとの向き</h2>
@@ -270,6 +293,65 @@ if((D.cautions || []).length){
   var c = $("caution"); c.hidden = false; c.appendChild(el("strong", null, "データの注意"));
   D.cautions.forEach(function(t){ c.appendChild(el("span", null, t)); });
 }
+
+// ---------- 前日の答え合わせ（v1.01。「答え合わせ」タブの値をそのまま出す。合計の1行だけは report.py が足し算した値）
+(function(){
+  var V = D.review; if(!V) return;
+  var host = $("review-wrap"); host.hidden = false;
+  if(V.status !== "ok"){
+    var p = el("p", "rv-none"); p.appendChild(el("b", null, "前日の答え合わせ"));
+    p.appendChild(document.createTextNode("：記録なし" + (V.reason ? "（" + V.reason + "）" : ""))); host.appendChild(p); return;
+  }
+  var ix = {}; (V.headers || []).forEach(function(h, i){ ix[h] = i; });
+  function rv(r, name){ var i = ix[name]; return (i === undefined || r[i] === undefined || r[i] === null) ? "" : String(r[i]); }
+  function n2(v){ var t = String(v === undefined || v === null ? "" : v).replace(/,/g, "").replace(/\u2212/g, "-").trim(); if(t === "") return null; var x = Number(t); return isFinite(x) ? x : null; }
+  function sg(v){ var n = n2(v); if(n === null) return "—"; return (n > 0 ? "+" : n < 0 ? "\u2212" : "±") + Math.abs(n).toFixed(1); }
+  function ar(v){ return {"上":"↑", "下":"↓", "横":"→"}[v] || "·"; }
+  var T = V.totals, line;
+  if(!T){ line = "本人の取引は記録なし"; }
+  else {
+    var parts = [];
+    [["本人の取引 同じ向き（本数）", "同じ向き"], ["本人の取引 逆向き（本数）", "逆向き"], ["本人の取引 日足が横（本数）", "日足が横"]].forEach(function(x){
+      var t = T[x[0]]; if(t && t.count) parts.push(x[1] + " " + t.count + "本 " + sg(t.pips) + "p");
+    });
+    line = parts.length ? "本人の取引 " + parts.join("・") : "本人の取引なし";
+    var ex = [];
+    if(T["未決済（本数）"] && T["未決済（本数）"].count) ex.push("未決済 " + T["未決済（本数）"].count + "本");
+    if(T["朝の記録より前に建てた取引（本数）"] && T["朝の記録より前に建てた取引（本数）"].count) ex.push("朝より前 " + T["朝の記録より前に建てた取引（本数）"].count + "本");
+    if(ex.length) line += "（" + ex.join("・") + "）";
+  }
+  var d = el("details", "rv"); var s = el("summary");
+  s.appendChild(el("b", null, "前日の答え合わせ " + md(V.date))); s.appendChild(el("span", null, line)); d.appendChild(s);
+  var body = el("div", "rv-body");
+  body.appendChild(el("p", null, "朝の記録 " + (V.recorded_at || "") + " → NYクローズ " + (V.nyc || "") + "（日本時間）。○＝朝の日足の向きどおり、×＝逆、ほぼ横ばい＝動きが ADR20 の10%未満、—＝日足が横。数字は朝→NYクローズの pips。事実だけを並べています。"));
+  var det = [];
+  (V.rows || []).forEach(function(r){
+    var sym = rv(r, "ペア"); var row = el("div", "rv-row");
+    row.appendChild(el("span", "sym", slash(sym)));
+    row.appendChild(el("span", "dirs", ar(rv(r, "朝の向き 1時間足")) + ar(rv(r, "朝の向き 4時間足")) + ar(rv(r, "朝の向き 日足"))));
+    row.appendChild(el("span", "mv", sg(rv(r, "朝→NYクローズ（pips）"))));
+    var m = rv(r, "日足の向きどおりか");
+    row.appendChild(el("span", "mk " + (m === "○" ? "ok" : m === "×" ? "ng" : "na"), m === "" ? "空欄" : m));
+    var sub = [];
+    sub.push(rv(r, "前日高安との位置（NYクローズ時点）") || "前日高安 空欄");
+    var t = rv(r, "値幅÷ADR20（%）"); sub.push("値幅÷ADR " + (t === "" ? "空欄" : t + "%"));
+    var tr = [];
+    [["本人の取引 同じ向き（本数）", "本人の取引 同じ向き（pips）", "同"], ["本人の取引 逆向き（本数）", "本人の取引 逆向き（pips）", "逆"], ["本人の取引 日足が横（本数）", "本人の取引 日足が横（pips）", "横"]].forEach(function(x){
+      var c = n2(rv(r, x[0])); if(c) tr.push(x[2] + " " + c + "本 " + sg(rv(r, x[1])));
+    });
+    var op = n2(rv(r, "未決済（本数）")); if(op) tr.push("未決済 " + op);
+    if(tr.length) sub.push("取引 " + tr.join("・"));
+    var v = rv(r, "本人の見立て"); if(v) sub.push("見立て " + v + (rv(r, "見立てどおりか") ? "（" + rv(r, "見立てどおりか") + "）" : ""));
+    row.appendChild(el("span", "sub", sub.join("　")));
+    body.appendChild(row);
+    var a = rv(r, "取引の明細"); if(a) a.split("／").forEach(function(x){ det.push(slash(sym) + " " + x); });
+  });
+  if(det.length){
+    body.appendChild(el("p", null, "取引の明細（同＝朝の日足と同じ向き、逆＝逆向き、横＝日足が横）"));
+    var ul = el("ul", "rv-det"); det.forEach(function(x){ ul.appendChild(el("li", null, x)); }); body.appendChild(ul);
+  }
+  d.appendChild(body); host.appendChild(d);
+})();
 
 // ---------- 向きの表示
 function dirEl(v){
