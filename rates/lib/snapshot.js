@@ -7,6 +7,7 @@
 const cfg = require("../config");
 const { LABELS, THRESHOLD_BP, LOOKBACK_BUSINESS_DAYS } = cfg;
 const cal = require("./calendar");
+const { addDays } = require("../../mtf/lib/ny-time");
 const { valued, spreadSeries, changeOver, classify, toBp, milliToNumber } = require("./calc");
 
 const RULE_TEXT =
@@ -18,24 +19,27 @@ const TAIL_WINDOW = 30; // 履歴の穴を調べる直近の行数
 
 const lastOf = (rows) => (rows.length ? rows[rows.length - 1] : null);
 const minDate = (a, b) => (a < b ? a : b);
-const { addDays } = require("../../mtf/lib/ny-time");
 
 // 期待する最新日と、実際の最新日の比較。祝日表が足りない等で決められないときは issue を返し、古い扱いにする。
-// 古いかどうかは「金利差を作れる最新の営業日」＝米の期待する最新日と日の期待する最新日の古い方（required）で見る。
+// 古いかどうかは「金利差を作れる最新の営業日」（required）で見る：米の期待する最新日と日の期待する最新日の古い方から
+// さかのぼって、米・日の両方が開いていた最新の日（latestCommonOpenDay）。
 // 例：日2年は翌営業日9:30頃に公表されるため、公表前や週末は、米2年だけ新しい日があっても金利差は作れない。
 // 米のほうが先に新しくなる時間帯（米東部18:30〜日本の公表まで）を、米が古いとは数えない。
+// 古い方の日が片方だけの休場日（米国だけが休む感謝祭など）なら、その日の金利差は作れないので、その前の両方が開いていた日を
+// required にする（2026-12-02 から。それまでは古い方の日そのものだったため、米・日とも最新なのに判定できませんになっていた）。
 function evaluateFreshness({ usLatest, jpLatest, usDates, nowMs, holidays }) {
-  let expUs = null, expJp = null, issue = null;
+  let expUs = null, expJp = null, required = null, issue = null;
   try {
     expJp = cal.expectedJpLatest(nowMs, holidays, cfg.JP_READY_JST_MIN);
     expUs = cal.expectedUsLatest(nowMs, usDates, {
       readyMin: cfg.US_READY_ET_MIN, uncertainClosedAfterHours: cfg.UNCERTAIN_US_CLOSED_AFTER_HOURS,
     });
+    required = latestCommonOpenDay(minDate(expUs, expJp), usDates, holidays);
   } catch (e) {
     if (!(e instanceof cal.CalendarError)) throw e;
     issue = e.message;
+    required = null;
   }
-  const required = expUs && expJp ? minDate(expUs, expJp) : null;
   return {
     us: { latest: usLatest, expected: expUs, required, fresh: !!(usLatest && required && usLatest >= required) },
     jp: { latest: jpLatest, expected: expJp, required, fresh: !!(jpLatest && required && jpLatest >= required) },
@@ -43,19 +47,16 @@ function evaluateFreshness({ usLatest, jpLatest, usDates, nowMs, holidays }) {
   };
 }
 
-// 金利差（両方に値がある日だけ）が届くはずの最新日：required 以前で、米・日の両方が開いていた最新の日。
-// required が片方だけの休場日（米国だけが休む感謝祭など）だと、その日の金利差はそもそも作れない。そのまま比べると、
-// 両方とも最新なのに「金利差の最新日が古い」になり、判定できませんになっていた（2026-11-28〔感謝祭の後の土曜〕に発生）。
-// required が両方の開いていた日なら、required と同じ日を返す（それ以外の場合の動きは変わらない）。
-// 米国の「不確か」な日（聖金曜など）は、その日の行があれば開いていたとみなす（expectedUsLatest と同じ考え方）。
-function latestCommonOpenDay(required, usDates, holidays) {
-  let d = required;
+// date 以前で、米・日の両方が開いていた最新の日。date が両方の開いていた日なら date のまま。
+// 米国の「不確か」な日（聖金曜など）は、その日の米の行（usDates）があれば開いていたとみなす（expectedUsLatest と同じ考え方）。
+function latestCommonOpenDay(date, usDates, holidays) {
+  let d = date;
   for (let i = 0; i < 30; i++, d = addDays(d, -1)) {
     const c = cal.usClosure(d);
     const usOpen = c === "open" || (c === "uncertain" && usDates.has(d));
     if (usOpen && cal.isJpBusinessDay(d, holidays)) return d;
   }
-  throw new cal.CalendarError(`米・日の両方が開いていた日が、${required} から30日さかのぼっても見つかりません`);
+  throw new cal.CalendarError(`米・日の両方が開いていた日が、${date} から30日さかのぼっても見つかりません`);
 }
 
 // 財務省のCSVとXMLを突き合わせる。共通の日付で値が違えば mismatch。判定に使う日付（requiredDates＝最新日と
@@ -180,16 +181,8 @@ function buildSnapshot({ nowMs, holidays, prev, us, jp }) {
       reasons.push("金利差の5営業日差を計算できません（両方に値がある日が足りません）");
       if (jp.partial) errors.push(`jp2y: ${jp.partial}`);
     }
-    else if (fr.us.required) {
-      // 金利差は両方に値がある日だけなので、比べる相手は required 以前で米・日の両方が開いていた最新の日（latestCommonOpenDay）
-      let spreadRequired = null;
-      try { spreadRequired = latestCommonOpenDay(fr.us.required, usDates, holidays); } catch (e) {
-        if (!(e instanceof cal.CalendarError)) throw e;
-        errors.push(`calendar: ${e.message}`); reasons.push(e.message);
-      }
-      if (spreadRequired && cSp.date < spreadRequired) {
-        reasons.push(`金利差の最新日（${cSp.date}）が、期待する日付（${spreadRequired}。米・日の両方が開いていた最新の日）より古い`);
-      }
+    else if (fr.us.required && cSp.date < fr.us.required) {
+      reasons.push(`金利差の最新日（${cSp.date}）が、期待する日付（${fr.us.required}）より古い`);
     }
     spreadChange = cSp;
   }
