@@ -77,5 +77,23 @@ function toTreasuryCsv(rows, year) {
   return [head, ...body].join("\n") + "\n";
 }
 
+// 米財務省のXMLと同じ形（Atomフィード、古い日付が先頭。要素 NEW_DATE・BC_2YEAR など）。year を指定するとその年の行だけ
+function toTreasuryXml(rows, year) {
+  const pick = year ? rows.filter((r) => r.date.startsWith(String(year))) : rows;
+  const el = { "2 Yr": "BC_2YEAR", "5 Yr": "BC_5YEAR", "10 Yr": "BC_10YEAR", "30 Yr": "BC_30YEAR" };
+  const entries = pick.map((r, i) => `<entry><id>x${i}</id><content type="application/xml"><m:properties>` +
+    `<d:NEW_DATE m:type="Edm.DateTime">${r.date}T00:00:00</d:NEW_DATE>` +
+    Object.entries(el).map(([t, e]) => `<d:${e} m:type="Edm.Double">${(r.bp[t] / 100).toFixed(2)}</d:${e}>`).join("") +
+    "</m:properties></content></entry>").join("\n");
+  return `<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<feed xmlns="http://www.w3.org/2005/Atom" xmlns:d="http://schemas.microsoft.com/ado/2007/08/dataservices" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata">\n<title type="text">DailyTreasuryYieldCurveRateData</title>\n${entries}\n</feed>\n`;
+}
+// 米財務省の年ごとのファイル（2026-12-02 からの取得先）の URL から、年と形式を読む。違う URL なら null
+const treasuryFileOf = (url) => {
+  const m = /\/daily-treasury-rate-archives\/par-yield-curve-rates-(\d{4})\.(csv|xml)$/.exec(url);
+  return m ? { year: m[1], kind: m[2] } : null;
+};
+
 module.exports.syntheticYields = syntheticYields;
 module.exports.toTreasuryCsv = toTreasuryCsv;
+module.exports.toTreasuryXml = toTreasuryXml;
+module.exports.treasuryFileOf = treasuryFileOf;
