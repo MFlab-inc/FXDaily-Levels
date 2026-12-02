@@ -1,6 +1,6 @@
 {
   "schema": "fxdaily-levels/risk/v1",
-  "as_of": "2026-12-02T13:44:54+09:00",
+  "as_of": "2026-12-02T17:50:59+09:00",
   "timezone": "Asia/Tokyo",
   "vix": {
     "date": "2026-12-01",
@@ -298,7 +298,7 @@
     "warnings": []
   },
   "trial": {
-    "note": "試し運転（記事にはまだ使わない）。MOVE の代わりの候補を、GPT経由の値と比べるために計算している。",
+    "note": "rates_vol は米国債の値動き（MOVE の代わり）。swing-flow の記事が 2026-11-06 から使っている（scripts/risk_self.py。risk/SPEC.md 7-1・10節）。キーの trial は導入時の試し運転の名残で、名前は変えない。",
     "fetched_at": "2026-12-02T13:44:54+09:00",
     "attempts": 10,
     "attempts_for": "us:2026-12-01",
@@ -629,7 +629,7 @@
     "status": "ok",
     "errors": [],
     "warnings": [],
-    "run_url": "https://github.com/MFlab-inc/FXDaily-Levels/actions/runs/46812040680"
+    "run_url": "https://github.com/MFlab-inc/FXDaily-Levels/actions/runs/46845119394"
   },
   "citations": {
     "vix": "出典：Cboe「VIX Index Historical Data」（https://www.cboe.com/tradable_products/vix/vix_historical_data）の日次終値。過去1年（252営業日）での順位はMFlab-inc／FXDaily-Levelsが計算",
@@ -639,6 +639,7 @@
     "VIX の順位（rank_pct）は、当日を含む直近252営業日の終値のうち、当日の終値以下だった日の割合（%）。自前の定義（risk/SPEC.md 3節）。",
     "VIX の date は米国の営業日（VIX の終値の日）。日本時間では翌朝にあたる。",
     "イベント警戒は、日本時間のその日の9:00から7日以内に発表される最重要の予定（risk/events.csv）が2件以上で High、それ未満で Normal。自前の定義（risk/SPEC.md 5節）。",
-    "VIX の threshold_pct（70）は swing-flow の SPEC 3-6 の基準を写したもの。記事の取引可否の判定は swing-flow 側で行う。"
+    "VIX の threshold_pct（70）は swing-flow の SPEC 3-6 の基準を写したもの。記事の取引可否の判定は swing-flow 側で行う。",
+    "trial.rates_vol は米国債の値動き（MOVE の代わり）：米財務省の2・5・10・30年の金利の1日の変化（bp）を直近20営業日ならべた二乗平均平方根を4つの年限で平均し、直近252個での順位（rank_pct）を出す。自前の定義（risk/SPEC.md 10-1）。threshold_pct（80）は swing-flow の MOVE の基準。swing-flow の記事が使う（risk/SPEC.md 7-1）。"
   ]
 }
