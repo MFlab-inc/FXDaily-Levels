@@ -694,6 +694,8 @@ test("知らせの判定（ratesVolAlert）：第1段階は待っている日の
   assert.match(ratesVolAlert({ rates_vol: { error: "米国債の値動き：HTTP 404 (treasury:csv:2026)" } }, now).message, /^米国債の値動き：値がありません（HTTP 404 \(treasury:csv:2026\)）/);
   assert.equal(ratesVolAlert(null, now).stage, 2);
   assert.equal(ratesVolAlert({ rates_vol: {} }, now).stage, 2);
+  // error があれば、日付が最新でも値が無い扱い（記事側は error だけで止まる）
+  assert.equal(ratesVolAlert(tr("2026-12-01", {}, { error: "米国債の値動き：x" }), now).stage, 2);
   // 待っている日付を決められない（jst:）とき：日本時間の日付ごとの回数を使い切っても失敗しているときだけ
   const J = "jst:2026-12-02";
   const tj = (attempts, rvExtra) => ({ fetched_at: "2026-12-02T10:00:00+09:00", attempts, attempts_for: J, rates_vol: { date: "2026-11-30", ...rvExtra } });
@@ -793,6 +795,108 @@ test("知らせが risk.json の状態と合っていなければ、取りに行
   assert.equal(readRisk(dir).generation.status, "ok");
   assert.deepEqual(readRisk(dir).generation.warnings, []);
   // (c) 合っていれば、これまでどおりスキップ（書き換えない）
+  const before = fs.readFileSync(p, "utf8");
+  assert.equal(await go(dir, server(), "2026-10-30 10:45", ["--if-stale"]), 0);
+  assert.equal(fs.readFileSync(p, "utf8"), before);
+});
+
+test("知らせの判定：開くか決まらない日の後の月曜の記事（2027-03-29）。こちらの取得は24時間で前の営業日へ移るが、知らせは記事側と同じく 3/26 を待つ", () => {
+  const now = H.jst("2027-03-29 09:00"); // 米東部 3/28（日）20:00。記事側の待つ日付は previous_bond_day(3/29)＝3/26
+  const tr = (date, fetchedAt, extra = {}, rvExtra = {}) => ({
+    fetched_at: fetchedAt, attempts: 1, attempts_for: "us:2027-03-25", rates_vol: { date, history: [{ date }], ...rvExtra }, ...extra,
+  });
+  const t0 = tr("2027-03-25", "2027-03-29T08:00:00+09:00");
+  assert.equal(trialTarget(t0, now), "us:2027-03-25");                           // 取りに行く区切り（24時間で移る）
+  assert.equal(trialTarget(t0, now, { keepUncertain: true }), "us:2027-03-26"); // 知らせが待つ日付（記事側と同じ）
+  // 公表の1時間後より後に取りに行っていて、失敗も無く、値が 3/25 → 休場とみなす（記事側も同じ）
+  assert.equal(ratesVolAlert(t0, now), null);
+  // 直近の取得が失敗：記事は休場とみなさない（終了コード3、--use-latest で 3/25）→ 第1段階（取り直しは使い切ったとみなす）
+  const a = ratesVolAlert(tr("2027-03-25", "2027-03-29T08:00:00+09:00", {}, { last_error: "x" }), now);
+  assert.equal(a.stage, 1);
+  assert.equal(a.message, "米国債の値動き：待っている米国 2027-03-26（開くか前もって決まらない日）の値が、公表の時刻から24時間たっても入っていません（最新は 2027-03-25。直近の取得は失敗）。記事（swing-flow）は休場とみなさず、--use-latest を付けると 2027-03-25 の値を使います。Risk Metrics を手動で実行して確かめてください");
+  // 公表の1時間後より前にしか取りに行っていない（記事も休場とみなさない）→ 第1段階
+  assert.equal(ratesVolAlert(tr("2027-03-25", "2027-03-27T07:00:00+09:00", { attempts_for: "us:2027-03-26" }), now).stage, 1);
+  // 値が 3/24：記事は --use-latest でも作れない → 第2段階
+  assert.equal(ratesVolAlert(tr("2027-03-24", "2027-03-29T08:00:00+09:00"), now).stage, 2);
+  // 日曜の朝（24時間を過ぎた後）も同じ
+  assert.equal(ratesVolAlert(tr("2027-03-25", "2027-03-28T08:00:00+09:00", {}, { last_error: "x" }), H.jst("2027-03-28 08:00")).stage, 1);
+});
+
+test("開くか決まらない日の取得の失敗が土曜から月曜まで続く：土曜は3回目で赤。月曜も、取りに行って失敗すれば赤のまま知らせを残し、取れれば（休場だった）消える", async () => {
+  const dir = tmp();
+  assert.equal(await go(dir, server({ to: "2027-03-25" }), "2027-03-26 09:00"), 0); // 木曜 3/25 まで
+  const fail = () => server({ to: "2027-03-25", fail: { "daily-treasury-rate-archives/": 404 } });
+  // 土曜 3/27（米東部 3/26 18:30＝日本時間 07:30 から 3/26 を待つ）
+  assert.equal(await go(dir, fail(), "2027-03-27 07:40", ["--if-stale"]), 0);
+  assert.equal(await go(dir, fail(), "2027-03-27 08:45", ["--if-stale"]), 0);
+  assert.equal(await go(dir, fail(), "2027-03-27 09:50", ["--if-stale"]), 1);
+  assert.match(readRisk(dir).generation.warnings.join("\n"), /待っている米国 2027-03-26 の値が、3回取りに行っても入っていません/);
+  // 月曜 3/29 07:00：取りに行く区切りは 3/25 に移り、失敗が残っているので取りに行く。まだ失敗 → 赤、知らせは残る
+  const logs = [];
+  assert.equal(await go(dir, fail(), "2027-03-29 07:00", ["--if-stale"], logs), 1);
+  assert.equal(readRisk(dir).trial.attempts_for, "us:2027-03-25");
+  assert.match(readRisk(dir).generation.warnings.join("\n"), /待っている米国 2027-03-26（開くか前もって決まらない日）の値が、公表の時刻から24時間たっても入っていません/);
+  // 直って、3/25 までの行が取れた（3/26 は休場だった）→ 記事側も休場とみなすので、知らせは消える
+  assert.equal(await go(dir, server({ to: "2027-03-25" }), "2027-03-29 08:10"), 0);
+  assert.equal(readRisk(dir).generation.status, "ok");
+  assert.deepEqual(readRisk(dir).generation.warnings, []);
+});
+
+test("取り直しを使い切った後に VIX だけを取りに行く起動（米国債は取りに行かない）は、知らせが残っていても赤くしない", async () => {
+  const dir = tmp();
+  assert.equal(await go(dir, server({ to: "2026-11-30" }), "2026-12-01 12:00"), 0);
+  // VIX は 11/30 のまま（12/01 の値は Cboe がまだ出していない）、米国債は404
+  const pending = () => server({ to: "2026-11-30", fail: { "daily-treasury-rate-archives/": 404 } });
+  for (const [t, code] of [["2026-12-02 08:35", 0], ["2026-12-02 09:35", 0], ["2026-12-02 10:35", 1]]) {
+    assert.equal(await go(dir, pending(), t, ["--if-stale"]), code, t);
+  }
+  // 10:40：VIX を取りに行く（まだ 11/30）が、米国債は上限に達したので取りに行かない → 緑
+  const s1 = pending();
+  assert.equal(await go(dir, s1, "2026-12-02 10:40", ["--if-stale"]), 0);
+  assert.equal(s1.n("cdn-api.cboe.com"), 1);
+  assert.equal(s1.n("daily-treasury-rate-archives/"), 0);
+  // 10:45：VIX の 12/01 が出て、risk.json を作り直す → 緑。知らせは残る
+  const s2 = server({ to: "2026-12-01", ratesTo: "2026-11-30" });
+  assert.equal(await go(dir, s2, "2026-12-02 10:45", ["--if-stale"]), 0);
+  assert.equal(s2.n("daily-treasury-rate-archives/"), 0);
+  assert.equal(readRisk(dir).vix.date, "2026-12-01");
+  assert.match(readRisk(dir).generation.warnings.join("\n"), /待っている米国 2026-12-01 の値が、3回取りに行っても入っていません/);
+});
+
+test("待つ日付が進むと、取りに行かなくても知らせの文を今の状態に直す（第1段階 → 第2段階）", async () => {
+  const dir = tmp();
+  assert.equal(await go(dir, server({ to: "2026-11-30" }), "2026-12-01 10:00"), 0);
+  const fail = (to) => server({ to, ratesTo: "2026-11-30", fail: { "daily-treasury-rate-archives/": 404 } });
+  for (const [t, code] of [["2026-12-02 08:35", 0], ["2026-12-02 09:40", 0], ["2026-12-02 10:45", 1]]) {
+    assert.equal(await go(dir, fail("2026-12-01"), t, ["--if-stale"]), code, t);
+  }
+  // 12/03 08:00（米東部 12/02 18:00。まだ 12/01 を待つ）の手動の実行：まだ取れない → 赤（4回目）
+  assert.equal(await go(dir, fail("2026-12-02"), "2026-12-03 08:00"), 1);
+  assert.match(readRisk(dir).generation.warnings.join("\n"), /待っている米国 2026-12-01 の値が、4回取りに行っても入っていません/);
+  // 08:35：待つ日付が 12/02 に進んだ。前の取得から60分たっていないので取りに行かないが、知らせは第2段階の文に直す（赤くしない）
+  const srv = fail("2026-12-02");
+  assert.equal(await go(dir, srv, "2026-12-03 08:35", ["--if-stale"]), 0);
+  assert.equal(srv.n("daily-treasury-rate-archives/"), 0);
+  assert.equal(srv.n("cdn-api.cboe.com"), 0);
+  const w = readRisk(dir).generation.warnings.join("\n");
+  assert.match(w, /^米国債の値動き：値が 2026-11-30 分までで、待っている米国 2026-12-02 の値も、記事が --use-latest で使える 2026-12-01 の値もありません/m);
+  assert.ok(!/4回取りに行っても/.test(w));
+});
+
+test("trial.note が今の文でなければ（この変更の前の版が書いた risk.json）、取りに行かずに作り直して直す", async () => {
+  const dir = tmp();
+  assert.equal(await go(dir, server(), "2026-10-30 10:00"), 0);
+  const p = path.join(dir, "risk.json"), doc = JSON.parse(fs.readFileSync(p, "utf8"));
+  doc.trial.note = "試し運転（記事にはまだ使わない）。MOVE の代わりの候補を、GPT経由の値と比べるために計算している。";
+  fs.writeFileSync(p, JSON.stringify(doc, null, 2) + "\n");
+  const srv = server();
+  assert.equal(await go(dir, srv, "2026-10-30 10:30", ["--if-stale"]), 0);
+  assert.equal(srv.n("daily-treasury-rate-archives/"), 0);
+  assert.equal(srv.n("cdn-api.cboe.com"), 0);
+  const t = readRisk(dir).trial;
+  assert.match(t.note, /swing-flow の記事が 2026-11-06 から使っている/);
+  assert.equal(t.fetched_at, doc.trial.fetched_at); // 取りに行っていない
+  // 直した後は、これまでどおりスキップ
   const before = fs.readFileSync(p, "utf8");
   assert.equal(await go(dir, server(), "2026-10-30 10:45", ["--if-stale"]), 0);
   assert.equal(fs.readFileSync(p, "utf8"), before);

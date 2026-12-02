@@ -8,7 +8,8 @@
  *   node risk/run-daily.js --if-stale    VIX が最新で、イベント警戒も今日の分で、米国債の値動きの取り直しも要らなければ、何もせず終了
  *                                        （risk.yml の schedule・workflow_run 用）。VIX が最新なら Cboe へは接続しない。
  *                                        米国債の値動きは、新しい米国の営業日の値が出たはずのときに取る（その日付ごとに3回まで。SPEC 10-1）。
- *                                        取りに行っても待っている日の値が取れないときは、実行を赤くする（SPEC 10-3）
+ *                                        待っている日の値が記事に使えないとき（3回取りに行っても無い、または値が無い・2営業日以上古い）は、
+ *                                        generation.warnings に知らせを入れ、取りに行ったその実行を赤くする（SPEC 10-3）
  *   node risk/run-daily.js --check-fresh 外部へ接続せず、risk.json が「いま」最新か確かめる（古ければ終了コード1）
  *   --data-dir <dir>                     risk.json を置く場所（既定は data/。PR の試験で実データを取得して見るときに使う）
  *
@@ -224,12 +225,15 @@ async function fetchTrial({ nowMs, fetchImpl, sleep, attempts, attemptsFor, prev
 
 // 回数を数える区切り：待っている米国の日付（"us:YYYY-MM-DD"。米東部18:30を過ぎた、米国債市場の最新の営業日）。
 // 決められないとき（休みが長く続いたときなど）は日本時間の日付（"jst:YYYY-MM-DD"）
-function trialTarget(prevTrial, nowMs) {
+// keepUncertain：開くか前もって決まらない日（値が無い）を、24時間たっても飛ばさない（記事側の risk_self.py と同じ待ち方。知らせの判定用）
+function trialTarget(prevTrial, nowMs, { keepUncertain = false } = {}) {
   const rv = prevTrial && prevTrial.rates_vol;
   try {
     const known = new Set(((rv && Array.isArray(rv.history)) ? rv.history : []).map((h) => h.date));
-    return `us:${ratesCal.expectedUsLatest(nowMs, known,
-      { readyMin: ratesCfg.US_READY_ET_MIN, uncertainClosedAfterHours: ratesCfg.UNCERTAIN_US_CLOSED_AFTER_HOURS })}`;
+    return `us:${ratesCal.expectedUsLatest(nowMs, known, {
+      readyMin: ratesCfg.US_READY_ET_MIN,
+      uncertainClosedAfterHours: keepUncertain ? Infinity : ratesCfg.UNCERTAIN_US_CLOSED_AFTER_HOURS,
+    })}`;
   } catch {
     return `jst:${ev.jstDate(nowMs)}`;
   }
@@ -278,20 +282,25 @@ function fetchedAfterPublished(fetchedAt, usDate) {
 const RATES_ALERT_PREFIX = "米国債の値動き：";
 
 // 米国債の値動きが記事に使えない・待っている日の値が無いときの知らせ（SPEC 10-3。2026-12-02 ユーザー決定）。無ければ null。
-//   第2段階（取り直しの回数を待たない）：値が無い（error）、または待っている米国の日付 E の1つ前の営業日より古い
+//   待っている米国の日付 E は、記事側（risk_self.py の previous_bond_day）と同じく、開くか前もって決まらない日を
+//   24時間たっても飛ばさない（取りに行く区切りの trialTarget は24時間で前の営業日へ移る。移った後は、E のための
+//   取り直しは使い切ったとみなす）。
+//   第2段階（取り直しの回数を待たない）：値が無い（error）、または E の1つ前の営業日より古い
 //     （記事は --use-latest でも作れない。1つ前が開くか決まらない日で値が無いときは、もう1つ前まで許す。risk_self.py と同じ）
 //   第1段階：E のために maxFetchesPerTarget 回取りに行っても、E の値が無い（取得の失敗も、取れたが E の行が無いのも同じ）。
 //     ただし E が開くか決まらない日で、公表の時刻の1時間後より後に取りに行っていて last_error も無く、値が E の1つ前の
 //     営業日なら、休場だったとみなして知らせない（risk_self.py と同じ）
-// risk.json の状態だけから決める（同じ状態なら同じ文。作り直しても文が変わらず、コミットが増えない）
-function ratesVolAlert(trial, nowMs, target = trialTarget(trial, nowMs)) {
+// risk.json の状態と、いまの時刻（E）だけから決める（同じなら同じ文。作り直しても文が変わらず、コミットが増えない）
+function ratesVolAlert(trial, nowMs, target = trialTarget(trial, nowMs, { keepUncertain: true })) {
   const rv = trial && trial.rates_vol;
   if (!rv || rv.error || typeof rv.date !== "string") {
     const why = rv && rv.error ? String(rv.error).replace(/^米国債の値動き：/, "") : "trial.rates_vol がありません";
     return { stage: 2, message: `${RATES_ALERT_PREFIX}値がありません（${why}）。記事（swing-flow）は米国債の値動きの行を作れません。Risk Metrics を手動で実行して確かめてください` };
   }
   const attempts = trialAttemptsSoFar(trial, target);
-  const exhausted = attempts >= cfg.TRIAL.maxFetchesPerTarget;
+  // 取りに行く区切りが、開くか決まらない E を24時間待ったあと前の営業日へ移ったか
+  const movedOn = target.startsWith("us:") && target !== trialTarget(trial, nowMs);
+  const exhausted = attempts >= cfg.TRIAL.maxFetchesPerTarget || movedOn;
   if (!target.startsWith("us:")) {
     // 待っている米国の日付を決められないとき（ふつうは起きない）：日本時間の日付ごとの回数を使い切っても失敗しているときだけ
     return exhausted && rv.last_error
@@ -308,7 +317,11 @@ function ratesVolAlert(trial, nowMs, target = trialTarget(trial, nowMs)) {
   if (!exhausted) return null;
   if (ratesCal.usClosure(expected) === "uncertain" && rv.date === previousBondDay(expected) && !rv.last_error
     && fetchedAfterPublished(trial.fetched_at, expected)) return null;
-  return { stage: 1, message: `${RATES_ALERT_PREFIX}待っている米国 ${expected} の値が、${attempts}回取りに行っても入っていません（最新は ${rv.date}。${rv.last_error ? "直近の取得は失敗" : "取得はできたが、その日の行が無い"}）。記事（swing-flow）は --use-latest を付けると ${rv.date} の値を使います。Risk Metrics を手動で実行して確かめてください` };
+  const why = rv.last_error ? "直近の取得は失敗" : "取得はできたが、その日の行が無い";
+  if (movedOn) {
+    return { stage: 1, message: `${RATES_ALERT_PREFIX}待っている米国 ${expected}（開くか前もって決まらない日）の値が、公表の時刻から24時間たっても入っていません（最新は ${rv.date}。${why}）。記事（swing-flow）は休場とみなさず、--use-latest を付けると ${rv.date} の値を使います。Risk Metrics を手動で実行して確かめてください` };
+  }
+  return { stage: 1, message: `${RATES_ALERT_PREFIX}待っている米国 ${expected} の値が、${attempts}回取りに行っても入っていません（最新は ${rv.date}。${why}）。記事（swing-flow）は --use-latest を付けると ${rv.date} の値を使います。Risk Metrics を手動で実行して確かめてください` };
 }
 
 // ---- イベント警戒（SPEC 5節。外部へは接続しない）----
@@ -365,7 +378,9 @@ async function run({
   const prevWarnings = prev && prev.generation && Array.isArray(prev.generation.warnings) ? prev.generation.warnings : [];
   const alertNow = prevTrial ? ratesVolAlert(prevTrial, nowMs) : null;
   const alertInSync = alertNow ? prevWarnings.includes(alertNow.message) : !prevWarnings.some((w) => String(w).startsWith(RATES_ALERT_PREFIX));
-  if (ifStale && vixState.state === "ok" && prevErrors.length === 0 && prev.event && JSON.stringify(prev.event) === JSON.stringify(event) && !trialRefresh && alertInSync) {
+  // trial.note が今の文でなければ（この版より前に書いた risk.json）、取りに行かずに作り直す
+  const noteInSync = !prevTrial || prevTrial.note === TRIAL_NOTE;
+  if (ifStale && vixState.state === "ok" && prevErrors.length === 0 && prev.event && JSON.stringify(prev.event) === JSON.stringify(event) && !trialRefresh && alertInSync && noteInSync) {
     log("VIX は最新、イベント警戒も今日の分のためスキップ。外部へは接続していません");
     return 0;
   }
@@ -383,7 +398,7 @@ async function run({
   // 米国債の値動き（記事に使用。キーは trial）。取得の失敗は errors には入れない：errors があると status が error になり、
   // swing-flow の記事は VIX・イベント警戒も含めて作れなくなる（risk_self.py。SPEC 7-1）。
   // 代わりに、待っている日の値が取れないとき（SPEC 10-3）は generation.warnings に書き、取りに行ったその実行を赤くする
-  let trial = prevTrial, trialFetched = false;
+  let trial = prevTrial ? { ...prevTrial, note: TRIAL_NOTE } : prevTrial, trialFetched = false;
   if (trialRefresh) {
     const target = trialTarget(prevTrial, nowMs);
     trial = await fetchTrial({ nowMs, fetchImpl, sleep, attempts: trialAttemptsSoFar(prevTrial, target) + 1, attemptsFor: target, prevRatesVol: prevTrial && prevTrial.rates_vol, log });

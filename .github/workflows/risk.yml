@@ -53,7 +53,8 @@ jobs:
           node-version: "20"
 
       # VIX の取得に失敗しても、イベント警戒の更新と失敗の記録は risk.json に書く（このステップは赤になる）。
-      # 米国債の値動きを取りに行ったのに、待っている日の値が取れないときも、知らせを risk.json に書いて赤になる（SPEC 10-3）。
+      # 米国債の値動きを取りに行ったのに、待っている日の値が記事に使えないとき（3回取りに行っても無い・値が無い・
+      # 2営業日以上古い）も、知らせを risk.json（generation.warnings）に書いて赤になる（SPEC 10-3）。
       # そのため、次のコミットのステップは失敗しても動かす（!cancelled()）。
       - name: Update risk metrics
         run: node risk/run-daily.js ${{ (github.event_name != 'workflow_dispatch' || inputs.if_stale) && '--if-stale' || '' }}

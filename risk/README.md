@@ -29,7 +29,7 @@ node --test risk/test/*.test.js      # 試験
 
 `.github/workflows/risk.yml` が日本時間の月〜土の朝と、`intraday.yml`・`daily.yml` の完了のたびに `--if-stale` で起動する。フィード（`gpt-feed.*`）には載せない（swing-flow は `data/risk.json` を直接読む）。
 
-**米国債の値動きが取れないとき**（SPEC 10-3）：取得に失敗しても `generation.errors` には入れない（入れると記事の作成が全部止まるため）。待っている米国の日付の値が、3回取りに行っても無いとき（値が無い・2営業日以上古いときは1回目から）は、`generation.warnings` に知らせを入れ（記事に「risk.json の警告」として出る）、取りに行ったその実行を赤くする。
+**米国債の値動きが取れないとき**（SPEC 10-3）：取得に失敗しても `generation.errors` には入れない（入れると記事の作成が全部止まるため）。待っている米国の日付の値が、3回取りに行っても無いとき（値が無い・2営業日以上古いときは1回目から）は、`generation.warnings` に知らせを入れ（記事を作るときに `risk_self.py` が「risk.json の警告：…」と表示する。公開する記事には載らない）、取りに行ったその実行を赤くする。
 
 ## 予定表の更新（年1回＋変更があったとき）
 
