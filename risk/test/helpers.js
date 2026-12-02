@@ -44,7 +44,7 @@ function naiveRank(closes, i, window) {
 
 module.exports = { ROOT, EVENTS_PATH, eventsText, jst, syntheticRows, toCboeCsv, naiveRank };
 
-// ---------- 試し運転の指標の試験用データ（どれも試験のために作った値。実データではない） ----------
+// ---------- 米国債の値動きの試験用データ（どれも試験のために作った値。実データではない） ----------
 const { addDays: addD } = require("../../mtf/lib/ny-time");
 const isWeekdayIso = (d) => { const w = new Date(`${d}T00:00:00Z`).getUTCDay(); return w >= 1 && w <= 5; };
 

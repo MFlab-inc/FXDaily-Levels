@@ -1,6 +1,6 @@
 # 取引可否の指標（自前の定義）
 
-swing-flow の記事の「全体の取引可否」に使う5項目のうち、**VIX 順位**（Cboe 公式の終値から、過去252営業日での位置）と**イベント警戒**（日米欧英豪加の中央銀行・米雇用統計・米CPI が、日本時間のその日の9:00から7日以内に2件以上で High）を `data/risk.json` に出す。MOVE の代わりの候補（米国債の値動き）も試し運転として計算する（記事にはまだ使わない）。HY OAS は当面 GPT の値のまま（SPEC 10-2）。**仕様は [SPEC.md](SPEC.md)**。
+swing-flow の記事の「全体の取引可否」に使う5項目のうち、**VIX 順位**（Cboe 公式の終値から、過去252営業日での位置）と**イベント警戒**（日米欧英豪加の中央銀行・米雇用統計・米CPI が、日本時間のその日の9:00から7日以内に2件以上で High）と、**米国債の値動き**（MOVE の代わり。米財務省の2・5・10・30年の金利の、直近20営業日の1日の変化の大きさの、252営業日での位置。キーは `trial.rates_vol`）を `data/risk.json` に出す。**3つとも swing-flow の記事（`scripts/risk_self.py`）が 2026-11-06 から使っている**（記事が読む項目は SPEC 7-1。キー名を変えると記事の作成が止まる）。米国債の値動きのキーの `trial` は、試し運転として足したときの名前のまま。HY OAS・中立の数は GPT の値のまま（SPEC 10-2）。**仕様は [SPEC.md](SPEC.md)**。
 
 ## ファイル
 
@@ -13,7 +13,7 @@ swing-flow の記事の「全体の取引可否」に使う5項目のうち、**
 | `lib/calendar.js` | NYSE の営業日、VIX の「最新のはずの日」 |
 | `lib/events.js` | 予定表の読み取り、日本時間への変換、イベント警戒の判定 |
 | `lib/view.js` | 保存済みの risk.json が「いま」最新か |
-| `lib/trial.js` | 試し運転の指標：米財務省CSV の読み取り、米国債の値動きの大きさと順位の計算（SPEC 10節） |
+| `lib/trial.js` | 米国債の値動き（キーは `trial`）：米財務省の CSV・XML の読み取り、値動きの大きさと順位の計算（SPEC 10節） |
 | `lib/http.js` | タイムアウト・再試行つきGET |
 | `run-daily.js` | 更新（`--if-stale`、`--check-fresh`、`--data-dir`） |
 | `test/` | 試験（VIX の値は試験用に作ったもの。外部へは接続しない） |
@@ -22,12 +22,14 @@ swing-flow の記事の「全体の取引可否」に使う5項目のうち、**
 
 ```
 node risk/run-daily.js               # VIX を取得し、イベント警戒を数え直して data/risk.json を更新（常に取得）
-node risk/run-daily.js --if-stale    # VIX が最新なら Cboe へ接続しない。試し運転は新しい米国債の値が出たはずのとき・前回失敗したときだけ取る（待っている米国の日付ごとに3回まで）。どれも要らなければ何もしない
+node risk/run-daily.js --if-stale    # VIX が最新なら Cboe へ接続しない。米国債の値動きは新しい値が出たはずのとき・前回失敗したときだけ取る（待っている米国の日付ごとに3回まで）。どれも要らなければ何もしない
 node risk/run-daily.js --check-fresh # 外部へ接続せず、いま最新か確かめる（古ければ終了コード1）
 node --test risk/test/*.test.js      # 試験
 ```
 
-`.github/workflows/risk.yml` が日本時間の月〜土の朝と、`intraday.yml`・`daily.yml` の完了のたびに `--if-stale` で起動する。フィード（`gpt-feed.*`）には、GPT の値との照合が済むまで載せない（SPEC 9節）。
+`.github/workflows/risk.yml` が日本時間の月〜土の朝と、`intraday.yml`・`daily.yml` の完了のたびに `--if-stale` で起動する。フィード（`gpt-feed.*`）には載せない（swing-flow は `data/risk.json` を直接読む）。
+
+**米国債の値動きが取れないとき**（SPEC 10-3）：取得に失敗しても `generation.errors` には入れない（入れると記事の作成が全部止まるため）。待っている米国の日付の値が、3回取りに行っても無いとき（値が無い・2営業日以上古いときは1回目から）は、`generation.warnings` に知らせを入れ（記事に「risk.json の警告」として出る）、取りに行ったその実行を赤くする。
 
 ## 予定表の更新（年1回＋変更があったとき）
 

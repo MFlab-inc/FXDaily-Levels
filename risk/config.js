@@ -2,7 +2,8 @@
 
 /**
  * 取引可否の指標（自前の定義）の設定値。仕様は risk/SPEC.md。
- * いまは VIX 順位とイベント警戒。MOVE の代わりは試し運転中（TRIAL）。HY OAS（当面は GPT の値のまま）と中立の数は、決まってから足す。
+ * いまは VIX 順位・イベント警戒・米国債の値動き（MOVE の代わり。TRIAL。名前は試し運転として足したときのまま）。
+ * 3つとも swing-flow の記事が 2026-11-06 から使っている（SPEC 7-1）。HY OAS（当面は GPT の値のまま）と中立の数は、決まってから足す。
  */
 
 // ---- VIX（SPEC 2節・3節）----
@@ -12,7 +13,8 @@ const VIX = {
   pageUrl: "https://www.cboe.com/tradable_products/vix/vix_historical_data",
   // 順位を数える範囲（当日を含む直近の営業日の数。およそ1年）
   window: 252,
-  // 止める基準（%）。swing-flow の SPEC 3-6「VIX順位70%以上」と同じ値。ここで変えても記事の判定は変わらない
+  // 止める基準（%）。swing-flow の SPEC 3-6「VIX順位70%以上」と同じ値。判定は swing-flow 側で行う。
+  // swing-flow の risk_self.py は、risk.json の値が 70 でなければ記事の作成を止めるので、変えるときは swing-flow と同時に（SPEC 7-1）
   thresholdPct: 70,
   // risk.json に残す、過去の日ごとの順位の数（GPT の値との照合用）
   historyDays: 60,
@@ -46,7 +48,8 @@ const EVENT = {
   coverageWarnDays: 60,
 };
 
-// ---- 試し運転の指標（SPEC 10節。記事にはまだ使わない。2026-11-02 ユーザー決定）----
+// ---- 米国債の値動き（MOVE の代わり。SPEC 10節。2026-11-02 ユーザー決定、2026-11-06 の記事から使用）----
+// 名前の TRIAL（risk.json の trial）は、試し運転として足したときのまま。記事が読むため変えない（SPEC 7-1）
 // ③ HY OAS の代わり（FRB の CP 金利差・シカゴ連銀 NFCI）は試算の結果、使わないことにした（SPEC 10-2）
 const TRIAL = {
   // ② MOVE の代わり：米国債の金利の実際の値動きの大きさ（自前の定義）
@@ -64,7 +67,7 @@ const TRIAL = {
     tenors: ["2 Yr", "5 Yr", "10 Yr", "30 Yr"],
     lookback: 20,      // 直近20営業日の1日の変化
     window: 252,       // 順位を数える範囲
-    thresholdPct: 80,  // swing-flow SPEC 3-6 の MOVE の基準と同じ（切り替える前に試し運転で確かめる）
+    thresholdPct: 80,  // swing-flow SPEC 3-6 の MOVE の基準と同じ。risk_self.py は 80 でなければ記事の作成を止める（SPEC 7-1）
     historyN: 60,
   },
   // 取り直す間隔の下限（分）。米国債の値の公表待ち・失敗のとき、起動のたびに取りに行かないように

@@ -1,12 +1,14 @@
 "use strict";
 
 /**
- * 取引可否の指標（自前の定義）の更新。仕様は risk/SPEC.md。いまは VIX 順位とイベント警戒。
+ * 取引可否の指標（自前の定義）の更新。仕様は risk/SPEC.md。いまは VIX 順位・イベント警戒・米国債の値動き（MOVE の代わり。
+ * キーは trial.rates_vol）。3つとも swing-flow の記事（scripts/risk_self.py）が 2026-11-06 から使っている（SPEC 7-1）。
  *
- *   node risk/run-daily.js               VIX を取得し、イベント警戒を数え直して data/risk.json を更新する（常に取得）
- *   node risk/run-daily.js --if-stale    VIX が最新で、イベント警戒も今日の分で、試し運転の取り直しも要らなければ、何もせず終了
+ *   node risk/run-daily.js               VIX・米国債の値動きを取得し、イベント警戒を数え直して data/risk.json を更新する（常に取得）
+ *   node risk/run-daily.js --if-stale    VIX が最新で、イベント警戒も今日の分で、米国債の値動きの取り直しも要らなければ、何もせず終了
  *                                        （risk.yml の schedule・workflow_run 用）。VIX が最新なら Cboe へは接続しない。
- *                                        試し運転（米国債の値動き）は、新しい米国の営業日の値が出たはずのときに取る（その日付ごとに3回まで。SPEC 10-1）
+ *                                        米国債の値動きは、新しい米国の営業日の値が出たはずのときに取る（その日付ごとに3回まで。SPEC 10-1）。
+ *                                        取りに行っても待っている日の値が取れないときは、実行を赤くする（SPEC 10-3）
  *   node risk/run-daily.js --check-fresh 外部へ接続せず、risk.json が「いま」最新か確かめる（古ければ終了コード1）
  *   --data-dir <dir>                     risk.json を置く場所（既定は data/。PR の試験で実データを取得して見るときに使う）
  *
@@ -25,7 +27,7 @@ const trialLib = require("./lib/trial");
 const ratesCfg = require("../rates/config");
 const ratesCal = require("../rates/lib/calendar");
 const view = require("./lib/view");
-const { toJstIso, nyWallMs, isoDate } = require("../mtf/lib/ny-time");
+const { toJstIso, nyWallMs, isoDate, addDays, parseUtcDatetime } = require("../mtf/lib/ny-time");
 
 const DATA_DIR = path.join(__dirname, "..", "data");
 const EVENTS_PATH = path.join(__dirname, "events.csv");
@@ -99,8 +101,10 @@ async function fetchVix({ nowMs, fetchImpl, sleep, prevVix }) {
   };
 }
 
-// ---- 試し運転の指標（SPEC 10節。記事にはまだ使わない）----
-const TRIAL_NOTE = "試し運転（記事にはまだ使わない）。MOVE の代わりの候補を、GPT経由の値と比べるために計算している。";
+// ---- 米国債の値動き（MOVE の代わり。SPEC 10節）----
+// キーの trial は、導入したとき（2026-11-02）の試し運転の名残。swing-flow の記事が 2026-11-06 から使っているため、
+// キー名は変えない（変えると記事の作成が止まる。SPEC 7-1）
+const TRIAL_NOTE = "rates_vol は米国債の値動き（MOVE の代わり）。swing-flow の記事が 2026-11-06 から使っている（scripts/risk_self.py。risk/SPEC.md 7-1・10節）。キーの trial は導入時の試し運転の名残で、名前は変えない。";
 
 function mergeByDate(...lists) {
   const m = new Map();
@@ -111,7 +115,8 @@ function mergeByDate(...lists) {
 // 米国債の値動きの計算に必要な行の数：最初の値に lookback＋1行、順位に window 個、履歴に historyN−1 個を足す
 function ratesVolRowsNeeded(R) { return R.lookback + R.window + R.historyN - 1; }
 
-// prevRatesVol：前回の正しい値。取得に失敗したときは、これを残して last_error を付ける（GPT の値との比較の記録を途切れさせない）
+// prevRatesVol：前回の正しい値。取得に失敗したときは、これを残して last_error を付ける（記事は last_error を警告として表示し、
+// 日付で使えるかを決める。SPEC 7-1）
 async function fetchTrial({ nowMs, fetchImpl, sleep, attempts, attemptsFor, prevRatesVol, log = () => {} }) {
   const T = cfg.TRIAL, R = T.ratesVol;
   const out = { note: TRIAL_NOTE, fetched_at: toJstIso(nowMs), attempts, attempts_for: attemptsFor, rates_vol: null, warnings: [] };
@@ -236,7 +241,7 @@ function trialAttemptsSoFar(prevTrial, target) {
   return Number.isInteger(prevTrial.attempts) && prevTrial.attempts > 0 ? prevTrial.attempts : 1;
 }
 
-// 試し運転の指標を取り直すか（SPEC 10-1）。
+// 米国債の値動きを取り直すか（SPEC 10-1）。
 //   まだ一度も取っていない → 取る
 //   待っている米国の日付で maxFetchesPerTarget 回取った、または前回から60分たっていない → 取らない
 //   前回の取得に失敗した（error・last_error）、または待っている米国の日付の値が無い → 取る
@@ -253,6 +258,57 @@ function trialNeedsRefresh(prevTrial, nowMs) {
   if (target.startsWith("us:")) return rv.date < target.slice(3);
   // 待っている日付を決められないときは、日本時間の1日1回
   return prevTrial.attempts_for !== target;
+}
+
+// 米国債市場の、その日の前の営業日。swing-flow の risk_self.py の previous_bond_day と同じ規則
+// （休場〈closed〉は飛ばし、開くか前もって決まらない日〈uncertain〉はそのまま返す）
+function previousBondDay(date) {
+  let d = addDays(date, -1);
+  for (let i = 0; i < 14 && ratesCal.usClosure(d) === "closed"; i++) d = addDays(d, -1);
+  return d;
+}
+
+// 取りに行った時刻（trial.fetched_at）が、米国のその日の公表の時刻（米東部18:30）の1時間後より後か（risk_self.py と同じ）
+function fetchedAfterPublished(fetchedAt, usDate) {
+  const f = Date.parse(fetchedAt || "");
+  if (!Number.isFinite(f)) return false;
+  return nyWallMs(f) >= parseUtcDatetime(usDate) + (ratesCfg.US_READY_ET_MIN + 60) * 60000;
+}
+
+const RATES_ALERT_PREFIX = "米国債の値動き：";
+
+// 米国債の値動きが記事に使えない・待っている日の値が無いときの知らせ（SPEC 10-3。2026-12-02 ユーザー決定）。無ければ null。
+//   第2段階（取り直しの回数を待たない）：値が無い（error）、または待っている米国の日付 E の1つ前の営業日より古い
+//     （記事は --use-latest でも作れない。1つ前が開くか決まらない日で値が無いときは、もう1つ前まで許す。risk_self.py と同じ）
+//   第1段階：E のために maxFetchesPerTarget 回取りに行っても、E の値が無い（取得の失敗も、取れたが E の行が無いのも同じ）。
+//     ただし E が開くか決まらない日で、公表の時刻の1時間後より後に取りに行っていて last_error も無く、値が E の1つ前の
+//     営業日なら、休場だったとみなして知らせない（risk_self.py と同じ）
+// risk.json の状態だけから決める（同じ状態なら同じ文。作り直しても文が変わらず、コミットが増えない）
+function ratesVolAlert(trial, nowMs, target = trialTarget(trial, nowMs)) {
+  const rv = trial && trial.rates_vol;
+  if (!rv || rv.error || typeof rv.date !== "string") {
+    const why = rv && rv.error ? String(rv.error).replace(/^米国債の値動き：/, "") : "trial.rates_vol がありません";
+    return { stage: 2, message: `${RATES_ALERT_PREFIX}値がありません（${why}）。記事（swing-flow）は米国債の値動きの行を作れません。Risk Metrics を手動で実行して確かめてください` };
+  }
+  const attempts = trialAttemptsSoFar(trial, target);
+  const exhausted = attempts >= cfg.TRIAL.maxFetchesPerTarget;
+  if (!target.startsWith("us:")) {
+    // 待っている米国の日付を決められないとき（ふつうは起きない）：日本時間の日付ごとの回数を使い切っても失敗しているときだけ
+    return exhausted && rv.last_error
+      ? { stage: 1, message: `${RATES_ALERT_PREFIX}待っている米国の日付を決められず、日本時間 ${target.slice(4)} の分として${attempts}回取りに行っても取得に失敗しています（最新は ${rv.date}）。Risk Metrics を手動で実行して確かめてください` }
+      : null;
+  }
+  const expected = target.slice(3);
+  if (rv.date >= expected) return null;
+  let oldest = previousBondDay(expected);
+  if (ratesCal.usClosure(oldest) === "uncertain" && rv.date < oldest) oldest = previousBondDay(oldest);
+  if (rv.date < oldest) {
+    return { stage: 2, message: `${RATES_ALERT_PREFIX}値が ${rv.date} 分までで、待っている米国 ${expected} の値も、記事が --use-latest で使える ${oldest} の値もありません。記事（swing-flow）は米国債の値動きの行を作れません。Risk Metrics を手動で実行して確かめてください` };
+  }
+  if (!exhausted) return null;
+  if (ratesCal.usClosure(expected) === "uncertain" && rv.date === previousBondDay(expected) && !rv.last_error
+    && fetchedAfterPublished(trial.fetched_at, expected)) return null;
+  return { stage: 1, message: `${RATES_ALERT_PREFIX}待っている米国 ${expected} の値が、${attempts}回取りに行っても入っていません（最新は ${rv.date}。${rv.last_error ? "直近の取得は失敗" : "取得はできたが、その日の行が無い"}）。記事（swing-flow）は --use-latest を付けると ${rv.date} の値を使います。Risk Metrics を手動で実行して確かめてください` };
 }
 
 // ---- イベント警戒（SPEC 5節。外部へは接続しない）----
@@ -293,7 +349,9 @@ async function run({
     const t = prev && prev.trial;
     const tline = (k, nm) => (!t || !t[k] ? `${nm} なし` : t[k].error ? `${nm} 取得失敗`
       : `${nm} ${t[k].date} 順位${t[k].rank_pct}%${t[k].last_error ? "（直近の取得は失敗。前回の値）" : ""}${t[k].stale ? "（古い）" : ""}`);
-    log(`TRIAL（試し運転・判定には使わない）: ${tline("rates_vol", "米国債の値動き")}`);
+    // 米国債の値動きの知らせは表示だけ（終了コードには入れない。起動のたびに赤くならないように。SPEC 10-3）
+    const alert = ratesVolAlert(t, nowMs);
+    log(`米国債の値動き（記事に使用。キーは trial.rates_vol）: ${tline("rates_vol", "米国債の値動き")}${alert ? `／要確認：${alert.message.slice(RATES_ALERT_PREFIX.length)}` : ""}`);
     return vixState.state === "stale" || e.state === "stale" ? 1 : 0;
   }
 
@@ -302,7 +360,12 @@ async function run({
   const prevErrors = prev && prev.generation && Array.isArray(prev.generation.errors) ? prev.generation.errors : [];
   const prevTrial = prev && prev.schema === view.SCHEMA ? prev.trial ?? null : null;
   const trialRefresh = !ifStale || trialNeedsRefresh(prevTrial, nowMs);
-  if (ifStale && vixState.state === "ok" && prevErrors.length === 0 && prev.event && JSON.stringify(prev.event) === JSON.stringify(event) && !trialRefresh) {
+  // 米国債の値動きの知らせ（generation.warnings）が、いまの状態と合っているか（時刻が進んで待つ日付が変わったときなど、
+  // 取りに行かなくても知らせが付く・消えることがある。そのときはスキップせずに作り直す）
+  const prevWarnings = prev && prev.generation && Array.isArray(prev.generation.warnings) ? prev.generation.warnings : [];
+  const alertNow = prevTrial ? ratesVolAlert(prevTrial, nowMs) : null;
+  const alertInSync = alertNow ? prevWarnings.includes(alertNow.message) : !prevWarnings.some((w) => String(w).startsWith(RATES_ALERT_PREFIX));
+  if (ifStale && vixState.state === "ok" && prevErrors.length === 0 && prev.event && JSON.stringify(prev.event) === JSON.stringify(event) && !trialRefresh && alertInSync) {
     log("VIX は最新、イベント警戒も今日の分のためスキップ。外部へは接続していません");
     return 0;
   }
@@ -317,14 +380,22 @@ async function run({
     else vix = r.vix;
   }
   if (eventError) { errors.push(eventError); log(`NG: ${eventError}`); }
-  // 試し運転の指標。失敗しても errors にはしない（記事に使っていないため、実行を赤くしない）
-  let trial = prevTrial;
+  // 米国債の値動き（記事に使用。キーは trial）。取得の失敗は errors には入れない：errors があると status が error になり、
+  // swing-flow の記事は VIX・イベント警戒も含めて作れなくなる（risk_self.py。SPEC 7-1）。
+  // 代わりに、待っている日の値が取れないとき（SPEC 10-3）は generation.warnings に書き、取りに行ったその実行を赤くする
+  let trial = prevTrial, trialFetched = false;
   if (trialRefresh) {
     const target = trialTarget(prevTrial, nowMs);
     trial = await fetchTrial({ nowMs, fetchImpl, sleep, attempts: trialAttemptsSoFar(prevTrial, target) + 1, attemptsFor: target, prevRatesVol: prevTrial && prevTrial.rates_vol, log });
-    for (const w of trial.warnings) log(`::warning title=試し運転の指標（記事には未使用）::${w}`);
+    trialFetched = true;
+    for (const w of trial.warnings) log(`::warning title=米国債の値動き（記事に使用）::${w}`);
   }
-  const warnings = [...(vix && vix.warnings ? vix.warnings : []), ...fetchNotes, ...event.warnings];
+  const ratesAlert = trial ? ratesVolAlert(trial, nowMs) : null;
+  // 赤くするのは、この実行で取りに行ったのに取れていないときだけ（取りに行かない起動は赤くしない。
+  // 取り直しの上限〈3回〉に達した実行と、その後の手動の実行。値が無い・2営業日以上古いときは1回目から）
+  const trialRed = trialFetched && ratesAlert !== null;
+  if (trialRed) log(`::error title=米国債の値動き（記事に使用）::${ratesAlert.message}`);
+  const warnings = [...(vix && vix.warnings ? vix.warnings : []), ...fetchNotes, ...event.warnings, ...(ratesAlert ? [ratesAlert.message] : [])];
 
   const doc = {
     schema: view.SCHEMA,
@@ -346,12 +417,13 @@ async function run({
       "VIX の date は米国の営業日（VIX の終値の日）。日本時間では翌朝にあたる。",
       `イベント警戒は、日本時間のその日の${cfg.EVENT.baseJstHour}:00から${cfg.EVENT.windowDays}日以内に発表される最重要の予定（risk/events.csv）が${cfg.EVENT.highCount}件以上で High、それ未満で Normal。自前の定義（risk/SPEC.md 5節）。`,
       `VIX の threshold_pct（${cfg.VIX.thresholdPct}）は swing-flow の SPEC 3-6 の基準を写したもの。記事の取引可否の判定は swing-flow 側で行う。`,
+      `trial.rates_vol は米国債の値動き（MOVE の代わり）：米財務省の2・5・10・30年の金利の1日の変化（bp）を直近${cfg.TRIAL.ratesVol.lookback}営業日ならべた二乗平均平方根を4つの年限で平均し、直近${cfg.TRIAL.ratesVol.window}個での順位（rank_pct）を出す。自前の定義（risk/SPEC.md 10-1）。threshold_pct（${cfg.TRIAL.ratesVol.thresholdPct}）は swing-flow の MOVE の基準。swing-flow の記事が使う（risk/SPEC.md 7-1）。`,
     ],
   };
 
   if (prev && stable(prev) === stable(doc)) {
     log(`内容に変化がないため、risk.json は書き換えません（VIX ${vix ? vix.date : "なし"}・イベント警戒 ${event.level}）`);
-    return errors.length ? 1 : 0;
+    return errors.length || trialRed ? 1 : 0;
   }
   fs.mkdirSync(dataDir, { recursive: true });
   const tmp = `${riskPath}.tmp`;
@@ -359,10 +431,10 @@ async function run({
   fs.renameSync(tmp, riskPath);
   log(`保存完了: ${riskPath}（VIX ${vix ? `${vix.date} 順位 ${vix.rank_pct}%` : "なし"}、イベント警戒 ${event.level}（${event.count ?? "-"}件）、status=${doc.generation.status}）`);
   for (const w of warnings) log(`::warning title=取引可否の指標の確認::${w}`);
-  return errors.length ? 1 : 0;
+  return errors.length || trialRed ? 1 : 0;
 }
 
-module.exports = { run, stable, computeEvent, trialNeedsRefresh, trialTarget, trialAttemptsSoFar, ratesVolRowsNeeded };
+module.exports = { run, stable, computeEvent, trialNeedsRefresh, trialTarget, trialAttemptsSoFar, ratesVolRowsNeeded, ratesVolAlert, previousBondDay };
 
 if (require.main === module) {
   const argv = process.argv.slice(2);
