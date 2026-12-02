@@ -26,5 +26,8 @@ const jpRows = () => {
 
 // 日本時間の日時（"2026-10-07 10:00"）→ UTCミリ秒
 const jst = (s) => Date.parse(`${s.replace(" ", "T")}:00+09:00`);
+// 米財務省の年ごとのファイル（2026-12-02 からの取得先。rates/config.js）を、差し替え用のfetchで見分ける
+const isUsCsvUrl = (u) => /\/daily-treasury-rate-archives\/par-yield-curve-rates-\d{4}\.csv$/.test(u);
+const isUsXmlUrl = (u) => /\/daily-treasury-rate-archives\/par-yield-curve-rates-\d{4}\.xml$/.test(u);
 
-module.exports = { FIX, ROOT, fixtureBytes, fixtureText, usCsvText, usXmlText, mofAllBytes, mofMonthBytes, holidays, usRows, usXmlRows, jpRows, jst };
+module.exports = { FIX, ROOT, fixtureBytes, fixtureText, usCsvText, usXmlText, mofAllBytes, mofMonthBytes, holidays, usRows, usXmlRows, jpRows, jst, isUsCsvUrl, isUsXmlUrl };

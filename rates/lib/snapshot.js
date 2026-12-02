@@ -67,7 +67,7 @@ function carry(prevBlock) {
 /**
  * @param {object} p
  *   nowMs, holidays（Set）, prev（前回の rates.json または null）
- *   us: { rows, xml: { rows } | { error } , fetchedAt } | { error }
+ *   us: { rows, xml: { rows } | { error } , fetchedAt, source: "csv"|"xml", csvError? } | { error }
  *   jp: { rows, lastModified, fetchedAt } | { error }
  * @returns { us2y, jp2y, spread, change_5d, judgment, freshness, errors }
  */
@@ -96,9 +96,13 @@ function buildSnapshot({ nowMs, holidays, prev, us, jp }) {
         errors.push(`us2y: 履歴に欠けた営業日があります（${gaps.join(",")}）`);
         reasons.push("米2年の履歴に欠けた営業日があり、5営業日差が正しく出せません");
       }
+      // 値の出どころ：通常はCSV。CSVが取れずXMLの値を使ったときは treasury_xml と、CSVの失敗の理由（csv_error）
+      const fromXml = us.source === "xml";
       usBlock = {
         date: latest.date, value: milliToNumber(latest.milli), unit: "%",
-        source: "treasury_csv", source_url: cfg.URLS.treasuryCsv(latest.date.slice(0, 4)),
+        source: fromXml ? "treasury_xml" : "treasury_csv",
+        source_url: (fromXml ? cfg.URLS.treasuryXml : cfg.URLS.treasuryCsv)(latest.date.slice(0, 4)),
+        ...(fromXml ? { csv_error: us.csvError || null } : {}),
         xml_check: xmlCheck, fetched_at: us.fetchedAt, stale: false,
       };
     }

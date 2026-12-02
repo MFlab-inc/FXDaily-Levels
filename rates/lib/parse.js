@@ -72,9 +72,13 @@ function parseTreasuryCsv(text, { allowEmpty = false } = {}) {
 }
 
 // ---- 米財務省 同じデータのXML（照合用。Atomフィード、1日1エントリ）----
-function parseTreasuryXml(text) {
+function parseTreasuryXml(text, { allowEmpty = false } = {}) {
   const entries = String(text).match(/<entry>[\s\S]*?<\/entry>/g) || [];
-  if (!entries.length) throw new Error("財務省XML: entry がありません（形式が変わった可能性）");
+  if (!entries.length) {
+    // 行が無い年（年初）：本文が空、または entry の無いフィード。allowEmpty のときだけ空にする（CSVと同じ）
+    if (allowEmpty && (String(text).trim() === "" || /<feed[\s>]/.test(String(text)))) return [];
+    throw new Error("財務省XML: entry がありません（形式が変わった可能性）");
+  }
   const rows = [];
   for (const e of entries) {
     const d = /<d:NEW_DATE[^>]*>(\d{4})-(\d{2})-(\d{2})T/.exec(e);

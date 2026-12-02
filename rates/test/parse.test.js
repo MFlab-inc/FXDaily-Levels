@@ -90,3 +90,20 @@ test("財務省CSV：行が無い年（年初。本文が空、またはヘッ�
   assert.equal(P.parseTreasuryCsv('Date,"2 Yr"\n10/06/2026,4.79\n', { allowEmpty: true }).length, 1);
   assert.throws(() => P.parseTreasuryCsv('Date,"3 Yr"\n10/06/2026,4.79\n', { allowEmpty: true }), /2 Yr/);
 });
+
+test("財務省XML：行が無い年（年初。本文が空、または entry の無いフィード）は、allowEmpty のときだけ空の配列にする", () => {
+  assert.deepEqual(P.parseTreasuryXml("", { allowEmpty: true }), []);
+  assert.deepEqual(P.parseTreasuryXml('<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>x</title></feed>', { allowEmpty: true }), []);
+  assert.throws(() => P.parseTreasuryXml(""), /entry がありません/);
+  // フィードでもない中身（HTMLのエラーページなど）は、allowEmpty でも例外
+  assert.throws(() => P.parseTreasuryXml("<html><body>404</body></html>", { allowEmpty: true }), /entry がありません/);
+});
+
+test("米財務省の新しい取得先（2026-12-01 の作り替え後の年ごとのファイル。実データの一部）：CSV・XMLとも今の読み取りで読め、値が一致する", () => {
+  const csv = P.parseTreasuryCsv(H.fixtureText("ust-archive-2026-head.csv"));
+  const xml = P.parseTreasuryXml(H.fixtureText("ust-archive-2026-head.xml"));
+  assert.deepEqual(csv.map((r) => [r.date, r.milli]), [["2026-11-27", 4690], ["2026-11-30", 4740], ["2026-12-01", 4840]]);
+  assert.deepEqual(xml.map((r) => [r.date, r.milli]), [["2026-01-02", 3470], ["2026-11-30", 4740], ["2026-12-01", 4840]]);
+  // 新しいCSVの列名は "1.5 Month"（以前は "1.5 Mo"）だが、読むのは Date と 2 Yr だけなので影響しない
+  assert.match(H.fixtureText("ust-archive-2026-head.csv").split("\n")[0], /"1\.5 Month".*"2 Yr"/);
+});

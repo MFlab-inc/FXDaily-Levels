@@ -22,6 +22,7 @@ async function httpGet(url, {
       });
       if (!res.ok) {
         err = new Error(`HTTP ${res.status} (${label})`);
+        err.status = res.status; // 呼び出し側が 404 を見分けるため（年初の米財務省ファイル。run-daily.js）
         err.retryable = isRetryableStatus(res.status);
       } else {
         return { bytes: Buffer.from(await res.arrayBuffer()), lastModified: res.headers.get("last-modified") };

@@ -77,7 +77,9 @@ function sectionText(view) {
     const old = !blk.stale && blk.fresh === false ? `［古い：期待 ${blk.required_date ?? blk.expected_date ?? "不明"} に対し最新 ${blk.date}］` : "";
     return `${name}: ${fmtPct(blk.value, name === "米2年" ? 2 : 3)}%（${blk.date}・${basis}${extra}）${stale}${old}`;
   };
-  L.push(side("米2年", view.us2y, "米東部基準／米財務省 par yield", view.us2y?.xml_check ? `／XML照合 ${xmlText(view.us2y.xml_check)}` : ""));
+  const usExtra = view.us2y?.source === "treasury_xml" ? "／CSVを取得できなかったため、同じ財務省のXMLの値（照合なし）"
+    : view.us2y?.xml_check ? `／XML照合 ${xmlText(view.us2y.xml_check)}` : "";
+  L.push(side("米2年", view.us2y, "米東部基準／米財務省 par yield", usExtra));
   L.push(side("日2年", view.jp2y, "東京基準／財務省", "、翌営業日午前9時30分頃公表"));
   if (view.spread) L.push(`金利差（米2年 − 日2年。両方に値がある直近日 ${view.spread.date}）: ${fmtPct(view.spread.value, 3, true)}%pt`);
   const c = view.change_5d;

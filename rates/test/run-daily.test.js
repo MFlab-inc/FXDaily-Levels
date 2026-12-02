@@ -12,13 +12,13 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "rates-test-"));
 const readRates = (dir) => JSON.parse(fs.readFileSync(path.join(dir, "rates.json"), "utf8"));
 
 // URLごとに実データ（fixtures）を返す、差し替え用のfetch。fail に URL の断片 → HTTPステータスを入れると失敗させる
-function server({ fail = {}, usCsv, mofMonth } = {}) {
+function server({ fail = {}, usCsv, usXml, mofMonth } = {}) {
   const calls = [];
   const fetchImpl = async (url) => {
     calls.push(url);
     for (const [frag, status] of Object.entries(fail)) if (url.includes(frag)) return new Response("x", { status });
-    if (url.includes("daily-treasury-rates.csv")) return new Response(usCsv ?? H.usCsvText(), { status: 200 });
-    if (url.includes("pages/xml")) return new Response(H.usXmlText(), { status: 200 });
+    if (H.isUsCsvUrl(url)) return new Response(usCsv ?? H.usCsvText(), { status: 200 });
+    if (H.isUsXmlUrl(url)) return new Response(usXml ?? H.usXmlText(), { status: 200 });
     if (url.includes("jgbcm_all.csv")) return new Response(H.mofAllBytes(), { status: 200 });
     if (url.includes("jgbcm.csv")) return new Response(mofMonth ?? H.mofMonthBytes(), { status: 200, headers: { "last-modified": "Tue, 06 Oct 2026 23:30:14 GMT" } });
     if (url.includes("syukujitsu.csv")) return new Response(fs.readFileSync(path.join(H.ROOT, "jp-holidays.csv")), { status: 200 });
@@ -46,6 +46,58 @@ test("取得：10/7 10:00 に実行すると、米・日とも10/6まで揃い�
   assert.ok(srv.calls.length >= 5 && srv.calls.every((u) => !/fred|stlouisfed/i.test(u)), srv.calls.join("\n"));
   assert.ok(srv.calls.some((u) => u.includes("jgbcm_all.csv")), "月初で当月ファイルの行が少ないので、全期間ファイルも取る");
   assert.ok(!fs.existsSync(path.join(dir, "rates.json.tmp")));
+});
+
+test("取得先：米財務省の年ごとのファイル（2026-12-01 の作り替え後）を取る。旧取得先（daily-treasury-rates.csv・pages/xml）は使わない", async () => {
+  const dir = tmp(), srv = server();
+  await go(dir, srv, "2026-10-07 10:00");
+  const base = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives";
+  assert.ok(srv.calls.includes(`${base}/par-yield-curve-rates-2026.csv`), srv.calls.join("\n"));
+  assert.ok(srv.calls.includes(`${base}/par-yield-curve-rates-2026.xml`), srv.calls.join("\n"));
+  assert.ok(!srv.calls.some((u) => u.includes("daily-treasury-rates.csv") || u.includes("pages/xml")));
+  const r = readRates(dir);
+  assert.equal(r.us2y.source, "treasury_csv");
+  assert.equal(r.us2y.source_url, `${base}/par-yield-curve-rates-2026.csv`);
+  assert.equal(r.us2y.csv_error, undefined);
+});
+
+test("CSVが404：同じ財務省のXMLの値を使う。判定は止めない（errors に入れない）。source・csv_error・注釈・フィードで知らせる", async () => {
+  const dir = tmp(), srv = server({ fail: { "par-yield-curve-rates-2026.csv": 404 } });
+  const logs = [];
+  const nowMs = H.jst("2026-10-07 10:00");
+  assert.equal(await run({ argv: [], nowMs, fetchImpl: srv.fetchImpl, sleep: noSleep, dataDir: dir, log: (m) => logs.push(m), env: {} }), 0);
+  const r = readRates(dir);
+  // 値・金利差・判定は、CSVのときと同じ（同じ財務省のデータ）
+  assert.equal(r.us2y.value, 4.79); assert.equal(r.spread.value, 2.86);
+  assert.equal(r.change_5d.spread.value_bp, -5.4);
+  assert.equal(r.judgment.label, "はっきりしない");
+  assert.equal(r.us2y.source, "treasury_xml");
+  assert.match(r.us2y.source_url, /par-yield-curve-rates-2026\.xml$/);
+  assert.match(r.us2y.csv_error, /HTTP 404 \(treasury:csv:2026\)/);
+  assert.equal(r.us2y.xml_check.status, "unavailable");
+  assert.match(r.us2y.xml_check.reason, /CSVを取得できなかったため、XMLの値を使っている/);
+  assert.deepEqual({ status: r.generation.status, errors: r.generation.errors }, { status: "ok", errors: [] });
+  assert.ok(logs.some((m) => m.startsWith("::warning title=米財務省CSV::")), logs.join("\n"));
+  // 10月の404は年初の扱いにしない（前の年のファイルは取りに行かない）
+  assert.ok(!srv.calls.some((u) => u.includes("rates-2025.")));
+  // フィードの区画に、XMLの値であることを出す
+  const { section } = require("../lib/view").feedParts(r, nowMs, H.holidays());
+  assert.match(section, /米2年: 4\.79%（2026-10-06・米東部基準／米財務省 par yield／CSVを取得できなかったため、同じ財務省のXMLの値（照合なし））/);
+  // --check-fresh も緑（取得の問題として数えない）
+  assert.equal(await run({ argv: ["--check-fresh"], nowMs, dataDir: dir, log: () => {}, env: {} }), 0);
+});
+
+test("CSV・XMLとも404：今のまま（前回の米2年を stale で残し、判定できません。status=partial）", async () => {
+  const dir = tmp();
+  await go(dir, server({ usCsv: H.usCsvText().replace(/^10\/06\/2026.*\n/m, "") }), "2026-10-06 10:00"); // 米は10/5まで
+  const srv = server({ fail: { "par-yield-curve-rates-2026.csv": 404, "par-yield-curve-rates-2026.xml": 404 } });
+  assert.equal(await go(dir, srv, "2026-10-07 10:00"), 0);
+  const r = readRates(dir);
+  assert.equal(r.us2y.stale, true); assert.equal(r.us2y.date, "2026-10-05");
+  assert.equal(r.judgment.label, "判定できません");
+  assert.equal(r.generation.status, "partial");
+  assert.match(r.generation.errors[0], /us2y: 米財務省のCSV・XMLの取得・解析に失敗: CSV=HTTP 404 \(treasury:csv:2026\)／XML=HTTP 404 \(treasury:xml:2026\)/);
+  assert.ok(!srv.calls.some((u) => u.includes("rates-2025.")), "10月の404は年初の扱いにしない");
 });
 
 test("--if-stale：最新で健全なら、外部へ接続せず終了する", async () => {
@@ -136,12 +188,12 @@ test("米だけ取得できない：前回の米2年を stale で残し、日は
   assert.equal(r.jp2y.date, "2026-10-06"); assert.equal(r.jp2y.stale, false);
   assert.equal(r.judgment.label, "判定できません");
   assert.equal(r.generation.status, "partial");
-  assert.match(r.generation.errors[0], /us2y: 米財務省CSVの取得・解析に失敗/);
+  assert.match(r.generation.errors[0], /us2y: 米財務省のCSV・XMLの取得・解析に失敗: CSV=HTTP 503 .*／XML=HTTP 503/);
 });
 
 test("財務省のXMLだけ取得できない：CSVを採用し、照合は「未実施」と記録する", async () => {
   const dir = tmp();
-  await go(dir, server({ fail: { "pages/xml": 500 } }), "2026-10-07 10:00");
+  await go(dir, server({ fail: { "par-yield-curve-rates-2026.xml": 500 } }), "2026-10-07 10:00");
   const r = readRates(dir);
   assert.equal(r.us2y.xml_check.status, "unavailable");
   assert.equal(r.generation.status, "ok");
@@ -165,13 +217,24 @@ test("内容が変わらない再取得では rates.json を書き換えない�
   assert.equal(readRates(dir).as_of, "2026-10-07T10:00:00+09:00");
 });
 
-test("形式が変わったファイル（財務省CSVの列名変更）は、取得の失敗として扱う（黙って採用しない）", async () => {
+test("形式が変わったファイル（財務省CSVの列名変更）は、CSVを黙って採用しない：同じ財務省のXMLの値を使い、CSVの失敗の理由を残す", async () => {
   const dir = tmp();
   const srv = server({ usCsv: H.usCsvText().replace('"2 Yr"', '"2 Year"') });
   assert.equal(await go(dir, srv, "2026-10-07 10:00"), 0);
   const r = readRates(dir);
+  assert.equal(r.us2y.source, "treasury_xml");
+  assert.equal(r.us2y.value, 4.79);
+  assert.match(r.us2y.csv_error, /財務省CSV: 列名に Date または 2 Yr がありません/);
+  assert.deepEqual(r.generation.errors, []);
+});
+
+test("形式が変わったファイル（財務省CSV・XMLとも）は、取得の失敗として扱う（黙って採用しない）", async () => {
+  const dir = tmp();
+  const srv = server({ usCsv: H.usCsvText().replace('"2 Yr"', '"2 Year"'), usXml: "<feed></feed>" });
+  assert.equal(await go(dir, srv, "2026-10-07 10:00"), 0);
+  const r = readRates(dir);
   assert.equal(r.us2y, null);
-  assert.match(r.generation.errors[0], /us2y: 米財務省CSVの取得・解析に失敗: 財務省CSV: 列名に Date または 2 Yr がありません/);
+  assert.match(r.generation.errors[0], /us2y: 米財務省のCSV・XMLの取得・解析に失敗: CSV=財務省CSV: 列名に Date または 2 Yr がありません.*／XML=/);
   assert.equal(r.judgment.label, "判定できません");
 });
 
@@ -204,13 +267,18 @@ const mofBytes = (jpDates) => {
 };
 const isUsOpen = (d) => cal.usClosure(d) === "open";
 const isJpOpen = (d) => cal.isJpBusinessDay(d, holidays);
-function yearEndServer({ csv2027 = "" } = {}) {
+// csv2027: 2027年のCSVの本文（既定は空本文のHTTP 200＝旧取得先の年初）。status2027 に 404 を入れると、
+// 2027年のCSV・XMLがまだ無い（新しい取得先の年初で起こりうる）
+function yearEndServer({ csv2027 = "", status2027 = 200 } = {}) {
   const calls = [];
   const fetchImpl = async (url) => {
     calls.push(url);
-    if (url.includes("/2027/all")) return new Response(csv2027, { status: 200 });                 // 2027年：行が無く、本文が空
-    if (url.includes("daily-treasury-rates.csv")) return new Response(usCsv(days("2026-01-02", "2026-12-31", isUsOpen)), { status: 200 });
-    if (url.includes("pages/xml")) return new Response("", { status: 200 });                       // XMLも空（照合は未実施になる）
+    if (url.includes("par-yield-curve-rates-2027.")) {
+      if (status2027 !== 200) return new Response("<html>404</html>", { status: status2027 });
+      if (H.isUsCsvUrl(url)) return new Response(csv2027, { status: 200 });                        // 2027年：行が無く、本文が空
+    }
+    if (H.isUsCsvUrl(url)) return new Response(usCsv(days("2026-01-02", "2026-12-31", isUsOpen)), { status: 200 });
+    if (H.isUsXmlUrl(url)) return new Response("", { status: 200 });                                // XMLも空（照合は未実施になる）
     if (url.includes("jgbcm_all.csv")) return new Response("", { status: 500 });
     if (url.includes("jgbcm.csv")) return new Response(mofBytes(days("2026-12-01", "2026-12-30", isJpOpen)), { status: 200 });
     if (url.includes("syukujitsu.csv")) return new Response(fs.readFileSync(path.join(H.ROOT, "jp-holidays.csv")), { status: 200 });
@@ -228,7 +296,7 @@ test("年初：2027年のCSVが空本文でも、前年のCSVで取得できる�
   assert.equal(r.us2y.fresh, true); assert.equal(r.jp2y.fresh, true);
   assert.equal(r.judgment.available, true, r.judgment.reason);
   assert.equal(r.generation.status, "ok");
-  assert.ok(srv.calls.some((u) => u.includes("/2026/all")) && srv.calls.some((u) => u.includes("/2027/all")));
+  assert.ok(srv.calls.some((u) => u.includes("rates-2026.csv")) && srv.calls.some((u) => u.includes("rates-2027.csv")));
 });
 
 test("年初：元日（1/1 金曜）の朝（日本）は、米東部がまだ12/31なので、2026年のCSVだけで足りる（2027年のCSVは取らない）", async () => {
@@ -237,7 +305,7 @@ test("年初：元日（1/1 金曜）の朝（日本）は、米東部がまだ1
   const r = readRates(dir);
   assert.deepEqual(r.generation.errors, []);
   assert.equal(r.us2y.date, "2026-12-31");
-  assert.ok(!srv.calls.some((u) => u.includes("/2027/all")));
+  assert.ok(!srv.calls.some((u) => u.includes("rates-2027.")));
 });
 
 test("年初：2027年のCSVに1行（1/4）だけあるとき（1/5 火曜の朝）は、前年と合わせて5営業日差まで出す", async () => {
@@ -250,9 +318,38 @@ test("年初：2027年のCSVに1行（1/4）だけあるとき（1/5 火曜の�
   assert.deepEqual(r.generation.errors.filter((e) => e.startsWith("us2y")), []);
 });
 
+test("年初：2027年のCSV・XMLがまだ無く404でも（米東部の1月）、前の年のファイルで続ける（1/4 月曜の朝）", async () => {
+  const dir = tmp(), srv = yearEndServer({ status2027: 404 });
+  const logs = [];
+  assert.equal(await run({ argv: [], nowMs: H.jst("2027-01-04 10:00"), fetchImpl: srv.fetchImpl, sleep: noSleep, dataDir: dir, log: (m) => logs.push(m), env: {} }), 0);
+  const r = readRates(dir);
+  assert.deepEqual(r.generation.errors, []);
+  assert.equal(r.us2y.date, "2026-12-31"); assert.equal(r.us2y.source, "treasury_csv");
+  assert.equal(r.judgment.available, true, r.judgment.reason);
+  assert.equal(r.generation.status, "ok");
+  assert.ok(srv.calls.some((u) => u.endsWith("rates-2027.csv")) && srv.calls.some((u) => u.endsWith("rates-2026.csv")));
+  assert.ok(logs.some((m) => /2027年のCSVがまだありません（HTTP 404。年初のため、前の年で続けます）/.test(m)), logs.join("\n"));
+  assert.ok(!logs.some((m) => m.startsWith("::warning")), "年初の404はCSVの失敗として数えない");
+});
+
+test("12月：翌年のファイルは取りに行かない。今年のファイルが404なら（1月以外）、年初の扱いにせずXMLへ", async () => {
+  const dir = tmp();
+  const calls = [];
+  const fetchImpl = async (url) => {
+    calls.push(url);
+    if (H.isUsCsvUrl(url)) return new Response("<html>404</html>", { status: 404 });
+    if (H.isUsXmlUrl(url)) return new Response("", { status: 200 });
+    return new Response("", { status: 500 });
+  };
+  assert.equal(await run({ argv: [], nowMs: H.jst("2026-12-15 10:00"), fetchImpl, sleep: noSleep, dataDir: dir, log: () => {}, env: {} }), 1);
+  assert.ok(calls.some((u) => u.endsWith("rates-2026.csv")));
+  assert.ok(!calls.some((u) => u.endsWith("rates-2025.csv")), "1月以外の404で前の年のCSVへは行かない");
+  assert.ok(!calls.some((u) => u.includes("rates-2027.")));
+});
+
 test("全体で1行も無ければ（年初の2つの年とも空）、取得の失敗として扱う", async () => {
   const dir = tmp();
-  const fetchImpl = async (url) => (url.includes("daily-treasury-rates.csv") ? new Response("", { status: 200 }) : new Response("", { status: 500 }));
+  const fetchImpl = async (url) => (H.isUsCsvUrl(url) ? new Response("", { status: 200 }) : new Response("", { status: 500 }));
   assert.equal(await run({ argv: [], nowMs: H.jst("2027-01-04 10:00"), fetchImpl, sleep: noSleep, dataDir: dir, log: () => {}, env: {} }), 1);
 });
 

@@ -42,8 +42,8 @@ test("rates.json が無いときは、日米2年金利の区画もヘッダも�
 test("rates.json があるときは、ヘッダ・サマリーの区画（判定・出典）・Raw が入る（txt・html とも）", async () => {
   const root = makeRoot();
   const fetchImpl = async (url) => {
-    if (url.includes("daily-treasury-rates.csv")) return new Response(H.usCsvText());
-    if (url.includes("pages/xml")) return new Response(H.usXmlText());
+    if (H.isUsCsvUrl(url)) return new Response(H.usCsvText());
+    if (H.isUsXmlUrl(url)) return new Response(H.usXmlText());
     if (url.includes("jgbcm_all.csv")) return new Response(H.mofAllBytes());
     if (url.includes("jgbcm.csv")) return new Response(H.mofMonthBytes());
     if (url.includes("syukujitsu.csv")) return new Response(fs.readFileSync(path.join(H.ROOT, "jp-holidays.csv")));
@@ -87,8 +87,8 @@ test("rates.json が無いときは、フィードが従来（rates/ を足す�
 async function rootWithRates() {
   const root = makeRoot();
   const fetchImpl = async (url) => {
-    if (url.includes("daily-treasury-rates.csv")) return new Response(H.usCsvText());
-    if (url.includes("pages/xml")) return new Response(H.usXmlText());
+    if (H.isUsCsvUrl(url)) return new Response(H.usCsvText());
+    if (H.isUsXmlUrl(url)) return new Response(H.usXmlText());
     if (url.includes("jgbcm_all.csv")) return new Response(H.mofAllBytes());
     if (url.includes("jgbcm.csv")) return new Response(H.mofMonthBytes());
     if (url.includes("syukujitsu.csv")) return new Response(fs.readFileSync(path.join(H.ROOT, "jp-holidays.csv")));

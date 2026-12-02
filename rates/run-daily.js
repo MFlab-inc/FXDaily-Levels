@@ -7,7 +7,8 @@
  *   node rates/run-daily.js --if-stale   公表前、または既に最新で健全なら、取得せずに終了（rates.yml の schedule・workflow_run・外部cron用）
  *   node rates/run-daily.js --check-fresh  外部へ接続せず、rates.json が「いま」最新か確かめる（健全なら0、古ければ1）
  *
- * 米国：米財務省 Daily Treasury Par Yield Curve Rates のCSV（一次）。同じ財務省のXMLと照合する。FREDは使わない。
+ * 米国：米財務省 Daily Treasury Par Yield Curve Rates の年ごとのCSV（一次）。同じ財務省のXMLと照合し、CSVが取れないときは
+ *       XMLの値を使う（2026-12-02）。FREDは使わない。
  * 日本：財務省 国債金利情報（jgbcm.csv ＋ 必要なときだけ jgbcm_all.csv）。
  * 既存の fetch.js・intraday.js・daily-levels.json には触れない。
  */
@@ -48,26 +49,64 @@ function readJson(p) {
 }
 
 // ---- 取得 ----
+// 米2年：財務省の年ごとのCSV（一次）。取れない・読めないときは、同じ財務省の年ごとのXMLを値に使う。
+// CSVとXMLのどちらも取れないときは失敗（rates.json の米2年は前回の値に stale を付けて残し、判定できません）。
+// 年初（米東部の1月）は、その年のファイルがまだ無いことがある：旧取得先は本文が空のHTTP 200、新しい取得先は
+// HTTP 404 になりうる。どちらも「その年の行はまだ無い」として扱い、前の年のファイルで続ける（1月以外の404は失敗）。
 async function fetchUs({ nowMs, get, log }) {
   const fetchedAt = toJstIso(nowMs);
+  // 米国の値の年は米東部の年（日本時間の年が先に変わっても、新しい年の行は米東部の年が変わるまで出ない）
+  const etDate = isoDate(nyWallMs(nowMs));
+  const year = Number(etDate.slice(0, 4));
+  const january = etDate.slice(5, 7) === "01";
+  const KIND = {
+    csv: { url: cfg.URLS.treasuryCsv, parse: parse.parseTreasuryCsv, name: "CSV" },
+    xml: { url: cfg.URLS.treasuryXml, parse: parse.parseTreasuryXml, name: "XML" },
+  };
+  const readYear = async (kind, y) => {
+    const k = KIND[kind];
+    try {
+      return k.parse((await get(k.url(y), `treasury:${kind}:${y}`)).bytes.toString("utf8"), { allowEmpty: true });
+    } catch (e) {
+      if (january && y === year && e.status === 404) {
+        log(`  米2年: 財務省の${y}年の${k.name}がまだありません（HTTP 404。年初のため、前の年で続けます）`);
+        return [];
+      }
+      throw e;
+    }
+  };
+  // 今年の行が少ない（年初）ときは、5営業日前まで届かないので、前の年も取る
+  const readSeries = async (kind) => {
+    let rows = await readYear(kind, year);
+    if (rows.length < cfg.US_YEAR_MIN_ROWS) rows = mergeRows(await readYear(kind, year - 1), rows);
+    if (!rows.length) throw new Error(`財務省${KIND[kind].name}: データ行がありません`);
+    return rows;
+  };
+
+  let csvError;
   try {
-    // 米国の値の年は米東部の年（日本時間の年が先に変わっても、新しい年の行は米東部の年が変わるまで出ない）
-    const year = Number(isoDate(nyWallMs(nowMs)).slice(0, 4));
-    let rows = [];
-    // 年初は、その年の最初の行がまだ無く、財務省は本文が空のHTTP 200で返す。その年は空として扱う
-    const csvOf = async (y) => parse.parseTreasuryCsv((await get(cfg.URLS.treasuryCsv(y), `treasury:csv:${y}`)).bytes.toString("utf8"), { allowEmpty: true });
-    rows = await csvOf(year);
-    // 年初は、その年の行が少なく5営業日前まで届かない。前の年も取る
-    if (rows.length < cfg.US_YEAR_MIN_ROWS) rows = mergeRows(await csvOf(year - 1), rows);
-    if (!rows.length) throw new Error("財務省CSV: データ行がありません");
+    const rows = await readSeries("csv");
     // 同じ財務省のXMLで照合する（取れなくても、CSVの値の採用は止めない。照合は「未実施」と記録する）
     let xml;
     try {
-      xml = { rows: parse.parseTreasuryXml((await get(cfg.URLS.treasuryXml(year), `treasury:xml:${year}`)).bytes.toString("utf8")) };
+      xml = { rows: await readSeries("xml") };
     } catch (e) { xml = { error: e.message }; log(`  XML照合は未実施: ${e.message}`); }
-    return { rows, xml, fetchedAt };
+    return { rows, xml, fetchedAt, source: "csv" };
   } catch (e) {
-    return { error: `米財務省CSVの取得・解析に失敗: ${e.message}` };
+    csvError = e.message;
+    log(`  米2年: 財務省のCSVを取得・解析できないため、同じ財務省のXMLの値を使います（${csvError}）`);
+  }
+  try {
+    const rows = await readSeries("xml");
+    // 値はXMLから取ったので、CSVとの照合はできない。取得の失敗（generation.errors）には入れず、
+    // rates.json の us2y.source・csv_error と、GitHub Actions の注釈で知らせる（判定は止めない）
+    log(`::warning title=米財務省CSV::財務省のCSVを取得できず、XMLの値を使いました（${csvError}）`);
+    return {
+      rows, fetchedAt, source: "xml", csvError,
+      xml: { error: "CSVを取得できなかったため、XMLの値を使っている（照合なし）" },
+    };
+  } catch (e) {
+    return { error: `米財務省のCSV・XMLの取得・解析に失敗: CSV=${csvError}／XML=${e.message}` };
   }
 }
 
