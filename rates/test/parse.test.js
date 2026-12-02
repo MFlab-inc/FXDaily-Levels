@@ -104,6 +104,6 @@ test("米財務省の新しい取得先（2026-12-01 の作り替え後の年ご
   const xml = P.parseTreasuryXml(H.fixtureText("ust-archive-2026-head.xml"));
   assert.deepEqual(csv.map((r) => [r.date, r.milli]), [["2026-11-27", 4690], ["2026-11-30", 4740], ["2026-12-01", 4840]]);
   assert.deepEqual(xml.map((r) => [r.date, r.milli]), [["2026-01-02", 3470], ["2026-11-30", 4740], ["2026-12-01", 4840]]);
-  // 新しいCSVの列名は "1.5 Month"（以前は "1.5 Mo"）だが、読むのは Date と 2 Yr だけなので影響しない
+  // 見出し行は旧取得先の ust-2026-tail.csv と同じ（"1.5 Month" も以前からある）。読むのは Date と 2 Yr だけ
   assert.match(H.fixtureText("ust-archive-2026-head.csv").split("\n")[0], /"1\.5 Month".*"2 Yr"/);
 });

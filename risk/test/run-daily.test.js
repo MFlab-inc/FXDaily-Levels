@@ -21,6 +21,7 @@ function server({ to = "2026-10-29", status = 200, body, trialFail = {} } = {}) 
   const fetchImpl = async (url) => {
     calls.push(url);
     for (const [frag, st] of Object.entries(trialFail)) if (url.includes(frag)) return new Response("x", { status: st });
+    // 米財務省の年ごとのCSV・XML（2026-12-02 からの取得先。旧取得先は下の 404 に落ちる）
     const f = H.treasuryFileOf(url);
     if (f) return new Response(f.kind === "csv" ? H.toTreasuryCsv(yields, f.year) : H.toTreasuryXml(yields, f.year), { status: 200 });
     if (!url.includes("cdn-api.cboe.com")) return new Response("not found", { status: 404 });

@@ -27,7 +27,7 @@
 
 形式が想定と違うとき（列名・日付・値）は、黙って捨てずに取得の失敗として扱う（米2年は、CSVの形式が違えばXMLの値を使い、両方とも違えば失敗）。ただし**年初**は、その年の最初の行が出るまで、その年のファイルが無いことがある。旧取得先は**本文が空のHTTP 200**で返した（2027年のCSVで確認）。新しい取得先は、ファイルが無いと**HTTP 404**になりうる（未確認。2027年1月に初めて分かる）。どちらも、**米東部の1月に限り**「その年の行はまだ無い」として扱い、前の年のファイルで続行する（CSV・XMLとも同じ。米国の値の年は米東部の年。両方の年とも1行も無ければ失敗）。**1月以外の404は失敗**（年初の扱いにしない。取得先が変わった等を見逃さないため）。
 
-**取得先の変更（2026-12-02）。** 米財務省は 2026-12-01（米東部）に金利のページを作り替え、それまでの取得先（CSV `…/interest-rates/daily-treasury-rates.csv/<年>/all?type=daily_treasury_yield_curve&field_tdr_date_value=<年>&page&_format=csv`、XML `…/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=<年>`）は、接続元・User-Agent を問わず HTTP 404 になった（2026-12-02、GitHub Actions とそれ以外の接続元の両方で確認。配信元は CloudFront＋S3）。新しいページ（`…/interest-rates/TextView?type=daily_treasury_yield_curve`）が読む年ごとのファイル（上の表）に切り替えた。列・要素（`Date`・`2 Yr`、`NEW_DATE`・`BC_2YEAR`）は以前と同じで、読み取り（`rates/lib/parse.js`）は変えていない（新しいCSVの列名は `1.5 Mo` が `1.5 Month` になったが、読まない列）。2026年のファイルで、CSVとXMLの値は229日すべて一致し、11/30 の値（4.74%）は旧取得先で取った値と同じ。新しいページは、ほかに当月分（`…/current-month/par-yield-curve/csv/current-month.csv`）と `/api/rates/…` のJSONも出しているが、使っていない。
+**取得先の変更（2026-12-02）。** 米財務省は 2026-12-01（米東部）に金利のページを作り替え、それまでの取得先（CSV `…/interest-rates/daily-treasury-rates.csv/<年>/all?type=daily_treasury_yield_curve&field_tdr_date_value=<年>&page&_format=csv`、XML `…/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=<年>`）は、接続元・User-Agent を問わず HTTP 404 になった（2026-12-02、GitHub Actions とそれ以外の接続元の両方で確認。配信元は CloudFront＋S3）。新しいページ（`…/interest-rates/TextView?type=daily_treasury_yield_curve`）が読む年ごとのファイル（上の表）に切り替えた。列・要素（`Date`・`2 Yr`、`NEW_DATE`・`BC_2YEAR`）は以前と同じで、読み取り（`rates/lib/parse.js`）は変えていない（見出し行も、2026-10-07 に旧取得先から取った `fixtures/ust-2026-tail.csv` と同じ。2026-12-02 に `risk/` の PR #76 の点検で確認し、この文を直した）。2026年のファイルで、CSVとXMLの値は229日すべて一致し、11/30 の値（4.74%）は旧取得先で取った値と同じ。新しいページは、ほかに当月分（`…/current-month/par-yield-curve/csv/current-month.csv`）と `/api/rates/…` のJSONも出しているが、使っていない。
 
 ## 3. 計算
 
@@ -170,7 +170,7 @@ node --test rates/test/*.test.js
 - 日2年は半複利最終利回り、米2年は par yield（債券等価ベース）。同じ定義とは確認できない。
 - 米財務省のデータの再利用の条件は確認できていない（6節）。
 - **米財務省の取得先は、予告なく変わりうる**（2026-12-01 の作り替えで旧取得先が404になった。2節）。CSV・XMLは同じサイトの同じ仕組みから出ているため、サイト全体の変更では両方とも取れなくなる（XMLへの切り替えで防げるのは、CSVだけの障害）。新しい年ごとのファイルが年初にどう返るか（404か、空か）は、2027年1月まで確認できない。
-- `risk/`（米国債の値動きの試し運転。`risk/config.js` の `TRIAL.ratesVol.csvUrl`）も旧取得先のCSVを使っていて、同じく 2026-12-02 から404になっている。本変更（`rates/`）では直していない。
+- `risk/`（米国債の値動きの試し運転。`risk/config.js` の `TRIAL.ratesVol.csvUrl`）も旧取得先のCSVを使っていて、同じく 2026-12-02 から404になっていた。PR #76 で同じ年ごとのファイルに変更した（`risk/SPEC.md` v1.2）。
 
 ## 11. 改訂履歴
 
