@@ -22,6 +22,20 @@ test("米財務省のCSV（実データの切り出し）：4つの年限を bp 
   assert.deepEqual(T.parseParYieldCsv("", TEN, { allowEmpty: true }), []);
 });
 
+
+test("httpGet：HTTP の失敗の例外に status を持たせる（404 は再試行しない。503 は再試行する）", async () => {
+  const { httpGet } = require("../lib/http");
+  let n = 0;
+  const get = (st) => httpGet("https://example.test/x", {
+    label: "t", fetchImpl: async () => { n++; return new Response("x", { status: st }); }, sleep: async () => {}, retries: 1,
+  });
+  await assert.rejects(get(404), (e) => e.status === 404 && /^HTTP 404 \(t\)$/.test(e.message));
+  assert.equal(n, 1);
+  n = 0;
+  await assert.rejects(get(503), (e) => e.status === 503);
+  assert.equal(n, 2);
+});
+
 test("実際の値動きの大きさ：年限ごとの1日の変化（bp）の二乗平均平方根を、4つの年限で平均する。素朴な計算と一致", () => {
   const rows = H.syntheticYields("2025-01-01", "2025-06-30");
   const lb = 20;
@@ -79,13 +93,19 @@ test("必要な行の数：20＋252＋60−1＝331行で、履歴60個がそろ�
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "risk-trial-"));
 const readRisk = (dir) => JSON.parse(fs.readFileSync(path.join(dir, "risk.json"), "utf8"));
 // to＝VIX の最新日、ratesTo＝米国債の最新日（省略時は to と同じ）。fail に URL の断片 → HTTPステータス
-function server({ to = "2026-10-29", ratesTo = to, ratesFrom = "2023-06-01", fail = {} } = {}) {
+// missingYears：その年のファイルが無い（HTTP 404。新しい取得先の年初を想定）
+function server({ to = "2026-10-29", ratesTo = to, ratesFrom = "2023-06-01", fail = {}, missingYears = [] } = {}) {
   const calls = [];
   const yields = H.syntheticYields(ratesFrom, ratesTo);
   const fetchImpl = async (url) => {
     calls.push(url);
     for (const [frag, st] of Object.entries(fail)) if (url.includes(frag)) return new Response("x", { status: st });
-    if (url.includes("daily-treasury-rates.csv/")) return new Response(H.toTreasuryCsv(yields, /csv\/(\d{4})\//.exec(url)[1]), { status: 200 });
+    // 米財務省の年ごとのCSV（2026-12-02 からの取得先）。旧取得先（daily-treasury-rates.csv/<年>/all?…）は下の 404 に落ちる
+    if (url.includes("/daily-treasury-rate-archives/par-yield-curve-rates-")) {
+      const y = /par-yield-curve-rates-(\d{4})\.csv$/.exec(url)[1];
+      if (missingYears.includes(Number(y))) return new Response("not found", { status: 404 });
+      return new Response(H.toTreasuryCsv(yields, y), { status: 200 });
+    }
     if (url.includes("cdn-api.cboe.com")) return new Response(H.toCboeCsv(H.syntheticRows("2024-06-03", to)), { status: 200 });
     return new Response("not found", { status: 404 });
   };
@@ -119,11 +139,11 @@ test("試し運転の指標（米国債の値動き）を risk.json の trial �
 test("年ごとのCSV：10月は今年と前の年の2つで足りる。1月の初めは今年が空なので3年分。途中の年が失敗したら試し運転だけ失敗", async () => {
   const srv = server();
   await go(tmp(), srv, "2026-10-30 10:00");
-  assert.deepEqual([2026, 2025, 2024, 2023].map((y) => srv.n(`csv/${y}/`)), [1, 1, 0, 0]);
+  assert.deepEqual([2026, 2025, 2024, 2023].map((y) => srv.n(`rates-${y}.csv`)), [1, 1, 0, 0]);
 
   const dir = tmp(), srvJan = server({ to: "2026-12-31" });
   assert.equal(await go(dir, srvJan, "2027-01-04 10:00"), 0);
-  assert.deepEqual([2027, 2026, 2025, 2024].map((y) => srvJan.n(`csv/${y}/`)), [1, 1, 1, 0]);
+  assert.deepEqual([2027, 2026, 2025, 2024].map((y) => srvJan.n(`rates-${y}.csv`)), [1, 1, 1, 0]);
   assert.equal(readRisk(dir).trial.rates_vol.date, "2026-12-31");
   assert.equal(readRisk(dir).trial.rates_vol.history.length, 60);
 
@@ -132,20 +152,61 @@ test("年ごとのCSV：10月は今年と前の年の2つで足りる。1月の�
   for (const [n, years] of [[331, [1, 1, 0]], [330, [1, 1, 1]]]) {
     const srvN = server({ ratesFrom: all[all.length - n].date });
     await go(tmp(), srvN, "2026-10-30 10:00");
-    assert.deepEqual([2026, 2025, 2024].map((y) => srvN.n(`csv/${y}/`)), years, `${n}行`);
+    assert.deepEqual([2026, 2025, 2024].map((y) => srvN.n(`rates-${y}.csv`)), years, `${n}行`);
   }
 
-  const dir2 = tmp(), srvFail = server({ fail: { "csv/2025/": 503 } });
+  const dir2 = tmp(), srvFail = server({ fail: { "rates-2025.csv": 503 } });
   assert.equal(await go(dir2, srvFail, "2026-10-30 10:00"), 0);
   const r = readRisk(dir2);
   assert.match(r.trial.rates_vol.error, /HTTP 503 \(treasury:csv:2025\)/);
-  assert.equal(srvFail.n("csv/2025/"), 1 + cfg.TRIAL.http.retries);
+  assert.equal(srvFail.n("rates-2025.csv"), 1 + cfg.TRIAL.http.retries);
   assert.equal(r.generation.status, "ok");
   assert.equal(r.vix.date, "2026-10-29");
 });
 
+test("米財務省の取得先（2026-12-02 から）：年ごとのファイル。新しいファイルの実データの一部（列が増えた形式）を読める", async () => {
+  const url = cfg.TRIAL.ratesVol.csvUrl(2026);
+  assert.equal(url, "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2026.csv");
+  // 2026-12-02 に取得した par-yield-curve-rates-2026.csv の先頭（rates/ の試験と同じもの。列に 1.5 Month・4 Mo がある）
+  const text = fs.readFileSync(path.join(__dirname, "..", "..", "rates", "test", "fixtures", "ust-archive-2026-head.csv"), "utf8");
+  const rows = T.parseParYieldCsv(text, TEN);
+  assert.deepEqual(rows.map((r) => r.date), ["2026-11-27", "2026-11-30", "2026-12-01"]);
+  assert.deepEqual(rows[1].bp, { "2 Yr": 474, "5 Yr": 476, "10 Yr": 493, "30 Yr": 531 });
+  assert.deepEqual(rows[2].bp, { "2 Yr": 484, "5 Yr": 489, "10 Yr": 506, "30 Yr": 541 });
+  // 実行しても、旧取得先（daily-treasury-rates.csv/<年>/all?…）へは接続しない
+  const srv = server();
+  await go(tmp(), srv, "2026-10-30 10:00");
+  assert.ok(srv.calls.includes(url.replace("2026.csv", "2025.csv")) && srv.calls.includes(url));
+  assert.ok(srv.calls.every((u) => !u.includes("daily-treasury-rates.csv")));
+});
+test("年初（米東部の1月）に今年のファイルが HTTP 404 なら、前の年のファイルで続ける。1月以外の404・前の年の404は失敗", async () => {
+  // 2027-01-04（月）10:00 JST＝米東部 1/3：2027年のファイルはまだ無い（新しい取得先は 404 になりうる）
+  const dir = tmp(), srv = server({ to: "2026-12-31", missingYears: [2027] });
+  assert.equal(await go(dir, srv, "2027-01-04 10:00"), 0);
+  const t = readRisk(dir).trial;
+  assert.equal(t.rates_vol.date, "2026-12-31");
+  assert.equal(t.rates_vol.history.length, 60);
+  assert.ok(!("error" in t.rates_vol) && !("last_error" in t.rates_vol));
+  assert.deepEqual(t.warnings, []);
+  // 404 は再試行しない（1回ずつ）。2026年だけでは331行に届かないので、2025年まで取る
+  assert.deepEqual([2027, 2026, 2025, 2024].map((y) => srv.n(`rates-${y}.csv`)), [1, 1, 1, 0]);
+
+  // 1月以外（12月）に今年のファイルが404なら失敗（前の年へは進まない）
+  const dir2 = tmp(), srv2 = server({ to: "2026-12-01", missingYears: [2026] });
+  assert.equal(await go(dir2, srv2, "2026-12-02 10:00"), 0);
+  const t2 = readRisk(dir2).trial;
+  assert.match(t2.rates_vol.error, /HTTP 404 \(treasury:csv:2026\)/);
+  assert.equal(srv2.n("rates-2025.csv"), 0);
+  assert.equal(readRisk(dir2).generation.status, "ok");
+
+  // 1月でも、前の年のファイルが404なら失敗
+  const dir3 = tmp(), srv3 = server({ to: "2026-12-31", missingYears: [2027, 2026] });
+  assert.equal(await go(dir3, srv3, "2027-01-04 10:00"), 0);
+  assert.match(readRisk(dir3).trial.rates_vol.error, /HTTP 404 \(treasury:csv:2026\)/);
+});
+
 test("試し運転の取得に失敗しても、実行は赤くしない（errors にせず、trial.warnings に記録）。取り直しでは Cboe へ接続しない", async () => {
-  const dir = tmp(), srv = server({ fail: { "daily-treasury-rates.csv/": 404 } });
+  const dir = tmp(), srv = server({ fail: { "par-yield-curve-rates-": 404 } });
   const logs = [];
   assert.equal(await go(dir, srv, "2026-10-30 10:00", [], logs), 0);
   const r = readRisk(dir);
@@ -162,7 +223,7 @@ test("試し運転の取得に失敗しても、実行は赤くしない（error
   const srv2 = server();
   assert.equal(await go(dir, srv2, "2026-10-30 11:05", ["--if-stale"]), 0);
   assert.equal(srv2.n("cdn-api.cboe.com"), 0);
-  assert.ok(srv2.n("daily-treasury-rates.csv") >= 1);
+  assert.ok(srv2.n("par-yield-curve-rates-") >= 1);
   const t = readRisk(dir).trial;
   assert.equal(t.rates_vol.date, "2026-10-29");
   assert.equal(t.attempts, 2);
@@ -179,7 +240,7 @@ test("失敗したときは、前回の正しい値を残して last_error を�
   const before = readRisk(dir).trial.rates_vol;
   assert.equal(before.date, "2026-10-28");
   // 9:05：取り直したが失敗
-  assert.equal(await go(dir, server({ fail: { "daily-treasury-rates.csv/": 404 } }), "2026-10-30 09:05", ["--if-stale"]), 0);
+  assert.equal(await go(dir, server({ fail: { "par-yield-curve-rates-": 404 } }), "2026-10-30 09:05", ["--if-stale"]), 0);
   const t = readRisk(dir).trial;
   assert.equal(t.rates_vol.date, "2026-10-28");
   assert.equal(t.rates_vol.rank_pct, before.rank_pct);
@@ -196,23 +257,23 @@ test("失敗したときは、前回の正しい値を残して last_error を�
   assert.ok(!("last_error" in t2.rates_vol));
   assert.equal(t2.attempts, 3);
   // ここまでで 10/29 を待つ3回を使い切ったので、手動で失敗させても、次の --if-stale では取らない（上限）
-  assert.equal(await go(dir, server({ fail: { "daily-treasury-rates.csv/": 404 } }), "2026-10-30 11:15"), 0);
+  assert.equal(await go(dir, server({ fail: { "par-yield-curve-rates-": 404 } }), "2026-10-30 11:15"), 0);
   const srvCap = server();
   await go(dir, srvCap, "2026-10-30 12:20", ["--if-stale"]);
-  assert.equal(srvCap.n("daily-treasury-rates.csv"), 0);
+  assert.equal(srvCap.n("par-yield-curve-rates-"), 0);
 });
 
 test("値が最新のときに（手動の実行で）失敗しても、上限に達していなければ次の --if-stale で取り直す", async () => {
   const dir = tmp();
   assert.equal(await go(dir, server(), "2026-10-30 10:00"), 0); // 1回目：10/29 まで（最新）
-  assert.equal(await go(dir, server({ fail: { "daily-treasury-rates.csv/": 404 } }), "2026-10-30 11:00"), 0); // 2回目（手動）：失敗
+  assert.equal(await go(dir, server({ fail: { "par-yield-curve-rates-": 404 } }), "2026-10-30 11:00"), 0); // 2回目（手動）：失敗
   assert.match(readRisk(dir).trial.rates_vol.last_error, /HTTP 404/);
   const early = server();
   await go(dir, early, "2026-10-30 11:30", ["--if-stale"]); // 60分たっていない
-  assert.equal(early.n("daily-treasury-rates.csv"), 0);
+  assert.equal(early.n("par-yield-curve-rates-"), 0);
   const srv = server();
   assert.equal(await go(dir, srv, "2026-10-30 12:05", ["--if-stale"]), 0); // 3回目：取り直して成功
-  assert.ok(srv.n("daily-treasury-rates.csv") >= 1);
+  assert.ok(srv.n("par-yield-curve-rates-") >= 1);
   assert.equal(srv.n("cdn-api.cboe.com"), 0);
   const t = readRisk(dir).trial;
   assert.ok(!("last_error" in t.rates_vol));
@@ -224,7 +285,7 @@ test("残した前回の値の古さは、そのときの日付で計算し直�
   assert.equal(await go(dir, server({ ratesTo: "2026-10-28" }), "2026-10-30 08:00"), 0);
   assert.ok(!readRisk(dir).trial.rates_vol.stale);
   // 11/06：取得に失敗。残した 10/28 の値は9日前なので古い
-  assert.equal(await go(dir, server({ to: "2026-11-05", fail: { "daily-treasury-rates.csv/": 404 } }), "2026-11-06 10:00", ["--if-stale"]), 0);
+  assert.equal(await go(dir, server({ to: "2026-11-05", fail: { "par-yield-curve-rates-": 404 } }), "2026-11-06 10:00", ["--if-stale"]), 0);
   const t = readRisk(dir).trial;
   assert.equal(t.rates_vol.date, "2026-10-28");
   assert.equal(t.rates_vol.stale, true);
@@ -239,9 +300,9 @@ test("取りに行くのは、待っている米国の日付ごとに3回まで�
   let fetchRounds = 0, writes = 0, last = null;
   // 10/30 8:00〜23:30（日本時間）。待っている日付は米国の 10/29
   for (let m = 8 * 60; m <= 23 * 60 + 30; m += 30) {
-    const before = srv.n("daily-treasury-rates.csv");
+    const before = srv.n("par-yield-curve-rates-");
     assert.equal(await go(dir, srv, `2026-10-30 ${hhmm(m)}`, m === 8 * 60 ? [] : ["--if-stale"]), 0);
-    if (srv.n("daily-treasury-rates.csv") > before) fetchRounds++;
+    if (srv.n("par-yield-curve-rates-") > before) fetchRounds++;
     const txt = fs.readFileSync(path.join(dir, "risk.json"), "utf8");
     if (txt !== last) { writes++; last = txt; }
   }
@@ -252,14 +313,14 @@ test("取りに行くのは、待っている米国の日付ごとに3回まで�
   assert.equal(readRisk(dir).trial.attempts_for, "us:2026-10-29");
   // 10/31 0:00〜7:00：日本時間の日付は変わったが、待っている日付は同じ 10/29 なので取りに行かない
   for (let m = 0; m <= 7 * 60; m += 30) {
-    const before = srv.n("daily-treasury-rates.csv");
+    const before = srv.n("par-yield-curve-rates-");
     await go(dir, srv, `2026-10-31 ${hhmm(m)}`, ["--if-stale"]);
-    assert.equal(srv.n("daily-treasury-rates.csv"), before, `10/31 ${hhmm(m)}`);
+    assert.equal(srv.n("par-yield-curve-rates-"), before, `10/31 ${hhmm(m)}`);
   }
   // 10/31 7:30（米東部 10/30 18:30）：待っている日付が 10/30 に変わり、また取りに行ける
-  const before = srv.n("daily-treasury-rates.csv");
+  const before = srv.n("par-yield-curve-rates-");
   await go(dir, srv, "2026-10-31 07:30", ["--if-stale"]);
-  assert.ok(srv.n("daily-treasury-rates.csv") > before);
+  assert.ok(srv.n("par-yield-curve-rates-") > before);
   assert.equal(readRisk(dir).trial.attempts, 1);
   assert.equal(readRisk(dir).trial.attempts_for, "us:2026-10-30");
 });

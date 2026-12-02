@@ -21,8 +21,9 @@ function server({ to = "2026-10-29", status = 200, body, trialFail = {} } = {}) 
   const fetchImpl = async (url) => {
     calls.push(url);
     for (const [frag, st] of Object.entries(trialFail)) if (url.includes(frag)) return new Response("x", { status: st });
-    if (url.includes("daily-treasury-rates.csv/")) {
-      const y = /daily-treasury-rates\.csv\/(\d{4})\//.exec(url)[1];
+    // 米財務省の年ごとのCSV（2026-12-02 からの取得先。旧取得先は下の 404 に落ちる）
+    if (url.includes("/daily-treasury-rate-archives/par-yield-curve-rates-")) {
+      const y = /par-yield-curve-rates-(\d{4})\.csv$/.exec(url)[1];
       return new Response(H.toTreasuryCsv(yields, y), { status: 200 });
     }
     if (!url.includes("cdn-api.cboe.com")) return new Response("not found", { status: 404 });

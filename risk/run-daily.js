@@ -117,12 +117,23 @@ async function fetchTrial({ nowMs, fetchImpl, sleep, attempts, attemptsFor, prev
   const out = { note: TRIAL_NOTE, fetched_at: toJstIso(nowMs), attempts, attempts_for: attemptsFor, rates_vol: null, warnings: [] };
 
   // ② MOVE の代わり：米国債の金利の実際の値動きの大きさ。今年から1年ずつさかのぼり、足りたら止める（最大4年分）
+  // 年初（米東部の1月）は、その年のファイルがまだ無いことがある：旧取得先は本文が空のHTTP 200、新しい取得先
+  // （2026-12-02 から）は HTTP 404 になりうる。どちらも「その年の行はまだ無い」として前の年へ進む。
+  // 1月以外の404と、前の年のファイルの404は失敗（rates/run-daily.js と同じ扱い）
   try {
-    const nyYear = Number(isoDate(nyWallMs(nowMs)).slice(0, 4));
+    const nyDate = isoDate(nyWallMs(nowMs));
+    const nyYear = Number(nyDate.slice(0, 4));
+    const january = nyDate.slice(5, 7) === "01";
     let rows = [];
     for (let y = nyYear; y >= nyYear - 3; y--) {
-      const r = await httpGet(R.csvUrl(y), { label: `treasury:csv:${y}`, fetchImpl, sleep, ...T.http });
-      rows = mergeByDate(trialLib.parseParYieldCsv(r.text, R.tenors, { allowEmpty: true }), rows);
+      let text;
+      try {
+        text = (await httpGet(R.csvUrl(y), { label: `treasury:csv:${y}`, fetchImpl, sleep, ...T.http })).text;
+      } catch (e) {
+        if (!(january && y === nyYear && e.status === 404)) throw e;
+        text = "";
+      }
+      rows = mergeByDate(trialLib.parseParYieldCsv(text, R.tenors, { allowEmpty: true }), rows);
       if (rows.filter((x) => R.tenors.every((t) => Number.isInteger(x.bp[t]))).length >= ratesVolRowsNeeded(R)) break;
     }
     const snap = trialLib.rankSnapshot(trialLib.realizedVolSeries(rows, R.tenors, R.lookback),
