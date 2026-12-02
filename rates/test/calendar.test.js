@@ -71,6 +71,14 @@ test("不確かな日（聖金曜）: 行が無いまま24時間が過ぎたら�
   assert.equal(usAt("2024-04-01 09:45", ["2024-03-29"]), "2024-03-29"); // 行があれば開いていた
 });
 
+test("不確かな日：checkedAtMs（行の有無を確かめた時刻）を渡すと、24時間をその時刻から数える（表示時点の見直し用。2026-12-02）", () => {
+  const opts = (checkedAt) => ({ readyMin: cfg.US_READY_ET_MIN, uncertainClosedAfterHours: cfg.UNCERTAIN_US_CLOSED_AFTER_HOURS, ...(checkedAt ? { checkedAtMs: jstAt(checkedAt) } : {}) });
+  // 2024-03-29（聖金曜）。月曜の朝に、金曜 9:50 に確かめた行（木曜まで）だけで見直す
+  assert.equal(cal.expectedUsLatest(jstAt("2024-04-01 09:45"), new Set(["2024-03-28"]), opts()), "2024-03-28");               // 今から数える：休場
+  assert.equal(cal.expectedUsLatest(jstAt("2024-04-01 09:45"), new Set(["2024-03-28"]), opts("2024-03-29 09:50")), "2024-03-29"); // 確かめた時刻からはまだ：待つ
+  assert.equal(cal.expectedUsLatest(jstAt("2024-04-01 09:45"), new Set(["2024-03-28"]), opts("2024-03-31 08:30")), "2024-03-28"); // 確かめた時刻に24時間すぎ：休場
+});
+
 test("履歴の穴: 開いているはずの日に行が無ければ検出する（休場・不確かな日は穴にしない）", () => {
   const us = H.usRows().map((r) => r.date);
   assert.deepEqual(cal.missingBusinessDays(us, (d) => cal.usClosure(d) === "open"), []);

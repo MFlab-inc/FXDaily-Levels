@@ -27,9 +27,13 @@ function evaluate(rates, nowMs, holidays) {
     return { view: null, state: "stale", reasons: ["rates.json がない、または形式が想定と違います"] };
   }
   const us = rates.us2y, jp = rates.jp2y;
+  // 米の行がある日付は、保存した最新日しか分からない。米国の「不確か」な日（聖金曜など）の行の有無は、取得した時刻
+  // （us2y.fetched_at）に確かめた分しか使えないので、その時刻を渡す（取得の後に出た行を休場と取り違えない。2026-12-02 から）
+  const fetchedAtMs = us?.fetched_at && !us.stale ? Date.parse(us.fetched_at) : NaN;
   const fr = evaluateFreshness({
     usLatest: us?.date ?? null, jpLatest: jp?.date ?? null,
     usDates: new Set(us?.date ? [us.date] : []), nowMs, holidays,
+    usCheckedAtMs: Number.isFinite(fetchedAtMs) ? Math.min(fetchedAtMs, nowMs) : nowMs,
   });
   const usFresh = fr.us.fresh && !us?.stale, jpFresh = fr.jp.fresh && !jp?.stale;
   const reasons = [];
