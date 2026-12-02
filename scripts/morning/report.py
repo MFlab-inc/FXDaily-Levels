@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""朝の分析レポート（1枚の HTML）をつくる。v1.01（Python 3・標準ライブラリだけ）
+"""朝の分析レポート（1枚の HTML）をつくる。v1.02（Python 3・標準ライブラリだけ）
 
 入力は「朝の分析」タブの中身（見出し＋行）。計算はしない。記録された値を、決まったひな形に差し込むだけ。
   - 値・向き・区分は記録のまま（丸め直し・言い換え・並べ替えをしない）
@@ -29,7 +29,7 @@ import os
 import re
 import sys
 
-VERSION = "1.01"
+VERSION = "1.02"
 JST = dt.timezone(dt.timedelta(hours=9))
 DOW = "月火水木金土日"
 EXPECTED = ["USDJPY", "EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF", "EURGBP", "EURJPY"]
