@@ -54,7 +54,7 @@ const TRIAL = {
     // 米財務省 Daily Treasury Par Yield Curve Rates の年ごとのCSV（rates/ と同じ取得先）。
     // 米財務省は 2026-12-01（米東部）に金利のページを作り替え、それまでの取得先
     // （daily-treasury-rates.csv/<年>/all?…）は 404 になった。新しいページが使う年ごとのファイルを取る。
-    // 列名は以前と同じ（Date・2 Yr・5 Yr・10 Yr・30 Yr。1.5 Mo が 1.5 Month になったが、読まない列）。
+    // 見出し行は旧取得先のCSVと同じ（2026-10-07 に旧取得先から取った rates/test/fixtures/ust-2026-tail.csv と一致）。
     csvUrl: (year) =>
       `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-${year}.csv`,
     pageUrl: "https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics",

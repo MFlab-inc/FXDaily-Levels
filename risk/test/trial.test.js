@@ -164,10 +164,10 @@ test("年ごとのCSV：10月は今年と前の年の2つで足りる。1月の�
   assert.equal(r.vix.date, "2026-10-29");
 });
 
-test("米財務省の取得先（2026-12-02 から）：年ごとのファイル。新しいファイルの実データの一部（列が増えた形式）を読める", async () => {
+test("米財務省の取得先（2026-12-02 から）：年ごとのファイル。新しいファイルの実データの一部を読める", async () => {
   const url = cfg.TRIAL.ratesVol.csvUrl(2026);
   assert.equal(url, "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2026.csv");
-  // 2026-12-02 に取得した par-yield-curve-rates-2026.csv の先頭（rates/ の試験と同じもの。列に 1.5 Month・4 Mo がある）
+  // 2026-12-02 に取得した par-yield-curve-rates-2026.csv の先頭（rates/ の試験と同じもの。見出し行は旧取得先の ust-2026-tail.csv と同じ）
   const text = fs.readFileSync(path.join(__dirname, "..", "..", "rates", "test", "fixtures", "ust-archive-2026-head.csv"), "utf8");
   const rows = T.parseParYieldCsv(text, TEN);
   assert.deepEqual(rows.map((r) => r.date), ["2026-11-27", "2026-11-30", "2026-12-01"]);
@@ -179,7 +179,7 @@ test("米財務省の取得先（2026-12-02 から）：年ごとのファイル
   assert.ok(srv.calls.includes(url.replace("2026.csv", "2025.csv")) && srv.calls.includes(url));
   assert.ok(srv.calls.every((u) => !u.includes("daily-treasury-rates.csv")));
 });
-test("年初（米東部の1月）に今年のファイルが HTTP 404 なら、前の年のファイルで続ける。1月以外の404・前の年の404は失敗", async () => {
+test("年初（米東部の1月）に今年のファイルが HTTP 404 なら、前の年のファイルで続ける。1月以外の404・前の年の404・今年の404以外の失敗は失敗（1月は米東部の日付で決める）", async () => {
   // 2027-01-04（月）10:00 JST＝米東部 1/3：2027年のファイルはまだ無い（新しい取得先は 404 になりうる）
   const dir = tmp(), srv = server({ to: "2026-12-31", missingYears: [2027] });
   assert.equal(await go(dir, srv, "2027-01-04 10:00"), 0);
@@ -203,6 +203,18 @@ test("年初（米東部の1月）に今年のファイルが HTTP 404 なら、
   const dir3 = tmp(), srv3 = server({ to: "2026-12-31", missingYears: [2027, 2026] });
   assert.equal(await go(dir3, srv3, "2027-01-04 10:00"), 0);
   assert.match(readRisk(dir3).trial.rates_vol.error, /HTTP 404 \(treasury:csv:2026\)/);
+
+  // 1月でも、今年のファイルの 404 以外の失敗（503 など）は失敗（前の年へは進まない）
+  const dir4 = tmp(), srv4 = server({ to: "2026-12-31", fail: { "rates-2027.csv": 503 } });
+  assert.equal(await go(dir4, srv4, "2027-01-04 10:00"), 0);
+  assert.match(readRisk(dir4).trial.rates_vol.error, /HTTP 503 \(treasury:csv:2027\)/);
+  assert.equal(srv4.n("rates-2026.csv"), 0);
+
+  // 1月かどうかは米東部の日付で決める：2027-01-01 9:00 JST は米東部 2026-12-31 なので、2026年のファイルの404は失敗
+  const dir5 = tmp(), srv5 = server({ to: "2026-12-31", missingYears: [2026] });
+  assert.equal(await go(dir5, srv5, "2027-01-01 09:00"), 0);
+  assert.match(readRisk(dir5).trial.rates_vol.error, /HTTP 404 \(treasury:csv:2026\)/);
+  assert.equal(srv5.n("rates-2025.csv"), 0);
 });
 
 test("試し運転の取得に失敗しても、実行は赤くしない（errors にせず、trial.warnings に記録）。取り直しでは Cboe へ接続しない", async () => {
