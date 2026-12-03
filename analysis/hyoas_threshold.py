@@ -77,9 +77,10 @@ def fetch_hy():
     tried, got = [], []
     for label, url in HY_SOURCES:
         last = None
-        for k in range(3):
+        t0 = time.time()
+        for k in range(2):
             try:
-                s = parse_fred_csv(rv.get_text(url, timeout=90))
+                s = parse_fred_csv(rv.get_text(url, timeout=45))
                 got.append((label, url, s))
                 tried.append((label, url, f"取得できた：{min(s)}〜{max(s)}、{len(s)}行"))
                 last = None
@@ -93,6 +94,7 @@ def fetch_hy():
             time.sleep(5 * (k + 1))
         if last:
             tried.append((label, url, f"取れなかった（{last}）"))
+        print(f"{label}: {tried[-1][2]}（{time.time() - t0:.0f}秒）", flush=True)
         time.sleep(2)
     if not got:
         raise RuntimeError("HY OAS をどこからも取得できません：" + " / ".join(f"{a}: {c}" for a, _, c in tried))

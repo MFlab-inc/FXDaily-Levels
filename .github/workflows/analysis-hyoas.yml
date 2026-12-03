@@ -26,7 +26,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -43,7 +43,7 @@ jobs:
         run: node analysis/fetch_fx_daily.js "$RUNNER_TEMP/fx.json"
 
       - name: Run analysis
-        run: python3 analysis/hyoas_threshold.py analysis/out "$RUNNER_TEMP/fx.json"
+        run: python3 -u analysis/hyoas_threshold.py analysis/out "$RUNNER_TEMP/fx.json"
 
       - name: Commit results to this branch
         run: |
