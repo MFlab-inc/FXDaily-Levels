@@ -47,8 +47,9 @@ HORIZON = 5
 
 
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-TREASURY = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/"
-            "{y}/all?type=daily_treasury_yield_curve&field_tdr_date_value={y}&page&_format=csv")
+# 2026-12-01 に米財務省のサイトが作り替えられ、上の取得先は 404 になった。risk/config.js と同じ年ごとのファイルに変更（2026-12-03）。
+TREASURY = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/"
+            "par-yield-curve-rates-{y}.csv")
 TREASURY_COLS = {"DGS2": "2 Yr", "DGS5": "5 Yr", "DGS10": "10 Yr", "DGS30": "30 Yr"}
 
 
