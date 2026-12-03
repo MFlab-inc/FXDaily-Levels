@@ -7,6 +7,7 @@
 const cfg = require("../config");
 const { LABELS, THRESHOLD_BP, LOOKBACK_BUSINESS_DAYS } = cfg;
 const cal = require("./calendar");
+const { addDays, nyWallMs, parseUtcDatetime } = require("../../mtf/lib/ny-time");
 const { valued, spreadSeries, changeOver, classify, toBp, milliToNumber } = require("./calc");
 
 const RULE_TEXT =
@@ -20,26 +21,49 @@ const lastOf = (rows) => (rows.length ? rows[rows.length - 1] : null);
 const minDate = (a, b) => (a < b ? a : b);
 
 // 期待する最新日と、実際の最新日の比較。祝日表が足りない等で決められないときは issue を返し、古い扱いにする。
-// 古いかどうかは「金利差を作れる最新の営業日」＝米の期待する最新日と日の期待する最新日の古い方（required）で見る。
+// 古いかどうかは「金利差を作れる最新の営業日」（required）で見る：米の期待する最新日と日の期待する最新日の古い方から
+// さかのぼって、米・日の両方が開いていた最新の日（latestCommonOpenDay）。
 // 例：日2年は翌営業日9:30頃に公表されるため、公表前や週末は、米2年だけ新しい日があっても金利差は作れない。
 // 米のほうが先に新しくなる時間帯（米東部18:30〜日本の公表まで）を、米が古いとは数えない。
-function evaluateFreshness({ usLatest, jpLatest, usDates, nowMs, holidays }) {
-  let expUs = null, expJp = null, issue = null;
+// 古い方の日が片方だけの休場日（米国だけが休む感謝祭など）なら、その日の金利差は作れないので、その前の両方が開いていた日を
+// required にする（2026-12-02 から。それまでは古い方の日そのものだったため、米・日とも最新なのに判定できませんになっていた）。
+// usCheckedAtMs＝usDates（米の行がある日付）を確かめた時刻。取得した時点は今。保存済みの rates.json を見直すとき（view.js）は
+// 取得した時刻（us2y.fetched_at）。米国の「不確か」な日を、行が無いので休場とみなしてよいかの判断に使う。
+function evaluateFreshness({ usLatest, jpLatest, usDates, nowMs, holidays, usCheckedAtMs = nowMs }) {
+  let expUs = null, expJp = null, required = null, issue = null;
   try {
     expJp = cal.expectedJpLatest(nowMs, holidays, cfg.JP_READY_JST_MIN);
     expUs = cal.expectedUsLatest(nowMs, usDates, {
-      readyMin: cfg.US_READY_ET_MIN, uncertainClosedAfterHours: cfg.UNCERTAIN_US_CLOSED_AFTER_HOURS,
+      readyMin: cfg.US_READY_ET_MIN, uncertainClosedAfterHours: cfg.UNCERTAIN_US_CLOSED_AFTER_HOURS, checkedAtMs: usCheckedAtMs,
     });
+    required = latestCommonOpenDay(minDate(expUs, expJp), usDates, holidays, usCheckedAtMs);
   } catch (e) {
     if (!(e instanceof cal.CalendarError)) throw e;
     issue = e.message;
+    required = null;
   }
-  const required = expUs && expJp ? minDate(expUs, expJp) : null;
   return {
     us: { latest: usLatest, expected: expUs, required, fresh: !!(usLatest && required && usLatest >= required) },
     jp: { latest: jpLatest, expected: expJp, required, fresh: !!(jpLatest && required && jpLatest >= required) },
     issue,
   };
+}
+
+// date 以前で、米・日の両方が開いていた最新の日。date が両方の開いていた日なら date のまま。
+// 米国の「不確か」な日（聖金曜など）は、その日の米の行（usDates）があれば開いていたとみなす。行が無くても、checkedAtMs
+// （usDates を確かめた時刻）の時点で、その日の公表の時刻（米東部18:30）から24時間たっていなければ、まだ開いていたかもしれない
+// ものとして扱う（expectedUsLatest と同じ考え方。保存済みの rates.json を見直すとき、取得の後に出た行を休場と取り違えないため）。
+// checkedAtMs を省くと、行が無い不確かな日は休場とみなす。
+function latestCommonOpenDay(date, usDates, holidays, checkedAtMs = null) {
+  const unconfirmedClosed = (d) => checkedAtMs !== null &&
+    (nyWallMs(checkedAtMs) - (parseUtcDatetime(d) + cfg.US_READY_ET_MIN * 60000)) / 3600000 < cfg.UNCERTAIN_US_CLOSED_AFTER_HOURS;
+  let d = date;
+  for (let i = 0; i < 30; i++, d = addDays(d, -1)) {
+    const c = cal.usClosure(d);
+    const usOpen = c === "open" || (c === "uncertain" && (usDates.has(d) || unconfirmedClosed(d)));
+    if (usOpen && cal.isJpBusinessDay(d, holidays)) return d;
+  }
+  throw new cal.CalendarError(`米・日の両方が開いていた日が、${date} から30日さかのぼっても見つかりません`);
 }
 
 // 財務省のCSVとXMLを突き合わせる。共通の日付で値が違えば mismatch。判定に使う日付（requiredDates＝最新日と
@@ -195,4 +219,4 @@ function buildSnapshot({ nowMs, holidays, prev, us, jp }) {
   };
 }
 
-module.exports = { buildSnapshot, evaluateFreshness, crossCheck, RULE_TEXT };
+module.exports = { buildSnapshot, evaluateFreshness, crossCheck, latestCommonOpenDay, RULE_TEXT };

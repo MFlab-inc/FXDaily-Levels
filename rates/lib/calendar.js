@@ -120,8 +120,12 @@ function usClosure(date) {
 // 米2年が「最新のはず」の日付。ニューヨークの現地時刻で readyMin（既定18:30。財務省は通常18:00までに掲載）を
 // 過ぎていれば現地の今日、前なら前日から数え、休場の日は飛ばす。
 // presentDates＝いま持っているデータにある日付（不確かな日が実際に開いていたかの確認に使う）
-function expectedUsLatest(nowMs, presentDates, { readyMin, uncertainClosedAfterHours }) {
+// checkedAtMs＝presentDates を確かめた時刻（既定は今）。不確かな日を「行が無いまま24時間たったので休場」とみなすのは、
+// その時刻に24時間たっていた場合だけ。保存済みの rates.json を後で見直すとき（view.js）は、取得した時刻を渡す
+// （取得の後に、その日の行が出たかもしれないため。2026-12-02 から）。
+function expectedUsLatest(nowMs, presentDates, { readyMin, uncertainClosedAfterHours, checkedAtMs = nowMs }) {
   const wall = nyWallMs(nowMs);
+  const checkedWall = nyWallMs(checkedAtMs);
   const nyDate = isoDate(wall);
   const nyMin = new Date(wall).getUTCHours() * 60 + new Date(wall).getUTCMinutes();
   let d = nyMin >= readyMin ? nyDate : addDays(nyDate, -1);
@@ -129,7 +133,7 @@ function expectedUsLatest(nowMs, presentDates, { readyMin, uncertainClosedAfterH
     const c = usClosure(d);
     if (c === "closed") { d = addDays(d, -1); continue; }
     if (c === "uncertain" && !presentDates.has(d)) {
-      const ageHours = (wall - (parseUtcDatetime(d) + readyMin * MIN)) / HR;
+      const ageHours = (checkedWall - (parseUtcDatetime(d) + readyMin * MIN)) / HR;
       if (ageHours >= uncertainClosedAfterHours) { d = addDays(d, -1); continue; }
     }
     return d;
