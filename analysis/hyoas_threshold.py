@@ -39,6 +39,47 @@ SERIES = "BAMLH0A0HYM2"
 HY_TH = [50, 60, 70, 80, 90, 95]
 
 
+TREASURY_FILES = ["2020-2023", "2024", "2025", "2026"]
+
+
+def fetch_treasury_archives():
+    """米財務省の国債金利（2026-12-01 の作り替え後の「Daily Treasury Rate Archives」）。2020〜2023年はまとめた1ファイル、
+    2024年からは年ごとのファイル（ページのリンクで 2026-12-03 に確認）。まとめたファイルは列名が小文字（date・2 yr）なので、
+    大文字小文字を区別せずに読む。返り値：{DGS2: {日付: 値}, ...}"""
+    import csv as _csv
+    import io as _io
+    out = {k: {} for k in rv.TREASURY_COLS}
+    for y in TREASURY_FILES:
+        print(f"米財務省 {y} を取得します", flush=True)
+        text, last = None, None
+        for k in range(3):
+            try:
+                text = rv.get_text(rv.TREASURY.format(y=y))
+                break
+            except Exception as e:  # noqa: BLE001
+                last = e
+                time.sleep(5 * (k + 1))
+        if text is None:
+            raise RuntimeError(f"米財務省 {y} を取得できません：{last}")
+        rows = list(_csv.reader(_io.StringIO(text)))
+        head = [h.strip().lower() for h in rows[0]]
+        idx = {k: head.index(c.lower()) for k, c in rv.TREASURY_COLS.items() if c.lower() in head}
+        if "date" not in head or len(idx) != len(rv.TREASURY_COLS):
+            raise RuntimeError(f"米財務省 {y}：列名が想定と違います（{rows[0][:4]}…）")
+        i_d = head.index("date")
+        for r in rows[1:]:
+            if not r or len(r) <= i_d or not r[i_d].strip():
+                continue
+            m, d, yy = r[i_d].strip().split("/")
+            date = f"{yy}-{int(m):02d}-{int(d):02d}"
+            for k, i in idx.items():
+                v = r[i].strip() if i < len(r) else ""
+                if v not in ("", "N/A"):
+                    out[k][date] = float(v)
+        time.sleep(1)
+    return out
+
+
 def common_week_signals(maps):
     """各指標の順位の表（日付→(値, 順位)）から、週ごとに「すべての指標に順位がある最後の日」を選ぶ。
     返り値：[(日付, {名前: 順位})]"""
@@ -85,7 +126,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     hy_r = {d: (None, r) for d, r in json.load(open(os.path.join(here, "hyoas_ranks.json"), encoding="utf-8")).items()}
     vix = rv.fetch_vix()
-    tre = rv.fetch_treasury(first_year=2023)   # HY OAS の順位は 2024-11 から。米財務省の年ごとのファイル（12/1 の作り替え後）は古い年が無い
+    tre = fetch_treasury_archives()
     fx = rv.load_fx(fx_path)
     vx_r = rv.simple_ranks(vix)
     rate_r = rv.rates_vol_ranks(tre)
