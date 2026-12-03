@@ -7,10 +7,11 @@
 検証（analysis/rates_vol_threshold.py）と同じ方法・同じ物差し。
 
 データ：
-  HY OAS：ICE BofA US High Yield Index Option-Adjusted Spread（FRED の BAMLH0A0HYM2）。FRED は 2026年4月から
-    この系列を直近3年分だけにしたため、まず今の FRED を取り、あわせて過去の版（ALFRED。2026年4月より前の版には
-    それ以前の期間が残っている可能性がある）を幾つかの書き方で試し、取れたもののうち一番長いものを使う。
-    どの取り方が通ったかは結果に書く。取れた系列どうしは、重なる日の値が一致するかを確かめる
+  HY OAS：ICE BofA US High Yield Index Option-Adjusted Spread（FRED の BAMLH0A0HYM2）。FRED・ALFRED とも 2026年4月から
+    直近3年分だけ（2023-12-04〜）で、GitHub Actions からは FRED に届かない（2026-12-03、6通りとも時間切れ）。また
+    FXDaily-Levels は FRED の自動取得を使わない決まり（risk/SPEC.md）。そこで 2026-12-03 に Chat が本人のブラウザで
+    CSV を1回取得し（2023-12-04〜2026-12-01、785日）、過去1年の順位を計算して、**順位だけ**を
+    analysis/hyoas_ranks.json に置いた（ICE の値そのものはリポジトリに置かない）
   VIX：Cboe「VIX_History.csv」（risk.json の VIX と同じ取得先）
   米国債の値動き：米財務省（rates_vol_threshold.py と同じ。12/6 までの決め方との比較に使う）
   為替：Twelve Data の日足（analysis/fetch_fx_daily.js）
@@ -21,89 +22,21 @@
 計算が同じかを確かめる。
 
 使い方：python3 analysis/hyoas_threshold.py <出力先フォルダ> <為替の日足 JSON>
+（HY OAS の順位は analysis/hyoas_ranks.json を読む）
 標準ライブラリだけで動く。
 """
-import csv
 import datetime as dt
-import io
 import json
 import math
 import os
 import sys
 import time
-import urllib.error
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rates_vol_threshold as rv  # noqa: E402
 
 SERIES = "BAMLH0A0HYM2"
-HY_SOURCES = [
-    ("FRED（今の版）", f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={SERIES}"),
-    ("FRED（開始日を指定）", f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={SERIES}&cosd=1996-12-31"),
-    ("ALFRED（2026-03-31の版・vintage_date）",
-     f"https://alfred.stlouisfed.org/graph/alfredgraph.csv?id={SERIES}&vintage_date=2026-03-31"),
-    ("ALFRED（2026-03-31の版・系列名に日付）", f"https://alfred.stlouisfed.org/graph/alfredgraph.csv?id={SERIES}_20260331"),
-    ("FRED（2026-03-31の版・系列名に日付）", f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={SERIES}_20260331"),
-    ("ALFRED（2026-03-31の版・fredgraph）", f"https://alfred.stlouisfed.org/graph/fredgraph.csv?id={SERIES}_20260331"),
-]
 HY_TH = [50, 60, 70, 80, 90, 95]
-
-
-def parse_fred_csv(text):
-    rows = list(csv.reader(io.StringIO(text)))
-    if not rows or len(rows[0]) < 2:
-        raise ValueError(f"CSV の形ではありません（先頭：{text[:80]!r}）")
-    out = {}
-    for r in rows[1:]:
-        if len(r) < 2:
-            continue
-        d, v = r[0].strip(), r[1].strip()
-        if v in ("", "."):
-            continue
-        try:
-            dt.date.fromisoformat(d)
-            x = float(v)
-        except ValueError:
-            continue
-        if not 0.5 <= x <= 30:
-            raise ValueError(f"値が想定外です（{d} {x}）")
-        out[d] = x
-    if len(out) < 200:
-        raise ValueError(f"行が少なすぎます（{len(out)}）")
-    return out
-
-
-def fetch_hy():
-    tried, got = [], []
-    for label, url in HY_SOURCES:
-        last = None
-        t0 = time.time()
-        for k in range(2):
-            try:
-                s = parse_fred_csv(rv.get_text(url, timeout=45))
-                got.append((label, url, s))
-                tried.append((label, url, f"取得できた：{min(s)}〜{max(s)}、{len(s)}行"))
-                last = None
-                break
-            except urllib.error.HTTPError as e:
-                last = f"HTTP {e.code}"
-                if e.code in (400, 404):
-                    break
-            except Exception as e:  # noqa: BLE001
-                last = f"{type(e).__name__}: {str(e)[:120]}"
-            time.sleep(5 * (k + 1))
-        if last:
-            tried.append((label, url, f"取れなかった（{last}）"))
-        print(f"{label}: {tried[-1][2]}（{time.time() - t0:.0f}秒）", flush=True)
-        time.sleep(2)
-    if not got:
-        raise RuntimeError("HY OAS をどこからも取得できません：" + " / ".join(f"{a}: {c}" for a, _, c in tried))
-    got.sort(key=lambda g: (min(g[2]), -len(g[2])))
-    return got, tried
-
-
-def weekdays_only(series):
-    return {d: v for d, v in series.items() if dt.date.fromisoformat(d).weekday() < 5}
 
 
 def common_week_signals(maps):
@@ -149,55 +82,36 @@ def group_table(groups, title):
 def main():
     out_dir, fx_path = sys.argv[1], sys.argv[2]
     os.makedirs(out_dir, exist_ok=True)
-    got, tried = fetch_hy()
+    here = os.path.dirname(os.path.abspath(__file__))
+    hy_r = {d: (None, r) for d, r in json.load(open(os.path.join(here, "hyoas_ranks.json"), encoding="utf-8")).items()}
     vix = rv.fetch_vix()
     tre = rv.fetch_treasury()
     fx = rv.load_fx(fx_path)
-
-    # 取れた系列どうしの一致（重なる日の値）
-    consist = []
-    base_label, _, base = got[0]
-    for label, _, s in got[1:]:
-        common = sorted(set(base) & set(s))
-        diffs = [abs(base[d] - s[d]) for d in common]
-        consist.append((label, len(common), max(diffs) if diffs else None,
-                        sum(1 for x in diffs if x > 0.005)))
-    # 一番長い系列（開始が最も古いもの）に、新しい日付を今の版から足す（版の後に公表された日の分）
-    hy = dict(base)
-    for _, _, s in got[1:]:
-        for d, v in s.items():
-            if d > max(base):
-                hy[d] = v
-    hy = weekdays_only(hy)
-    hy_r = rv.simple_ranks(hy)
     vx_r = rv.simple_ranks(vix)
     rate_r = rv.rates_vol_ranks(tre)
 
     md = ["# 社債の上乗せ金利（HY OAS）の基準（70%）の検証", "",
           f"作成：{dt.datetime.utcnow():%Y-%m-%d %H:%M} UTC。データ：HY OAS は ICE BofA US High Yield Index Option-Adjusted Spread"
           f"（FRED {SERIES}）、VIX は Cboe、米国債の値動きは米財務省、為替は Twelve Data の日足。", "",
-          "## 0. HY OAS の取得", "", "| 取り方 | 結果 |", "|---|---|"]
-    md += [f"| {a} | {c} |" for a, _, c in tried]
-    md += ["", f"使った系列：{base_label}（{min(base)}〜{max(base)}）" +
-           (f"。それより新しい日は {', '.join(l for l, _, _ in got[1:])} から足した" if len(got) > 1 else ""), ""]
-    if consist:
-        md += ["| 比べた系列 | 重なる日数 | 値の差の最大 | 0.005超の差がある日数 |", "|---|---:|---:|---:|"]
-        md += [f"| {l} | {n} | {m if m is None else f'{m:.3f}'} | {k} |" for l, n, m, k in consist]
-        md.append("")
+          "## 0. HY OAS の取得", "",
+          "FRED・ALFRED とも 2026年4月から直近3年分だけ（2023-12-04〜）。GitHub Actions からは FRED に届かない。"
+          "2026-12-03 に本人のブラウザで CSV を1回取得し（2023-12-04〜2026-12-01、値のある日785日。土日の観測は除いた）、"
+          "過去252営業日での順位を Chat が計算して analysis/hyoas_ranks.json に置いた（順位だけ。値そのものは置かない）。"
+          "このため、判定できる週は約2年分しかない。", ""]
     md += [f"順位がある期間：HY OAS {min(hy_r)}〜{max(hy_r)}（{len(hy_r)}営業日）、VIX {min(vx_r)}〜{max(vx_r)}、"
            f"米国債の値動き {min(rate_r)}〜{max(rate_r)}。", ""]
 
     # 1. 計算の再現（GPT の順位と比べる）
     gpt = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hyoas_gpt_ranks.json"), encoding="utf-8"))
-    pairs = [(d, g, hy_r[d][1], hy_r[d][0]) for d, g in sorted(gpt.items()) if d in hy_r]
+    pairs = [(d, g, hy_r[d][1]) for d, g in sorted(gpt.items()) if d in hy_r]
     md += ["## 1. 計算の再現（この集計の順位と、GPT〈友人の資料〉から受け取った順位）", ""]
     if pairs:
-        same70 = sum(1 for _, g, m, _ in pairs if (g >= 70) == (m >= 70))
-        mx = max(abs(g - m) for _, g, m, _ in pairs)
+        same70 = sum(1 for _, g, m in pairs if (g >= 70) == (m >= 70))
+        mx = max(abs(g - m) for _, g, m in pairs)
         md += [f"比べた日数 {len(pairs)}（受け取った {len(gpt)} 日のうち、この集計に値がある日）、順位の差の最大 {mx:.1f}、"
                f"70%以上かの判定の一致 {same70}/{len(pairs)}。", "",
-               "| 日付 | GPT | この集計 | HY OAS（%） |", "|---|---:|---:|---:|"]
-        md += [f"| {d} | {g} | {m} | {v:.2f} |" for d, g, m, v in pairs]
+               "| 日付 | GPT | この集計 |", "|---|---:|---:|"]
+        md += [f"| {d} | {g} | {m} |" for d, g, m in pairs]
     else:
         md.append("比べられる日がありません。")
     md.append("")
@@ -296,7 +210,8 @@ def main():
 
     open(os.path.join(out_dir, "hyoas_threshold.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
     with open(os.path.join(out_dir, "hyoas_threshold.json"), "w", encoding="utf-8") as f:
-        json.dump({"hy_source": base_label, "hy_range": [min(hy), max(hy)], "tried": [[a, c] for a, _, c in tried],
+        json.dump({"hy_source": "analysis/hyoas_ranks.json（FRED の CSV を 2026-12-03 にブラウザで取得して計算）",
+                   "hy_rank_range": [min(hy_r), max(hy_r)],
                    "hyoas": {f"{lo}-{hi}": v for (lo, hi), v in d1.items()},
                    "vix_same_period": {f"{lo}-{hi}": v for (lo, hi), v in d2.items()},
                    "rates_vol_same_period": {f"{lo}-{hi}": v for (lo, hi), v in d3.items()},

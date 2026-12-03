@@ -2,7 +2,7 @@ name: Analysis HY OAS Threshold
 
 # 一度きりの集計（2026-12-03）。社債の上乗せ金利（HY OAS）の順位の基準（70%）と、12/7 からの取引可否の決め方
 # （VIX・HY OAS の2つ）を、公開データで確かめる（swing-flow SPEC 3-6b）。
-#   ・HY OAS：FRED（BAMLH0A0HYM2）。今の版は直近3年だけのため、過去の版（ALFRED）も試す
+#   ・HY OAS：analysis/hyoas_ranks.json（FRED の CSV を本人のブラウザで1回取得して計算した順位だけ。FRED は Actions から届かない）
 #   ・VIX：Cboe の公開 CSV ／ 米国債の金利：米財務省の年別 CSV
 #   ・為替・金の日足：Twelve Data（8銘柄×1回ずつ。本番の取得と重ならないよう mtf/lib/guard.js で待つ）
 # このブランチ（analysis/hyoas-threshold）に push したときだけ動き、結果（集計だけ。元データは保存しない）を
@@ -13,6 +13,7 @@ on:
     paths:
       - "analysis/hyoas_threshold.py"
       - "analysis/hyoas_gpt_ranks.json"
+      - "analysis/hyoas_ranks.json"
       - ".github/workflows/analysis-hyoas.yml"
 
 permissions:
