@@ -85,7 +85,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     hy_r = {d: (None, r) for d, r in json.load(open(os.path.join(here, "hyoas_ranks.json"), encoding="utf-8")).items()}
     vix = rv.fetch_vix()
-    tre = rv.fetch_treasury()
+    tre = rv.fetch_treasury(first_year=2023)   # HY OAS の順位は 2024-11 から。米財務省の年ごとのファイル（12/1 の作り替え後）は古い年が無い
     fx = rv.load_fx(fx_path)
     vx_r = rv.simple_ranks(vix)
     rate_r = rv.rates_vol_ranks(tre)
