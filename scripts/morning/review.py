@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""朝の分析：前日の答え合わせ v1.00（Python 3・標準ライブラリだけ）
+"""朝の分析：前日の答え合わせ v1.01（Python 3・標準ライブラリだけ）
 
 前の営業日の朝の記録（「朝の分析」タブの9行）が、その日の NYクローズまでにどうなったかを出す。
   - 相場：朝の価格から NYクローズの終値まで、朝の後の高値・安値、前日高安、R1・S1、週σ
   - 本人の取引：朝の記録の後に建てた取引が、朝の日足の向きと同じ向きか逆か
 事実だけを出す。売買の判断や勧めはしない。口座番号・ロット・円の金額は出さない。
+v1.01：out.json の summary.pl_sign に、窓の中の取引の「合計損益」を足した向き（プラス／マイナス／ゼロ）だけを出す（金額は出さない）。
 定義は ops/MORNING_REVIEW.md。morning_brief.py は使わない（触らない）。
 
 使い方：
@@ -29,7 +30,7 @@ import re
 import sys
 from zoneinfo import ZoneInfo
 
-VERSION = "1.00"
+VERSION = "1.01"
 JST = dt.timezone(dt.timedelta(hours=9))
 NY = ZoneInfo("America/New_York")
 DOW = "月火水木金土日"
@@ -384,29 +385,33 @@ class Trade:
 
 def read_trades(path, excludes):
     """取引一覧を読み、除外・分割決済のまとめ・2口座の重なりを片づけた取引の一覧を返す。
-    返り値：(取引, 読み込んだ最初の決済日時, 読めたか, 注)"""
+    返り値：(取引, 読み込んだ最初の決済日時, 読めたか, 注, 損益の行)
+    損益の行は [(建てた時刻, 合計損益 or None), ...]。除外と9ペアの絞り込みだけをして、分割決済も2口座もそのまま（v1.01）"""
     headers, rows = load_table(path)
     if not headers:
-        return [], None, False, "取引一覧が読めない"
+        return [], None, False, "取引一覧が読めない", []
     c = {k: find_col(headers, *names) for k, names in {
         "acct": ("口座",), "pos": ("ポジション番号",), "ticket": ("チケット",),
         "open": ("建て日時（日本時間）", "建て日時"), "close": ("決済日時（日本時間）", "決済日時"),
         "sym": ("銘柄",), "side": ("売買",), "lots": ("ロット",), "sl": ("損切り",), "tp": ("利確",),
         "pips": ("pips",), "reason": ("決済理由",), "kind": ("種類",), "comment": ("MT4のコメント", "コメント"),
+        "pl": ("合計損益",),
     }.items()}
     for need in ("acct", "open", "sym", "side", "pips"):
         if not c[need]:
-            return [], None, False, f"取引一覧の見出しに「{ {'acct': '口座', 'open': '建て日時（日本時間）', 'sym': '銘柄', 'side': '売買', 'pips': 'pips'}[need] }」が無い"
+            return [], None, False, f"取引一覧の見出しに「{ {'acct': '口座', 'open': '建て日時（日本時間）', 'sym': '銘柄', 'side': '売買', 'pips': 'pips'}[need] }」が無い", []
     g = lambda r, k: r.get(c[k], "") if c[k] else ""
     closes = [t for t in (parse_dt(g(r, "close")) for r in rows) if t]
     first_close = min(closes) if closes else None
     groups = collections.OrderedDict()
+    pl_rows = []
     for r in rows:
         if any(x and x in g(r, "comment") for x in excludes):
             continue
         sym, side, t = sym_of(g(r, "sym")), side_of(g(r, "side")), parse_dt(g(r, "open"))
         if sym not in PAIRS or not side or not t:
             continue
+        pl_rows.append((t, num(g(r, "pl")) if c["pl"] else None))
         key_pos = g(r, "pos").strip() or g(r, "ticket").strip() or f"row{len(groups)}"
         groups.setdefault((g(r, "acct").strip(), key_pos), []).append(r)
     trades = []
@@ -428,7 +433,7 @@ def read_trades(path, excludes):
                             lots=sum(lt or 0 for lt in lots), pips=pv, sltp=sltp,
                             reason=g(rs[last], "reason").strip(), kind=g(rs[0], "kind").strip(),
                             open_flag=False, dual=False))
-    return dedupe(trades), first_close, True, ""
+    return dedupe(trades), first_close, True, "", pl_rows
 
 
 def read_positions(path, excludes):
@@ -550,9 +555,9 @@ def main():
         notes_add("h1-bars.json が読めない")
 
     # ---- 取引
-    trades_ok, trades, pos_list, pos_ok = False, [], [], False
+    trades_ok, trades, pos_list, pos_ok, pl_rows = False, [], [], False, []
     if a.trades:
-        trades, first_close, trades_ok, why = read_trades(a.trades, excludes)
+        trades, first_close, trades_ok, why, pl_rows = read_trades(a.trades, excludes)
         if trades_ok and (first_close is None or first_close >= prev_nyc):
             trades_ok, trades = False, []
             notes_add("取引一覧の読み込み範囲が足りない（読み込んだ最初の決済が、前日の NYクローズより後）ため、取引の列は空欄")
@@ -652,8 +657,19 @@ def main():
             created, VERSION,
         ])
 
+    # 損益の向き（v1.01）：窓の中で建てて決済した取引の「合計損益」（手数料・スワップ込み）を、口座を分けず・2口座の重なりも
+    # そのまま足して、向きだけを出す。金額は出さない。取引が0本・読めない値があるときは出さない（None）
+    pl_sign = None
+    if trades_ok and (tot["same"] + tot["opp"] + tot["flat"]) > 0:
+        vals = [pl for (t, pl) in pl_rows if rec_t <= t < nyc]
+        if vals and all(v is not None for v in vals):
+            total = sum(vals)
+            pl_sign = "プラス" if total > 0 else "マイナス" if total < 0 else "ゼロ"
+        else:
+            notes_add("合計損益が読めない取引があるため、損益の向きは出していない")
+
     result["status"] = "ok"
-    summary = {"marks": dict(marks), "trades_ok": trades_ok, "positions_ok": pos_ok,
+    summary = {"marks": dict(marks), "trades_ok": trades_ok, "positions_ok": pos_ok, "pl_sign": pl_sign,
                "same": {"count": tot["same"], "pips": r1(tot_p["same"])},
                "opp": {"count": tot["opp"], "pips": r1(tot_p["opp"])},
                "flat": {"count": tot["flat"], "pips": r1(tot_p["flat"])},
