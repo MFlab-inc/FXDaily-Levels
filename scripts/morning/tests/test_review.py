@@ -367,5 +367,52 @@ class ReportReviewTest(unittest.TestCase):
         self.assertEqual(st["review"], "none")
 
 
+
+class ReportReviewDateTest(unittest.TestCase):
+    """答え合わせの節の対象日（v1.03）：NYクローズを過ぎた、いちばん新しい平日"""
+
+    def page(self, morning_date, review_date, now):
+        r = run_review(build(TUE), NOW, trades=ReviewTradesTest.TRADES, positions=ReviewTradesTest.POSITIONS, excludes=["XCOPY"])
+        to_s = lambda v: "" if v is None else str(v)
+        rv = {"headers": r["rows"]["headers"], "rows": [[to_s(x) for x in row] for row in r["rows"]["rows"]]}
+        for row in rv["rows"]:
+            row[0] = review_date
+        with tempfile.TemporaryDirectory() as d:
+            w = build(morning_date)
+            ms, rp = os.path.join(d, "m.json"), os.path.join(d, "rv.json")
+            with open(ms, "w", encoding="utf-8") as f:
+                json.dump({"headers": ["日付", "記録日時", "曜日", "ペア", "現在値"], "rows": [x[:5] for x in w["morning"]]}, f, ensure_ascii=False)
+            with open(rp, "w", encoding="utf-8") as f:
+                json.dump(rv, f, ensure_ascii=False)
+            p = subprocess.run([sys.executable, "-I", REPORT, "--rows", ms, "--review", rp, "--now", now,
+                                "--out", os.path.join(d, "i.html"), "--out-status", os.path.join(d, "s.json")],
+                               capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            with open(os.path.join(d, "s.json"), encoding="utf-8") as f:
+                return json.load(f)
+
+    def test_saturday_shows_friday(self):
+        st = self.page(dt.date(2026, 12, 11), "2026-12-11", "2026-12-12 08:45")    # 土曜 8:45（金曜の NYクローズ 7:00 の後）
+        self.assertEqual((st["status"], st["review"], st["review_date"]), ("ok", "ok", "2026-12-11"))
+
+    def test_saturday_before_close_is_thursday(self):
+        st = self.page(dt.date(2026, 12, 11), "2026-12-11", "2026-12-12 06:30")    # 土曜 6:30（NYクローズ前）
+        self.assertEqual((st["review"], st["review_date"]), ("none", "2026-12-10"))
+
+    def test_sunday_and_monday_show_friday(self):
+        st = self.page(dt.date(2026, 12, 11), "2026-12-11", "2026-12-13 12:00")
+        self.assertEqual((st["status"], st["review_date"]), ("ok", "2026-12-11"))
+        st = self.page(dt.date(2026, 12, 14), "2026-12-11", "2026-12-14 09:58")
+        self.assertEqual((st["status"], st["review"], st["review_date"]), ("ok", "ok", "2026-12-11"))
+
+    def test_weekday_morning_is_previous_day(self):
+        st = self.page(dt.date(2026, 12, 9), "2026-12-08", "2026-12-09 09:58")
+        self.assertEqual((st["review"], st["review_date"]), ("ok", "2026-12-08"))
+
+    def test_summer_saturday(self):
+        st = self.page(dt.date(2026, 7, 17), "2026-07-17", "2026-07-18 06:30")     # 夏時間：NYクローズは土曜 6:00
+        self.assertEqual((st["review"], st["review_date"]), ("ok", "2026-07-17"))
+
+
 if __name__ == "__main__":
     unittest.main()
