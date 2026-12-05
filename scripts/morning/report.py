@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""朝の分析レポート（1枚の HTML）をつくる。v1.02（Python 3・標準ライブラリだけ）
+"""朝の分析レポート（1枚の HTML）をつくる。v1.03（Python 3・標準ライブラリだけ）
 
 入力は「朝の分析」タブの中身（見出し＋行）。計算はしない。記録された値を、決まったひな形に差し込むだけ。
   - 値・向き・区分は記録のまま（丸め直し・言い換え・並べ替えをしない）
@@ -16,7 +16,8 @@
     --source      出典の一文
     --fail-note   今日の更新が失敗したときに、状態の説明に足す一文
     --review      「答え合わせ」タブの見出しと直近の行（v1.01。省略したときは今までどおり）
-                  前の営業日の9行がそろっていれば「前日の答え合わせ」の節を出す。
+                  NYクローズを過ぎたいちばん新しい平日（平日の朝は前の営業日、土日・月曜の朝は金曜）の
+                  9行がそろっていれば「前日の答え合わせ」の節を出す（v1.03）。
                   ここだけは、取引の本数と pips の列を足し算した合計の1行をつくる（ほかは計算しない）
 """
 import argparse
@@ -28,8 +29,9 @@ import json
 import os
 import re
 import sys
+from zoneinfo import ZoneInfo
 
-VERSION = "1.02"
+VERSION = "1.03"
 JST = dt.timezone(dt.timedelta(hours=9))
 DOW = "月火水木金土日"
 EXPECTED = ["USDJPY", "EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF", "EURGBP", "EURJPY"]
@@ -128,9 +130,21 @@ def prev_weekday(iso):
     return d.isoformat()
 
 
-def build_review(path, expect):
-    """「答え合わせ」タブから、前の営業日の9行を選ぶ。合計（足し算）だけをつくる"""
-    target = prev_weekday(expect)
+def review_target(now, expect):
+    """答え合わせの対象日：expect 以前の平日のうち、その日の NYクローズ（NY 17:00）を過ぎた、いちばん新しい日。
+    平日の朝 → 前の営業日、土曜の朝（冬 7:00・夏 6:00 以降）・日曜・月曜の朝 → 金曜（v1.03）"""
+    d = dt.date.fromisoformat(expect)
+    for _ in range(14):
+        if d.weekday() < 5:
+            nyc = dt.datetime(d.year, d.month, d.day, 17, 0, tzinfo=ZoneInfo("America/New_York"))
+            if nyc <= now:
+                return d.isoformat()
+        d -= dt.timedelta(days=1)
+    return prev_weekday(expect)
+
+
+def build_review(path, target):
+    """「答え合わせ」タブから、対象日（review_target）の9行を選ぶ。合計（足し算）だけをつくる"""
     try:
         headers, rows = load_table(path)
     except (OSError, ValueError):
@@ -296,7 +310,7 @@ def main():
         points = build_points(b_rows, col)
         cautions = build_cautions(b_rows, col) + extra_caution
 
-    review = build_review(a.review, expect) if a.review else None
+    review = build_review(a.review, review_target(now, expect)) if a.review else None
 
     with open(a.template, encoding="utf-8") as f:
         tpl = f.read()
