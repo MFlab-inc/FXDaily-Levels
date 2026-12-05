@@ -92,7 +92,7 @@ def trade(acct, pos, opened, closed, sym, side, lots, pips_, sl="", tp="", reaso
     return [acct, pos, pos, opened, closed, sym, side, str(lots), "", sl, tp, "", str(pips_), "", reason, kind, comment]
 
 
-def run_review(world, now, trades=None, positions=None, excludes=(), date=None, morning_extra=None):
+def run_review(world, now, trades=None, positions=None, excludes=(), date=None, morning_extra=None, trade_headers=None):
     with tempfile.TemporaryDirectory() as d:
         data = os.path.join(d, "data")
         os.mkdir(data)
@@ -110,7 +110,7 @@ def run_review(world, now, trades=None, positions=None, excludes=(), date=None, 
         if trades is not None:
             tp = os.path.join(d, "trades.json")
             with open(tp, "w", encoding="utf-8") as f:
-                json.dump({"headers": TRADE_HEADERS, "rows": trades}, f, ensure_ascii=False)
+                json.dump({"headers": trade_headers or TRADE_HEADERS, "rows": trades}, f, ensure_ascii=False)
             args += ["--trades", tp]
         if positions is not None:
             pp = os.path.join(d, "positions.json")
@@ -167,7 +167,7 @@ class ReviewMarketTest(unittest.TestCase):
         self.assertEqual((u["朝の後にR1に届いたか"], u["朝の後にS1に届いたか"]), ("はい", "いいえ"))
         self.assertEqual(u["週σの位置（NYクローズ）"], 0.3)
         self.assertEqual(u["朝の向きのそろい"], "上（3つ）")
-        self.assertEqual(u["版"], "1.00")
+        self.assertEqual(u["版"], "1.01")
         self.assertEqual(rowmap(r)["EURUSD"]["日足の向きどおりか"], "×")       # 日足が下で +30
         self.assertEqual(rowmap(r)["EURUSD"]["朝の向きのそろい"], "下（3つ）")
         self.assertIn("前日 12/8（火）の答え合わせ：日足の向きどおり 7・逆 1・日足が横 1／本人の取引なし", r["push"])
@@ -412,6 +412,55 @@ class ReportReviewDateTest(unittest.TestCase):
     def test_summer_saturday(self):
         st = self.page(dt.date(2026, 7, 17), "2026-07-17", "2026-07-18 06:30")     # 夏時間：NYクローズは土曜 6:00
         self.assertEqual((st["review"], st["review_date"]), ("ok", "2026-07-17"))
+
+
+
+class ReviewPlSignTest(unittest.TestCase):
+    """損益の向き（v1.01）：窓の中の取引の「合計損益」を口座を分けずに足した向きだけを出す。金額は出さない"""
+    H = TRADE_HEADERS + ["合計損益"]
+
+    def t(self, acct, pos, opened, closed, sym, side, lots, pips_, pl, sl="", comment=""):
+        return trade(acct, pos, opened, closed, sym, side, lots, pips_, sl=sl, comment=comment) + [pl]
+
+    def early(self):
+        return EARLY + ["300"]
+
+    def run_(self, trades, **k):
+        return run_review(build(TUE), NOW, trades=[self.early()] + trades, trade_headers=self.H, **k)
+
+    def test_pips_minus_but_pl_plus(self):
+        # pips の合計はマイナスでも、ロットの大きい取引が勝っていれば損益はプラス（12/4 と同じ形）
+        r = self.run_([
+            self.t("A1", "501", "2026/12/08 11:00", "2026/12/08 12:00", "USDJPY", "買い", 0.05, 10.0, "1,000", sl="149.5"),
+            self.t("A2", "601", "2026/12/08 11:01", "2026/12/08 12:00", "USDJPY", "買い", 0.1, 12.0, "2,000"),
+            self.t("A1", "502", "2026/12/08 14:00", "2026/12/08 15:00", "EURUSD", "売り", 0.03, -30.0, "\u22121,128", sl="1.105"),
+        ])
+        self.assertEqual(r["code"], 0, r["stderr"])
+        s = r["json"]["summary"]
+        self.assertEqual((s["same"]["count"], s["same"]["pips"]), (2, -20.0))
+        self.assertEqual(s["pl_sign"], "プラス")
+        text = json.dumps(r["json"], ensure_ascii=False) + json.dumps(r["rows"], ensure_ascii=False) + r["md"] + r["push"]
+        for amount in ("1,000", "2,000", "1,128", "1872", "1,872", "300"):
+            self.assertNotIn(amount, text)
+
+    def test_minus_and_exclusions(self):
+        r = self.run_([
+            self.t("A1", "501", "2026/12/08 11:00", "2026/12/08 12:00", "USDJPY", "買い", 0.05, 10.0, "500"),
+            self.t("A1", "502", "2026/12/08 14:00", "2026/12/08 15:00", "EURUSD", "買い", 0.05, -20.0, "-900"),
+            self.t("A2", "602", "2026/12/08 15:00", "2026/12/08 16:00", "USDJPY", "買い", 0.1, 30.0, "9,999", comment="XCOPY"),   # 除外
+            self.t("A1", "503", "2026/12/08 08:30", "2026/12/08 09:00", "USDJPY", "買い", 0.05, 30.0, "9,999"),                    # 朝より前
+            self.t("A1", "504", "2026/12/09 08:00", "2026/12/09 09:00", "USDJPY", "買い", 0.05, 30.0, "9,999"),                    # NYクローズの後
+        ], excludes=["XCOPY"])
+        self.assertEqual(r["json"]["summary"]["pl_sign"], "マイナス")
+
+    def test_none_when_no_trades_or_unreadable(self):
+        r = self.run_([])
+        self.assertIsNone(r["json"]["summary"]["pl_sign"])
+        r = self.run_([self.t("A1", "501", "2026/12/08 11:00", "2026/12/08 12:00", "USDJPY", "買い", 0.05, 10.0, "")])
+        self.assertIsNone(r["json"]["summary"]["pl_sign"])
+        self.assertIn("損益の向きは出していない", r["md"])
+        r = run_review(build(TUE), NOW, trades=ReviewTradesTest.TRADES, excludes=["XCOPY"])    # 合計損益の列なし
+        self.assertIsNone(r["json"]["summary"]["pl_sign"])
 
 
 if __name__ == "__main__":
