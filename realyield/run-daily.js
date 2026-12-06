@@ -64,7 +64,8 @@ function attemptsSoFar(prev, target) {
 // --if-stale で取りに行くか（SPEC 4節）。{ fetch: boolean, reason }
 //   前回の記録が無い → 取る
 //   待っている米国の日付の値があり、前回の取得も成功 → 取らない
-//   待っている米国の日付で3回取った、または前回から60分たっていない → 取らない
+//   前回から60分たっていない → 取らない
+//   待っている米国の日付で3回取った → 取らない。ただし前回の取得から12時間たつごとに1回だけ取り直す
 //   それ以外（値がまだ無い・前回の取得に失敗した）→ 取る
 function needsFetch(prev, nowMs) {
   if (!prev || prev.schema !== SCHEMA || !prev.fetched_at) return { fetch: true, reason: "前回の記録がありません" };
@@ -78,9 +79,16 @@ function needsFetch(prev, nowMs) {
     if (target.startsWith("jst:") && prev.attempts_for === target) return { fetch: false, reason: `日本時間 ${target.slice(4)} の分は取得済み` };
   }
   const n = attemptsSoFar(prev, target);
-  if (n >= cfg.MAX_FETCHES_PER_TARGET) return { fetch: false, reason: `待っている ${target} のために${n}回取りに行ったため（上限）` };
-  if (nowMs - fetchedMs < cfg.MIN_REFETCH_MINUTES * 60000) return { fetch: false, reason: `前回の取得から${cfg.MIN_REFETCH_MINUTES}分たっていないため` };
-  return { fetch: true, reason: failed ? "前回の取得に失敗" : `米国 ${target.slice(3)} の値がまだありません（最新 ${r.date}）` };
+  const since = nowMs - fetchedMs;
+  if (since < cfg.MIN_REFETCH_MINUTES * 60000) return { fetch: false, reason: `前回の取得から${cfg.MIN_REFETCH_MINUTES}分たっていないため` };
+  const capped = n >= cfg.MAX_FETCHES_PER_TARGET;
+  if (capped && since < cfg.RETRY_AFTER_CAP_HOURS * 3600000) {
+    return { fetch: false, reason: `待っている ${target} のために${n}回取りに行ったため（上限。前回の取得から${cfg.RETRY_AFTER_CAP_HOURS}時間たてば1回だけ取り直す）` };
+  }
+  const why = failed ? "前回の取得に失敗"
+    : target.startsWith("us:") ? `米国 ${target.slice(3)} の値がまだありません（最新 ${r.date}）`
+      : `日本時間 ${target.slice(4)} の分をまだ取っていません`;
+  return { fetch: true, reason: capped ? `${why}。上限の後、前回の取得から${cfg.RETRY_AFTER_CAP_HOURS}時間たったので1回だけ取り直す` : why };
 }
 
 function mergeByDate(...lists) {
@@ -89,8 +97,10 @@ function mergeByDate(...lists) {
   return [...m.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
-// 取得して、最新の値と直近 HISTORY_N 日の履歴を作る。使えないときは例外
+// 取得して、最新の値と直近 HISTORY_N 日の履歴を作る。使えないときは例外。
+// 返り値：{ real, warnings }（warnings は止めない種類の知らせ。前の年のファイルを取れず履歴が短い、など）
 async function fetchReal({ nowMs, fetchImpl, sleep, prevGood, log }) {
+  const warnings = [];
   const nyDate = isoDate(nyWallMs(nowMs));
   const year = Number(nyDate.slice(0, 4));
   // 年初：米東部の1月で、今年の行をまだ一度も得ていない間だけ、今年のファイルの404・行の無い本文を「行はまだ無い」として
@@ -100,16 +110,27 @@ async function fetchReal({ nowMs, fetchImpl, sleep, prevGood, log }) {
     const lenient = yearNotStarted && y === year;
     try {
       const r = await httpGet(cfg.csvUrl(y), { label: `treasury:real:${y}`, fetchImpl, sleep, ...cfg.HTTP });
+      lastModified.set(y, r.lastModified || null);
       return parseRealYieldCsv(r.bytes.toString("utf8"), { allowEmpty: lenient });
     } catch (e) {
       if (lenient && e.status === 404) return [];
       throw e;
     }
   };
+  const lastModified = new Map(); // 年 → ファイルの Last-Modified（公表の時刻を後で確かめるため）
   let rows = await readYear(year);
   if (yearNotStarted && !rows.length) log(`  10年の実質金利: 財務省の${year}年のファイルはまだありません（年初のため、前の年から作ります）`);
-  // 今年の値が履歴の日数に足りない（1〜3月ごろ）ときは、前の年も取る
-  if (rows.filter((x) => x.value !== null).length < cfg.HISTORY_N) rows = mergeByDate(await readYear(year - 1), rows);
+  // 今年の値が履歴の日数に足りない（1〜3月ごろ）ときは、前の年も取る。
+  // 前の年が取れなくても、今年の値があれば最新の値は出す（履歴が短くなる旨を知らせる）。今年の値が無ければ失敗
+  const thisYearValued = rows.filter((x) => x.value !== null).length;
+  if (thisYearValued < cfg.HISTORY_N) {
+    try {
+      rows = mergeByDate(await readYear(year - 1), rows);
+    } catch (e) {
+      if (!thisYearValued) throw e;
+      warnings.push(`${PREFIX}前の年（${year - 1}年）のファイルを取得・解析できず、履歴は今年の${thisYearValued}日分だけです（${e.message}）`);
+    }
+  }
   const valued = rows.filter((x) => x.value !== null);
   if (!valued.length) throw new Error(`${cfg.COLUMN} の値がある行がありません`);
   const latest = valued[valued.length - 1];
@@ -119,10 +140,15 @@ async function fetchReal({ nowMs, fetchImpl, sleep, prevGood, log }) {
   if (prevGood && prevGood.date <= nyDate && latest.date < prevGood.date) {
     throw new Error(`取得したファイルの最新日 ${latest.date} が、前回の値の日付 ${prevGood.date} より古い（ファイルの欠け・取得先の変更の可能性）`);
   }
+  const latestYear = Number(latest.date.slice(0, 4));
   return {
-    date: latest.date, value: latest.value, unit: "%", column: cfg.COLUMN,
-    source_url: cfg.csvUrl(Number(latest.date.slice(0, 4))),
-    history: valued.slice(-cfg.HISTORY_N),
+    real: {
+      date: latest.date, value: latest.value, unit: "%", column: cfg.COLUMN,
+      source_url: cfg.csvUrl(latestYear),
+      last_modified: lastModified.get(latestYear) ?? null,
+      history: valued.slice(-cfg.HISTORY_N),
+    },
+    warnings,
   };
 }
 
@@ -148,7 +174,9 @@ async function run({
   const warnings = [];
   let real, failed = false;
   try {
-    real = await fetchReal({ nowMs, fetchImpl, sleep, prevGood, log });
+    const got = await fetchReal({ nowMs, fetchImpl, sleep, prevGood, log });
+    real = got.real;
+    warnings.push(...got.warnings);
   } catch (e) {
     failed = true;
     const msg = `${PREFIX}${e.message}`;
@@ -164,7 +192,11 @@ async function run({
 
   // 取得はできたが、待っている米国の日付の値が、上限の回数を取りに行っても無い（公表の遅れ・休場の見込み違いなど）
   if (!failed && target.startsWith("us:") && real.date < target.slice(3) && attempts >= cfg.MAX_FETCHES_PER_TARGET) {
-    warnings.push(`${PREFIX}待っている米国 ${target.slice(3)} の値が、${attempts}回取りに行っても入っていません（最新は ${real.date}）`);
+    const e = target.slice(3);
+    // 開くか前もって決まらない日（聖金曜・土曜の祝日の振替の金曜など）は、休場だった可能性がある
+    const maybeClosed = ratesCal.usClosure(e) === "uncertain"
+      ? "。この日は米国債市場が開くか前もって決まらない日のため、休場だった可能性があります（公表の時刻から24時間たつと、前の営業日を待つ扱いに戻ります）" : "";
+    warnings.push(`${PREFIX}待っている米国 ${e} の値が、${attempts}回取りに行っても入っていません（最新は ${real.date}）${maybeClosed}`);
   }
   // 古さ（止めはしない）。取得先のファイルが更新されていないことに気づけるように
   if (!real.error) {
@@ -191,9 +223,10 @@ async function run({
     },
     citations: { us: cfg.CITATION },
     notes: [
-      `real_10y は米財務省 Daily Treasury Par Real Yield Curve Rates の ${cfg.COLUMN}（物価連動国債〈TIPS〉の利回りから作る10年の実質金利。単位 %）。` +
-        "2026-11-30〜12-03 の4日で、FRB の H.15 の10年の実質金利（DFII10。ALFRED で確かめた値）と値が一致した。",
-      "date は米国の日付（米東部）。日本時間では翌朝にあたる。history は値のある日の直近の並び（古い順）。",
+      `real_10y は米財務省 Daily Treasury Par Real Yield Curve Rates の ${cfg.COLUMN}（物価連動国債〈TIPS〉の利回りから作る、物価の上昇分を除いた10年の利回り＝実質金利。単位 %）。` +
+        "2026-11-27〜12-03 の5日で、ALFRED（セントルイス連銀のデータサイト）の DFII10（FRB の H.15 の10年の実質金利）と値が一致した（2026-12-07 に照合）。",
+      "date は米国の日付（米東部）。その日の値は日本時間の翌朝に出る。history は値のある日の直近の並び（古い順）。" +
+        "最新かどうかは、読む側が date と待っている米国の日付（attempts_for）・記事の日付の前の米国の営業日を比べて確かめる（realyield/SPEC.md 3-1）。",
       "取引可否の判定には使わない（swing-flow の記事の「外れるサイン」の確認などの、表示の材料。realyield/SPEC.md 1節）。",
     ],
   };

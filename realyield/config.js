@@ -22,6 +22,9 @@ const VALUE_MAX_EXCLUSIVE = 10;
 // 取りに行く回数（risk/ の米国債の値動きと同じ考え方。SPEC 4節）
 const MIN_REFETCH_MINUTES = 60;   // 前回から60分はあける
 const MAX_FETCHES_PER_TARGET = 3; // 待っている米国の日付ごとに3回まで
+// 上限に達した後も値が無い・失敗が続くときは、前回の取得からこの時間がたつごとに1回だけ取り直す
+// （土曜の朝に取り損ねても、月曜の朝までに取れるように。2026-12-07 の点検の指摘）
+const RETRY_AFTER_CAP_HOURS = 12;
 const STALE_DAYS = 7;             // 最新の値がこの日数（暦日）より古ければ警告
 
 // 取得の待ち時間・再試行（rates/lib/http.js の httpGet に渡す）
@@ -31,5 +34,5 @@ const CITATION = `出典：米財務省 Daily Treasury Par Real Yield Curve Rate
 
 module.exports = {
   ARCHIVE_BASE, csvUrl, PAGE_URL, COLUMN, HISTORY_N, VALUE_MIN_EXCLUSIVE, VALUE_MAX_EXCLUSIVE,
-  MIN_REFETCH_MINUTES, MAX_FETCHES_PER_TARGET, STALE_DAYS, HTTP, CITATION,
+  MIN_REFETCH_MINUTES, MAX_FETCHES_PER_TARGET, RETRY_AFTER_CAP_HOURS, STALE_DAYS, HTTP, CITATION,
 };

@@ -67,10 +67,12 @@ function toCsv(rows, year) {
   const pick = rows.filter((r) => r.date.startsWith(String(year)));
   if (!pick.length) return null;
   const mmdd = (d) => `${d.slice(5, 7)}/${d.slice(8, 10)}/${d.slice(0, 4)}`;
-  return [HEAD, ...[...pick].reverse().map((r) => `${mmdd(r.date)},1.00,1.50,${r.value.toFixed(2)},2.50,2.80`)].join("\n") + "\n";
+  return [HEAD, ...[...pick].reverse().map((r) => `${mmdd(r.date)},1.00,1.50,${r.value === null ? "" : r.value.toFixed(2)},2.50,2.80`)].join("\n") + "\n";
 }
-// to＝最新の日付。fail に URL の断片 → HTTPステータス。extra＝そのまま足す行（未来の日付の試験用）
-function server({ to = "2026-12-04", from = "2025-01-02", fail = {}, extra = [] } = {}) {
+// to＝最新の日付。fail に URL の断片 → HTTPステータス。extra＝そのまま足す行（未来の日付・空欄の試験用）
+// emptyYears＝本文が空の HTTP 200 を返す年。ファイルには Last-Modified（LM）を付ける
+const LM = "Mon, 07 Dec 2026 23:10:00 GMT";
+function server({ to = "2026-12-04", from = "2025-01-02", fail = {}, extra = [], emptyYears = [] } = {}) {
   const calls = [];
   const rows = [...synthetic(from, to), ...extra];
   const fetchImpl = async (url) => {
@@ -78,8 +80,9 @@ function server({ to = "2026-12-04", from = "2025-01-02", fail = {}, extra = [] 
     for (const [frag, st] of Object.entries(fail)) if (url.includes(frag)) return new Response("x", { status: st });
     const m = /\/daily-treasury-rate-archives\/par-real-yield-curve-rates-(\d{4})\.csv$/.exec(url);
     if (m) {
+      if (emptyYears.includes(Number(m[1]))) return new Response("", { status: 200 });
       const body = toCsv(rows, m[1]);
-      return body === null ? new Response("<html>404 Page not found</html>", { status: 404 }) : new Response(body, { status: 200 });
+      return body === null ? new Response("<html>404 Page not found</html>", { status: 404 }) : new Response(body, { status: 200, headers: { "last-modified": LM } });
     }
     return new Response("not found", { status: 404 });
   };
@@ -100,6 +103,7 @@ test("取得：最新の値と、値のある直近60日の履歴。今年のフ
   assert.equal(r.unit, "%");
   assert.equal(r.column, "10 YR");
   assert.equal(r.source_url, cfg.csvUrl(2026));
+  assert.equal(r.last_modified, LM);
   assert.equal(r.history.length, 60);
   assert.deepEqual(r.history, want.slice(-60));
   assert.equal(d.attempts_for, "us:2026-12-04");
@@ -149,6 +153,11 @@ test("--if-stale：値がまだ出ていなければ、60分あけて、待っ�
   assert.match(d.generation.warnings.join("\n"), /待っている米国 2026-12-07 の値が、3回取りに行っても入っていません（最新は 2026-12-04）/);
   await step("2026-12-08 12:00", false);  // 上限
   await step("2026-12-08 20:00", false);
+  // 上限の後は、前回の取得から12時間たつごとに1回だけ取り直す（4回目）
+  await step("2026-12-08 22:43", true);
+  assert.equal(read(dir).attempts, 4);
+  assert.match(read(dir).generation.warnings.join("\n"), /4回取りに行っても入っていません/);
+  await step("2026-12-08 23:50", false);
   // 翌日（米東部 12/8 18:30 を過ぎた）は、新しい日付の分として数え直す
   const next = server({ to: "2026-12-08" });
   assert.equal(await go(dir, next, "2026-12-09 08:40", ["--if-stale"]), 0);
@@ -188,7 +197,7 @@ test("取得の失敗（前回の値が無い）：error だけ。status は err
   const d = read(dir);
   assert.deepEqual(Object.keys(d.real_10y), ["error"]);
   assert.equal(d.generation.status, "error");
-  assert.equal(srv.n("rates-2026.csv"), 1 + cfg.HTTP.retries);
+  assert.equal(srv.n("rates-2026.csv"), 2, "503 の再試行は1回だけ");
 });
 
 test("ファイルの誤り：米東部の今日より先の日付・前回より古い日付は使わない（前回の値を残す）", async () => {
@@ -213,13 +222,14 @@ test("年初：今年の行が足りない間は前の年も取って60日をそ
   assert.equal(r.history.length, 60);
   assert.ok(r.history[0].date < "2027-01-01");
   assert.deepEqual([2027, 2026, 2025].map((y) => srv.n(`rates-${y}.csv`)), [1, 1, 0]);
-  // 1/2（土）朝：2027年のファイルがまだ無い（404）→ 前の年で続ける
+  // 日本時間 1/3（日）朝＝米東部 1/2（土）夜：2027年のファイルがまだ無い（404）→ 前の年で続ける
   const dir2 = tmp();
   await go(dir2, server({ to: "2026-12-31" }), "2027-01-01 10:00");
   const jan = server({ to: "2026-12-31" }), logs2 = [];
   assert.equal(await go(dir2, jan, "2027-01-03 10:00", [], logs2), 0);
   assert.equal(read(dir2).real_10y.date, "2026-12-31");
   assert.ok(!read(dir2).real_10y.last_error);
+  assert.equal(read(dir2).real_10y.source_url, cfg.csvUrl(2026), "最新の値を取った年のファイル");
   assert.match(logs2.join("\n"), /財務省の2027年のファイルはまだありません/);
   // 今年の行を一度得た後の404は失敗
   const dir3 = tmp();
@@ -265,4 +275,121 @@ test("rates/・risk/ のデータファイルには書かない", async () => {
   const dir = tmp();
   await go(dir, server(), "2026-12-07 10:00");
   assert.deepEqual(fs.readdirSync(dir), ["real-yield.json"]);
+});
+
+// ---------- 点検（2026-12-07）の指摘で足した試験 ----------
+test("最新の行の 10 YR が空欄なら、値のある1つ前の日を最新にする", async () => {
+  const dir = tmp();
+  // 12/8 10:00 JST ＝ 米東部 12/7 20:00。12/7 の行はあるが 10 YR が空欄
+  assert.equal(await go(dir, server({ extra: [{ date: "2026-12-07", value: null }] }), "2026-12-08 10:00"), 0);
+  const r = read(dir).real_10y;
+  assert.equal(r.date, "2026-12-04");
+  assert.equal(r.history.at(-1).date, "2026-12-04");
+});
+
+test("最新の日付のまま取得に失敗した（last_error）ときも、60分たてば --if-stale が取り直す", async () => {
+  const dir = tmp();
+  await go(dir, server(), "2026-12-07 10:00");
+  assert.equal(await go(dir, server({ fail: { "rates-2026.csv": 503 } }), "2026-12-07 11:00"), 1);
+  assert.equal(read(dir).real_10y.date, "2026-12-04");
+  assert.ok(read(dir).real_10y.last_error);
+  const s1 = server();
+  assert.equal(await go(dir, s1, "2026-12-07 11:30", ["--if-stale"]), 0);
+  assert.equal(s1.calls.length, 0);
+  const s2 = server();
+  assert.equal(await go(dir, s2, "2026-12-07 12:01", ["--if-stale"]), 0);
+  assert.equal(s2.calls.length, 1);
+  assert.ok(!("last_error" in read(dir).real_10y));
+});
+
+test("3回目で値が取れれば、知らせは出ない", async () => {
+  const dir = tmp();
+  await go(dir, server(), "2026-12-07 10:00");
+  await go(dir, server(), "2026-12-08 08:40", ["--if-stale"]);
+  await go(dir, server(), "2026-12-08 09:41", ["--if-stale"]);
+  assert.equal(await go(dir, server({ to: "2026-12-07" }), "2026-12-08 10:42", ["--if-stale"]), 0);
+  const d = read(dir);
+  assert.equal(d.attempts, 3);
+  assert.equal(d.real_10y.date, "2026-12-07");
+  assert.deepEqual(d.generation.warnings, []);
+});
+
+test("1〜3月に前の年のファイルが取れないとき：今年の値があれば最新の値は出し、履歴が短い旨を知らせる。今年の値が無ければ失敗", async () => {
+  const dir = tmp(), logs = [];
+  assert.equal(await go(dir, server({ to: "2027-01-05", fail: { "rates-2026.csv": 404 } }), "2027-01-06 10:00", [], logs), 0);
+  const d = read(dir);
+  assert.equal(d.real_10y.date, "2027-01-05");
+  assert.equal(d.real_10y.history.length, 2);
+  assert.equal(d.generation.status, "warning");
+  assert.match(d.generation.warnings.join("\n"), /前の年（2026年）のファイルを取得・解析できず、履歴は今年の2日分だけです/);
+  // 今年の行がまだ無い（年初）ときに前の年も取れなければ、失敗（前回の値を残す）
+  const dir2 = tmp();
+  await go(dir2, server({ to: "2026-12-31" }), "2027-01-01 10:00");
+  assert.equal(await go(dir2, server({ to: "2026-12-31", fail: { "rates-2026.csv": 503 } }), "2027-01-03 10:00"), 1);
+  assert.equal(read(dir2).real_10y.date, "2026-12-31");
+  assert.match(read(dir2).real_10y.last_error, /HTTP 503/);
+});
+
+test("本文が空の HTTP 200：1月で今年の行を得る前は前の年で続ける。1月以外は失敗", async () => {
+  const dir = tmp();
+  await go(dir, server({ to: "2026-12-31" }), "2027-01-01 10:00");
+  assert.equal(await go(dir, server({ to: "2026-12-31", emptyYears: [2027] }), "2027-01-03 10:00"), 0);
+  assert.equal(read(dir).real_10y.date, "2026-12-31");
+  assert.ok(!read(dir).real_10y.last_error);
+  const dir2 = tmp();
+  assert.equal(await go(dir2, server({ emptyYears: [2026] }), "2026-12-07 10:00"), 1);
+  assert.match(read(dir2).real_10y.error, /中身が空です/);
+});
+
+test("前回の値の日付が米東部の今日より先（誤り）なら、手動の実行で置き換えられる", async () => {
+  const dir = tmp();
+  await go(dir, server(), "2026-12-07 10:00");
+  const doc = read(dir);
+  doc.real_10y = { ...doc.real_10y, date: "2026-12-20" };
+  fs.writeFileSync(path.join(dir, "real-yield.json"), JSON.stringify(doc));
+  assert.equal(await go(dir, server(), "2026-12-07 11:00"), 0);
+  assert.equal(read(dir).real_10y.date, "2026-12-04");
+  assert.ok(!read(dir).real_10y.last_error);
+});
+
+test("境界：値は −10% と 10% ちょうどを外とする。古さは7日ちょうどまでは stale にしない", async () => {
+  assert.throws(() => parseRealYieldCsv(`${HEAD}\n12/04/2026,1,1,10.00,1,1\n`), /想定の範囲/);
+  assert.throws(() => parseRealYieldCsv(`${HEAD}\n12/04/2026,1,1,-10.00,1,1\n`), /想定の範囲/);
+  assert.equal(parseRealYieldCsv(`${HEAD}\n12/04/2026,1,1,9.99,1,1\n`)[0].value, 9.99);
+  assert.equal(parseRealYieldCsv(`${HEAD}\n12/04/2026,1,1,-9.99,1,1\n`)[0].value, -9.99);
+  const dir = tmp();
+  await go(dir, server({ to: "2026-11-30" }), "2026-12-07 10:00");
+  assert.ok(!("stale" in read(dir).real_10y), "7日ちょうど");
+  const dir2 = tmp();
+  await go(dir2, server({ to: "2026-11-27" }), "2026-12-07 10:00");
+  assert.equal(read(dir2).real_10y.stale, true);
+});
+
+test("開くか前もって決まらない日（聖金曜）の値が3回で入らないときは、休場だった可能性を知らせの文に書く", async () => {
+  const dir = tmp();
+  await go(dir, server({ to: "2027-03-25" }), "2027-03-26 10:00");
+  for (const t of ["2027-03-27 08:40", "2027-03-27 09:41", "2027-03-27 10:42"]) await go(dir, server({ to: "2027-03-25" }), t, ["--if-stale"]);
+  const d = read(dir);
+  assert.equal(d.attempts_for, "us:2027-03-26");
+  assert.equal(d.attempts, 3);
+  assert.match(d.generation.warnings.join("\n"), /待っている米国 2027-03-26 の値が、3回取りに行っても入っていません（最新は 2027-03-25）。この日は米国債市場が開くか前もって決まらない日のため、休場だった可能性があります/);
+  // 公表の時刻から24時間を過ぎると、前の営業日（3/25）を待つ扱いに戻り、取りに行かない
+  const s = server({ to: "2027-03-25" });
+  assert.equal(await go(dir, s, "2027-03-29 08:00", ["--if-stale"]), 0);
+  assert.equal(s.calls.length, 0);
+});
+
+test("日本時間の日付で区切る代わりの経路：取りに行く理由の文に「米国 :…」を出さない", () => {
+  const prev = { schema: "fxdaily-levels/real-yield/v1", fetched_at: "2026-12-06T10:00:00+09:00", attempts_for: "jst:2026-12-06", attempts: 1,
+    real_10y: { date: "2026-12-04", value: 2.9, history: [] } };
+  const orig = ratesCal.expectedUsLatest;
+  ratesCal.expectedUsLatest = () => { throw new ratesCal.CalendarError("試験"); };
+  try {
+    const d = needsFetch(prev, jst("2026-12-07 10:00"));
+    assert.equal(d.fetch, true);
+    assert.equal(d.reason, "日本時間 2026-12-07 の分をまだ取っていません");
+    assert.equal(needsFetch({ ...prev, attempts_for: "jst:2026-12-07" }, jst("2026-12-07 12:00")).fetch, false);
+  } finally {
+    ratesCal.expectedUsLatest = orig;
+  }
 });
