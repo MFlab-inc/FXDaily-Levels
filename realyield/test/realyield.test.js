@@ -151,6 +151,7 @@ test("--if-stale：値がまだ出ていなければ、60分あけて、待っ�
   assert.equal(d.attempts, 3);
   assert.equal(d.generation.status, "warning");
   assert.match(d.generation.warnings.join("\n"), /待っている米国 2026-12-07 の値が、3回取りに行っても入っていません（最新は 2026-12-04）/);
+  assert.doesNotMatch(d.generation.warnings.join("\n"), /休場/, "ふつうの営業日には休場の可能性を書かない");
   await step("2026-12-08 12:00", false);  // 上限
   await step("2026-12-08 20:00", false);
   // 上限の後は、前回の取得から12時間たつごとに1回だけ取り直す（4回目）
@@ -230,6 +231,7 @@ test("年初：今年の行が足りない間は前の年も取って60日をそ
   assert.equal(read(dir2).real_10y.date, "2026-12-31");
   assert.ok(!read(dir2).real_10y.last_error);
   assert.equal(read(dir2).real_10y.source_url, cfg.csvUrl(2026), "最新の値を取った年のファイル");
+  assert.equal(read(dir2).real_10y.last_modified, LM, "最新の値を取った年のファイルの Last-Modified");
   assert.match(logs2.join("\n"), /財務省の2027年のファイルはまだありません/);
   // 今年の行を一度得た後の404は失敗
   const dir3 = tmp();
@@ -392,4 +394,11 @@ test("日本時間の日付で区切る代わりの経路：取りに行く理�
   } finally {
     ratesCal.expectedUsLatest = orig;
   }
+});
+
+test("今年の行がすべて空欄のときは、今年の値が無いのと同じ（前の年が取れなければ失敗）", async () => {
+  const dir = tmp();
+  const blank = [{ date: "2027-01-04", value: null }, { date: "2027-01-05", value: null }];
+  assert.equal(await go(dir, server({ to: "2026-12-31", extra: blank, fail: { "rates-2026.csv": 503 } }), "2027-01-06 10:00"), 1);
+  assert.match(read(dir).real_10y.error, /HTTP 503/);
 });
