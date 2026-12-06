@@ -1,0 +1,76 @@
+name: Real Yield Tests
+
+on:
+  pull_request:
+    paths:
+      - "realyield/**"
+      - "mtf/lib/ny-time.js"
+      # 10年の実質金利（realyield/）が読み込む rates/ の部品
+      - "rates/lib/parse.js"
+      - "rates/lib/calendar.js"
+      - "rates/lib/http.js"
+      - "rates/config.js"
+      # 名目の金利のファイルを取り違えたときに失敗することを確かめる試験が読む
+      - "rates/test/fixtures/ust-archive-2026-head.csv"
+      - ".github/workflows/real-yield*.yml"
+      # real-yield.yml の workflow_run が参照する name: を確かめる試験（realyield/test/workflows.test.js）が読むファイル
+      - ".github/workflows/intraday.yml"
+      - ".github/workflows/daily.yml"
+  push:
+    branches: [main]
+    paths:
+      - "realyield/**"
+      - "mtf/lib/ny-time.js"
+      - "rates/lib/parse.js"
+      - "rates/lib/calendar.js"
+      - "rates/lib/http.js"
+      - "rates/config.js"
+      - "rates/test/fixtures/ust-archive-2026-head.csv"
+      - ".github/workflows/real-yield*.yml"
+      - ".github/workflows/intraday.yml"
+      - ".github/workflows/daily.yml"
+
+permissions:
+  contents: read
+
+# 10年の実質金利（realyield/）の試験。外部へは接続しない。
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run real yield tests
+        run: node --test realyield/test/*.test.js
+
+  # 参考：PR の段階で、GitHub Actions から米財務省の実データを取得できるか、値がいくつになるかを見る（リポジトリには書かない）。
+  # 取得できなくても試験の合否には影響させない（相手のサイトの都合で PR が止まらないように）。
+  # 結果は注釈（::notice）でも出す（ログ本文を読めない環境からも、check-runs の annotations API で読めるように）。
+  live-check:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Fetch live data into a temporary folder
+        run: |
+          set +e
+          node realyield/run-daily.js --data-dir "$RUNNER_TEMP/ry" > "$RUNNER_TEMP/out.txt" 2>&1
+          code=$?
+          cat "$RUNNER_TEMP/out.txt"
+          echo "::notice title=run-daily（終了コード ${code}）::$(tr '\n' ' ' < "$RUNNER_TEMP/out.txt")"
+          [ -f "$RUNNER_TEMP/ry/real-yield.json" ] || exit 1
+          node -e '
+            const d = require(process.env.RUNNER_TEMP + "/ry/real-yield.json");
+            const { history, ...r } = d.real_10y || {};
+            console.log("::notice title=10年の実質金利（実データ）::" + JSON.stringify({ ...r, attempts_for: d.attempts_for, generation: d.generation }));
+            console.log("::notice title=10年の実質金利の履歴（日付=値）::" + (history || []).map((h) => `${h.date}=${h.value}`).join(" "));
+          '
+          exit $code
