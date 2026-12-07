@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-07T21:50:35+09:00",
+  "as_of": "2026-12-07T22:05:26+09:00",
   "timezone": "Asia/Tokyo",
   "note": "事実データと機械判定のみ。売買推奨は含まない。gateはイベント時間ルール(config/daytrade-rules.json)による判定。",
   "rules_summary": {
@@ -24,9 +24,9 @@
   },
   "pairs": {
     "USDJPY": {
-      "price": 160.408,
-      "price_time_jst": "2026-12-07 21:45",
-      "bar_age_min": 1,
+      "price": 160.442,
+      "price_time_jst": "2026-12-07 22:00",
+      "bar_age_min": 0,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-07 07:00",
@@ -47,9 +47,9 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "high": null,
-          "low": null,
-          "status": "not_started",
+          "high": 160.455,
+          "low": 160.416,
+          "status": "open",
           "window_jst": "22:00-07:00"
         }
       },
@@ -75,17 +75,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-07 21:30",
-          "o": 160.363,
+          "time_jst": "2026-12-07 21:45",
+          "o": 160.421,
           "h": 160.455,
-          "l": 160.336,
-          "c": 160.421,
+          "l": 160.383,
+          "c": 160.453,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 21:30",
+          "time_jst": "2026-12-07 21:45",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -102,17 +102,17 @@
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2026-12-07 20:00",
-          "o": 160.315,
-          "h": 160.404,
-          "l": 160.281,
-          "c": 160.371,
+          "time_jst": "2026-12-07 21:00",
+          "o": 160.369,
+          "h": 160.455,
+          "l": 160.336,
+          "c": 160.453,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 20:00",
+          "time_jst": "2026-12-07 21:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -135,9 +135,9 @@
       }
     },
     "EURUSD": {
-      "price": 1.08669,
-      "price_time_jst": "2026-12-07 21:45",
-      "bar_age_min": 1,
+      "price": 1.08611,
+      "price_time_jst": "2026-12-07 22:00",
+      "bar_age_min": 0,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-07 07:00",
@@ -158,9 +158,9 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "high": null,
-          "low": null,
-          "status": "not_started",
+          "high": 1.08648,
+          "low": 1.08596,
+          "status": "open",
           "window_jst": "22:00-07:00"
         }
       },
@@ -186,17 +186,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-07 21:30",
-          "o": 1.08716,
-          "h": 1.08718,
-          "l": 1.0866,
-          "c": 1.08688,
+          "time_jst": "2026-12-07 21:45",
+          "o": 1.08684,
+          "h": 1.08702,
+          "l": 1.08602,
+          "c": 1.0864,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 21:30",
+          "time_jst": "2026-12-07 21:45",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -213,17 +213,17 @@
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2026-12-07 20:00",
-          "o": 1.08688,
-          "h": 1.08769,
-          "l": 1.08643,
-          "c": 1.08694,
+          "time_jst": "2026-12-07 21:00",
+          "o": 1.08701,
+          "h": 1.08718,
+          "l": 1.08602,
+          "c": 1.0864,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 20:00",
+          "time_jst": "2026-12-07 21:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -239,24 +239,18 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "WAIT",
+        "reasons": [
+          "22:30 [EUR] ECB President-Designate Hernandez de Cos Speaks（central_bank: 前30分〜後60分停止）"
+        ],
         "warnings": [],
-        "next_gated_event": {
-          "time_jst": "22:30",
-          "datetime_jst": "2026-12-07T22:30:00+09:00",
-          "currency": "EUR",
-          "impact": "High",
-          "event": "ECB President-Designate Hernandez de Cos Speaks",
-          "stop_from_jst": "22:00",
-          "stop_until_jst": "23:30"
-        }
+        "next_gated_event": null
       }
     },
     "GBPUSD": {
-      "price": 1.29908,
-      "price_time_jst": "2026-12-07 21:45",
-      "bar_age_min": 1,
+      "price": 1.29796,
+      "price_time_jst": "2026-12-07 22:00",
+      "bar_age_min": 0,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-07 07:00",
@@ -272,14 +266,14 @@
         },
         "london": {
           "high": 1.30202,
-          "low": 1.29887,
+          "low": 1.29792,
           "status": "open",
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "high": null,
-          "low": null,
-          "status": "not_started",
+          "high": 1.29842,
+          "low": 1.29792,
+          "status": "open",
           "window_jst": "22:00-07:00"
         }
       },
@@ -305,17 +299,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-07 21:30",
-          "o": 1.2997,
-          "h": 1.2997,
-          "l": 1.29887,
-          "c": 1.29894,
+          "time_jst": "2026-12-07 21:45",
+          "o": 1.29895,
+          "h": 1.29912,
+          "l": 1.2983,
+          "c": 1.29833,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 21:30",
+          "time_jst": "2026-12-07 21:45",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -332,17 +326,17 @@
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2026-12-07 20:00",
-          "o": 1.29998,
-          "h": 1.30084,
-          "l": 1.29963,
-          "c": 1.2998,
+          "time_jst": "2026-12-07 21:00",
+          "o": 1.29987,
+          "h": 1.30024,
+          "l": 1.2983,
+          "c": 1.29833,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 20:00",
+          "time_jst": "2026-12-07 21:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -365,9 +359,9 @@
       }
     },
     "EURJPY": {
-      "price": 174.295,
-      "price_time_jst": "2026-12-07 21:45",
-      "bar_age_min": 1,
+      "price": 174.242,
+      "price_time_jst": "2026-12-07 22:00",
+      "bar_age_min": 0,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-07 07:00",
@@ -388,9 +382,9 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "high": null,
-          "low": null,
-          "status": "not_started",
+          "high": 174.32,
+          "low": 174.23,
+          "status": "open",
           "window_jst": "22:00-07:00"
         }
       },
@@ -416,17 +410,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-07 21:30",
-          "o": 174.333,
-          "h": 174.398,
-          "l": 174.292,
-          "c": 174.346,
+          "time_jst": "2026-12-07 21:45",
+          "o": 174.354,
+          "h": 174.365,
+          "l": 174.237,
+          "c": 174.324,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 21:30",
+          "time_jst": "2026-12-07 21:45",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -443,17 +437,17 @@
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2026-12-07 20:00",
-          "o": 174.245,
-          "h": 174.439,
-          "l": 174.204,
-          "c": 174.311,
+          "time_jst": "2026-12-07 21:00",
+          "o": 174.324,
+          "h": 174.398,
+          "l": 174.237,
+          "c": 174.324,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 20:00",
+          "time_jst": "2026-12-07 21:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -469,24 +463,18 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "WAIT",
+        "reasons": [
+          "22:30 [EUR] ECB President-Designate Hernandez de Cos Speaks（central_bank: 前30分〜後60分停止）"
+        ],
         "warnings": [],
-        "next_gated_event": {
-          "time_jst": "22:30",
-          "datetime_jst": "2026-12-07T22:30:00+09:00",
-          "currency": "EUR",
-          "impact": "High",
-          "event": "ECB President-Designate Hernandez de Cos Speaks",
-          "stop_from_jst": "22:00",
-          "stop_until_jst": "23:30"
-        }
+        "next_gated_event": null
       }
     },
     "AUDUSD": {
-      "price": 0.65959,
-      "price_time_jst": "2026-12-07 21:45",
-      "bar_age_min": 1,
+      "price": 0.65894,
+      "price_time_jst": "2026-12-07 22:00",
+      "bar_age_min": 0,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-07 07:00",
@@ -502,14 +490,14 @@
         },
         "london": {
           "high": 0.66063,
-          "low": 0.65901,
+          "low": 0.65892,
           "status": "open",
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "high": null,
-          "low": null,
-          "status": "not_started",
+          "high": 0.6592,
+          "low": 0.65892,
+          "status": "open",
           "window_jst": "22:00-07:00"
         }
       },
@@ -535,17 +523,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-07 21:30",
-          "o": 0.65987,
-          "h": 0.65995,
-          "l": 0.65976,
-          "c": 0.65982,
+          "time_jst": "2026-12-07 21:45",
+          "o": 0.6598,
+          "h": 0.65983,
+          "l": 0.6591,
+          "c": 0.65913,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 21:30",
+          "time_jst": "2026-12-07 21:45",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -562,17 +550,17 @@
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2026-12-07 20:00",
-          "o": 0.66019,
-          "h": 0.66059,
-          "l": 0.66009,
-          "c": 0.66029,
+          "time_jst": "2026-12-07 21:00",
+          "o": 0.6603,
+          "h": 0.66032,
+          "l": 0.6591,
+          "c": 0.65913,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 20:00",
+          "time_jst": "2026-12-07 21:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -595,9 +583,9 @@
       }
     },
     "EURGBP": {
-      "price": 0.83643,
-      "price_time_jst": "2026-12-07 21:45",
-      "bar_age_min": 1,
+      "price": 0.83673,
+      "price_time_jst": "2026-12-07 22:00",
+      "bar_age_min": 0,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-07 07:00",
@@ -618,9 +606,9 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "high": null,
-          "low": null,
-          "status": "not_started",
+          "high": 0.83681,
+          "low": 0.83653,
+          "status": "open",
           "window_jst": "22:00-07:00"
         }
       },
@@ -646,17 +634,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-07 21:30",
-          "o": 0.83647,
-          "h": 0.83683,
-          "l": 0.83641,
-          "c": 0.83673,
+          "time_jst": "2026-12-07 21:45",
+          "o": 0.83671,
+          "h": 0.8368,
+          "l": 0.83628,
+          "c": 0.83679,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 21:30",
+          "time_jst": "2026-12-07 21:45",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -673,17 +661,17 @@
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2026-12-07 20:00",
-          "o": 0.83608,
-          "h": 0.8364,
-          "l": 0.83574,
-          "c": 0.83627,
+          "time_jst": "2026-12-07 21:00",
+          "o": 0.83625,
+          "h": 0.83683,
+          "l": 0.83594,
+          "c": 0.83679,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 20:00",
+          "time_jst": "2026-12-07 21:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -699,24 +687,18 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "WAIT",
+        "reasons": [
+          "22:30 [EUR] ECB President-Designate Hernandez de Cos Speaks（central_bank: 前30分〜後60分停止）"
+        ],
         "warnings": [],
-        "next_gated_event": {
-          "time_jst": "22:30",
-          "datetime_jst": "2026-12-07T22:30:00+09:00",
-          "currency": "EUR",
-          "impact": "High",
-          "event": "ECB President-Designate Hernandez de Cos Speaks",
-          "stop_from_jst": "22:00",
-          "stop_until_jst": "23:30"
-        }
+        "next_gated_event": null
       }
     },
     "USDCAD": {
-      "price": 1.42144,
-      "price_time_jst": "2026-12-07 21:45",
-      "bar_age_min": 1,
+      "price": 1.42244,
+      "price_time_jst": "2026-12-07 22:00",
+      "bar_age_min": 0,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-07 07:00",
@@ -737,9 +719,9 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "high": null,
-          "low": null,
-          "status": "not_started",
+          "high": 1.42252,
+          "low": 1.42217,
+          "status": "open",
           "window_jst": "22:00-07:00"
         }
       },
@@ -765,17 +747,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-07 21:30",
-          "o": 1.42178,
-          "h": 1.42192,
-          "l": 1.42127,
-          "c": 1.42142,
+          "time_jst": "2026-12-07 21:45",
+          "o": 1.42132,
+          "h": 1.42249,
+          "l": 1.42132,
+          "c": 1.42243,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 21:30",
+          "time_jst": "2026-12-07 21:45",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -792,17 +774,17 @@
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2026-12-07 20:00",
-          "o": 1.4213,
-          "h": 1.42166,
-          "l": 1.42068,
-          "c": 1.42147,
+          "time_jst": "2026-12-07 21:00",
+          "o": 1.42143,
+          "h": 1.42249,
+          "l": 1.42104,
+          "c": 1.42243,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 20:00",
+          "time_jst": "2026-12-07 21:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -825,9 +807,9 @@
       }
     },
     "USDCHF": {
-      "price": 0.85126,
-      "price_time_jst": "2026-12-07 21:45",
-      "bar_age_min": 1,
+      "price": 0.85242,
+      "price_time_jst": "2026-12-07 22:00",
+      "bar_age_min": 0,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-07 07:00",
@@ -848,9 +830,9 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "high": null,
-          "low": null,
-          "status": "not_started",
+          "high": 0.85249,
+          "low": 0.85205,
+          "status": "open",
           "window_jst": "22:00-07:00"
         }
       },
@@ -876,17 +858,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-07 21:30",
-          "o": 0.85091,
-          "h": 0.85148,
-          "l": 0.85085,
-          "c": 0.8512,
+          "time_jst": "2026-12-07 21:45",
+          "o": 0.85127,
+          "h": 0.8521,
+          "l": 0.85105,
+          "c": 0.85209,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 21:30",
+          "time_jst": "2026-12-07 21:45",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -897,23 +879,23 @@
           "time_jst": "2026-12-07 20:00"
         },
         "swing_low": {
-          "price": 0.85075,
-          "time_jst": "2026-12-07 20:15"
+          "price": 0.85037,
+          "time_jst": "2026-12-07 21:15"
         }
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2026-12-07 20:00",
-          "o": 0.85133,
-          "h": 0.85199,
-          "l": 0.85075,
-          "c": 0.85129,
+          "time_jst": "2026-12-07 21:00",
+          "o": 0.85126,
+          "h": 0.8521,
+          "l": 0.85037,
+          "c": 0.85209,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 20:00",
+          "time_jst": "2026-12-07 21:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -936,9 +918,9 @@
       }
     },
     "NZDUSD": {
-      "price": 0.54018,
-      "price_time_jst": "2026-12-07 21:45",
-      "bar_age_min": 1,
+      "price": 0.53973,
+      "price_time_jst": "2026-12-07 22:00",
+      "bar_age_min": 0,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-07 07:00",
@@ -959,9 +941,9 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "high": null,
-          "low": null,
-          "status": "not_started",
+          "high": 0.53991,
+          "low": 0.53972,
+          "status": "open",
           "window_jst": "22:00-07:00"
         }
       },
@@ -987,17 +969,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-07 21:30",
-          "o": 0.54032,
-          "h": 0.54032,
-          "l": 0.54007,
-          "c": 0.54018,
+          "time_jst": "2026-12-07 21:45",
+          "o": 0.54016,
+          "h": 0.5402,
+          "l": 0.53987,
+          "c": 0.53989,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 21:30",
+          "time_jst": "2026-12-07 21:45",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -1014,17 +996,17 @@
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2026-12-07 20:00",
-          "o": 0.54047,
-          "h": 0.5408,
-          "l": 0.54031,
-          "c": 0.54043,
+          "time_jst": "2026-12-07 21:00",
+          "o": 0.54045,
+          "h": 0.54052,
+          "l": 0.53987,
+          "c": 0.53989,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 20:00",
+          "time_jst": "2026-12-07 21:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -1047,14 +1029,14 @@
       }
     },
     "AUDNZD": {
-      "price": 1.22108,
-      "price_time_jst": "2026-12-07 21:45",
-      "bar_age_min": 1,
+      "price": 1.22082,
+      "price_time_jst": "2026-12-07 22:00",
+      "bar_age_min": 0,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-07 07:00",
         "high": 1.22503,
-        "low": 1.22106
+        "low": 1.22072
       },
       "sessions_today": {
         "tokyo": {
@@ -1065,14 +1047,14 @@
         },
         "london": {
           "high": 1.22355,
-          "low": 1.22106,
+          "low": 1.22072,
           "status": "open",
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "high": null,
-          "low": null,
-          "status": "not_started",
+          "high": 1.22117,
+          "low": 1.22074,
+          "status": "open",
           "window_jst": "22:00-07:00"
         }
       },
@@ -1098,17 +1080,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-07 21:30",
-          "o": 1.22124,
-          "h": 1.2217,
-          "l": 1.22114,
-          "c": 1.22147,
+          "time_jst": "2026-12-07 21:45",
+          "o": 1.22149,
+          "h": 1.22154,
+          "l": 1.22072,
+          "c": 1.22079,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 21:30",
+          "time_jst": "2026-12-07 21:45",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -1125,17 +1107,17 @@
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2026-12-07 20:00",
-          "o": 1.2215,
-          "h": 1.22194,
-          "l": 1.22117,
-          "c": 1.22183,
+          "time_jst": "2026-12-07 21:00",
+          "o": 1.22176,
+          "h": 1.2219,
+          "l": 1.22072,
+          "c": 1.22079,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 20:00",
+          "time_jst": "2026-12-07 21:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -1158,9 +1140,9 @@
       }
     },
     "XAUUSD": {
-      "price": 3758.19,
-      "price_time_jst": "2026-12-07 21:45",
-      "bar_age_min": 1,
+      "price": 3759.26,
+      "price_time_jst": "2026-12-07 22:00",
+      "bar_age_min": 0,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-07 07:00",
@@ -1181,9 +1163,9 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "high": null,
-          "low": null,
-          "status": "not_started",
+          "high": 3760.81,
+          "low": 3757.44,
+          "status": "open",
           "window_jst": "22:00-07:00"
         }
       },
@@ -1209,17 +1191,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-07 21:30",
-          "o": 3757.45,
-          "h": 3766.76,
-          "l": 3756.29,
-          "c": 3758.69,
+          "time_jst": "2026-12-07 21:45",
+          "o": 3759.98,
+          "h": 3761.82,
+          "l": 3756.43,
+          "c": 3756.91,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 21:30",
+          "time_jst": "2026-12-07 21:45",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -1230,23 +1212,23 @@
           "time_jst": "2026-12-07 20:30"
         },
         "swing_low": {
-          "price": 3766.34,
-          "time_jst": "2026-12-07 19:30"
+          "price": 3754.88,
+          "time_jst": "2026-12-07 21:15"
         }
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2026-12-07 20:00",
-          "o": 3770.49,
-          "h": 3774.72,
-          "l": 3760.25,
-          "c": 3760.73,
+          "time_jst": "2026-12-07 21:00",
+          "o": 3760.82,
+          "h": 3766.76,
+          "l": 3754.88,
+          "c": 3756.91,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 20:00",
+          "time_jst": "2026-12-07 21:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -1269,9 +1251,9 @@
       }
     },
     "USOIL": {
-      "price": 83.11,
-      "price_time_jst": "2026-12-07 21:45",
-      "bar_age_min": 1,
+      "price": 83.1,
+      "price_time_jst": "2026-12-07 22:00",
+      "bar_age_min": 0,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-07 07:00",
@@ -1287,14 +1269,14 @@
         },
         "london": {
           "high": 84.9,
-          "low": 82.93,
+          "low": 82.87,
           "status": "open",
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "high": null,
-          "low": null,
-          "status": "not_started",
+          "high": 83.1,
+          "low": 82.87,
+          "status": "open",
           "window_jst": "22:00-07:00"
         }
       },
@@ -1320,17 +1302,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-07 21:30",
-          "o": 83.3,
-          "h": 83.44,
-          "l": 82.98,
-          "c": 83.02,
+          "time_jst": "2026-12-07 21:45",
+          "o": 83.02,
+          "h": 83.12,
+          "l": 82.87,
+          "c": 82.96,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 21:30",
+          "time_jst": "2026-12-07 21:45",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -1347,17 +1329,17 @@
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2026-12-07 20:00",
-          "o": 83.53,
-          "h": 83.74,
-          "l": 83.08,
-          "c": 83.17,
+          "time_jst": "2026-12-07 21:00",
+          "o": 83.19,
+          "h": 83.44,
+          "l": 82.87,
+          "c": 82.96,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-07 20:00",
+          "time_jst": "2026-12-07 21:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
