@@ -6,38 +6,38 @@
   },
   "plan_date": "2026-12-07",
   "run": "status",
-  "status_updated_at": "2026-12-07T23:05:58+09:00",
+  "status_updated_at": "2026-12-08T00:06:01+09:00",
   "expires_at": "2026-12-08T03:00:00+09:00",
   "freshness": {
     "limit_min": 20,
     "feeds": [
       {
         "name": "intraday.json",
-        "as_of": "2026-12-07T23:05:24+09:00",
+        "as_of": "2026-12-08T00:05:27+09:00",
         "age_min": 1,
         "stale": false
       },
       {
         "name": "daytrade-context.json",
-        "as_of": "2026-12-07T23:05:29+09:00",
+        "as_of": "2026-12-08T00:05:32+09:00",
         "age_min": 0,
         "stale": false
       },
       {
         "name": "h1-bars.json",
-        "as_of": "2026-12-07T23:05:29+09:00",
+        "as_of": "2026-12-08T00:05:32+09:00",
         "age_min": 0,
         "stale": false
       }
     ],
     "ctx_m15": {
-      "oldest_last_closed": "2026-12-07 22:45",
-      "newest_last_closed": "2026-12-07 22:45",
+      "oldest_last_closed": "2026-12-07 23:45",
+      "newest_last_closed": "2026-12-07 23:45",
       "not_ok": []
     },
     "h1_last_closed": {
-      "oldest": "2026-12-07 22:00",
-      "newest": "2026-12-07 22:00"
+      "oldest": "2026-12-07 23:00",
+      "newest": "2026-12-07 23:00"
     },
     "stale": false,
     "daily": {
@@ -67,37 +67,46 @@
   "events": {
     "status": "ok",
     "reason": null,
-    "as_of": "2026-12-07T23:05:24+09:00",
-    "date": "2026-12-07",
+    "as_of": "2026-12-08T00:05:27+09:00",
+    "date": "2026-12-08",
     "source": "Forex Factory calendar feed",
     "note": "カレンダーは当日（JST）分のみ。翌日0:00〜3:00のイベントは未取得で、日付が変わった後の状態更新で拾う"
   },
   "events_today": [
     {
-      "time_jst": "18:15",
-      "datetime_jst": "2026-12-07T18:15:00+09:00",
-      "currency": "GBP",
-      "impact": "Medium",
-      "event": "BOE Gov Bailey Speaks",
-      "start": "2026-12-07T18:00:00+09:00",
-      "end": "2026-12-07T18:45:00+09:00",
+      "time_jst": "12:30",
+      "datetime_jst": "2026-12-08T12:30:00+09:00",
+      "currency": "AUD",
+      "impact": "High",
+      "event": "Cash Rate",
+      "start": "2026-12-08T12:15:00+09:00",
+      "end": "2026-12-08T13:00:00+09:00",
       "symbols": [
-        "GBPUSD",
-        "EURGBP"
+        "AUDUSD"
       ]
     },
     {
-      "time_jst": "22:30",
-      "datetime_jst": "2026-12-07T22:30:00+09:00",
-      "currency": "EUR",
+      "time_jst": "12:30",
+      "datetime_jst": "2026-12-08T12:30:00+09:00",
+      "currency": "AUD",
       "impact": "High",
-      "event": "ECB President-Designate Hernandez de Cos Speaks",
-      "start": "2026-12-07T22:15:00+09:00",
-      "end": "2026-12-07T23:00:00+09:00",
+      "event": "RBA Rate Statement",
+      "start": "2026-12-08T12:15:00+09:00",
+      "end": "2026-12-08T13:00:00+09:00",
       "symbols": [
-        "EURUSD",
-        "EURJPY",
-        "EURGBP"
+        "AUDUSD"
+      ]
+    },
+    {
+      "time_jst": "13:30",
+      "datetime_jst": "2026-12-08T13:30:00+09:00",
+      "currency": "AUD",
+      "impact": "High",
+      "event": "RBA Press Conference",
+      "start": "2026-12-08T13:15:00+09:00",
+      "end": "2026-12-08T14:00:00+09:00",
+      "symbols": [
+        "AUDUSD"
       ]
     }
   ],
@@ -223,74 +232,55 @@
   },
   "stop_windows": {
     "USDJPY": [],
-    "EURUSD": [
+    "EURUSD": [],
+    "GBPUSD": [],
+    "AUDUSD": [
       {
-        "time_jst": "22:30",
-        "currency": "EUR",
+        "time_jst": "12:30",
+        "currency": "AUD",
         "impact": "High",
-        "event": "ECB President-Designate Hernandez de Cos Speaks",
-        "start": "2026-12-07T22:15:00+09:00",
-        "end": "2026-12-07T23:00:00+09:00"
-      }
-    ],
-    "GBPUSD": [
+        "event": "Cash Rate",
+        "start": "2026-12-08T12:15:00+09:00",
+        "end": "2026-12-08T13:00:00+09:00"
+      },
       {
-        "time_jst": "18:15",
-        "currency": "GBP",
-        "impact": "Medium",
-        "event": "BOE Gov Bailey Speaks",
-        "start": "2026-12-07T18:00:00+09:00",
-        "end": "2026-12-07T18:45:00+09:00"
+        "time_jst": "12:30",
+        "currency": "AUD",
+        "impact": "High",
+        "event": "RBA Rate Statement",
+        "start": "2026-12-08T12:15:00+09:00",
+        "end": "2026-12-08T13:00:00+09:00"
+      },
+      {
+        "time_jst": "13:30",
+        "currency": "AUD",
+        "impact": "High",
+        "event": "RBA Press Conference",
+        "start": "2026-12-08T13:15:00+09:00",
+        "end": "2026-12-08T14:00:00+09:00"
       }
     ],
-    "AUDUSD": [],
     "NZDUSD": [],
     "USDCAD": [],
     "USDCHF": [],
-    "EURJPY": [
-      {
-        "time_jst": "22:30",
-        "currency": "EUR",
-        "impact": "High",
-        "event": "ECB President-Designate Hernandez de Cos Speaks",
-        "start": "2026-12-07T22:15:00+09:00",
-        "end": "2026-12-07T23:00:00+09:00"
-      }
-    ],
-    "EURGBP": [
-      {
-        "time_jst": "18:15",
-        "currency": "GBP",
-        "impact": "Medium",
-        "event": "BOE Gov Bailey Speaks",
-        "start": "2026-12-07T18:00:00+09:00",
-        "end": "2026-12-07T18:45:00+09:00"
-      },
-      {
-        "time_jst": "22:30",
-        "currency": "EUR",
-        "impact": "High",
-        "event": "ECB President-Designate Hernandez de Cos Speaks",
-        "start": "2026-12-07T22:15:00+09:00",
-        "end": "2026-12-07T23:00:00+09:00"
-      }
-    ],
+    "EURJPY": [],
+    "EURGBP": [],
     "XAUUSD": []
   },
   "reference": {
     "existing_gate": {
-      "as_of": "2026-12-07T23:05:29+09:00",
+      "as_of": "2026-12-08T00:05:32+09:00",
       "note": "参考：既存ゲート（daytrade.js）。停止判定には使わない。生成時点のスナップショット",
       "states": {
         "USDJPY": "TRADE_OK",
-        "EURUSD": "WAIT",
+        "EURUSD": "TRADE_OK",
         "GBPUSD": "TRADE_OK",
         "AUDUSD": "TRADE_OK",
         "NZDUSD": "TRADE_OK",
         "USDCAD": "TRADE_OK",
         "USDCHF": "TRADE_OK",
-        "EURJPY": "WAIT",
-        "EURGBP": "WAIT",
+        "EURJPY": "TRADE_OK",
+        "EURGBP": "TRADE_OK",
         "XAUUSD": "TRADE_OK"
       }
     },
@@ -298,17 +288,17 @@
       "risk_feed": {
         "status": "ok",
         "reason": null,
-        "generated_intraday": "2026-12-07T23:04:10+09:00",
+        "generated_intraday": "2026-12-08T00:04:10+09:00",
         "age_min": 2
       },
       "pairs": {
         "USDJPY": {
           "state": "ok",
           "items": {
-            "range_today": 0.7,
-            "range_vs_adr": 0.841,
+            "range_today": 0.748,
+            "range_vs_adr": 0.9,
             "spike_flag": false,
-            "updated_at": "2026-12-07T23:04:10+09:00"
+            "updated_at": "2026-12-08T00:04:10+09:00"
           }
         },
         "EURUSD": {
@@ -317,7 +307,7 @@
             "range_today": 0.00607,
             "range_vs_adr": 0.934,
             "spike_flag": false,
-            "updated_at": "2026-12-07T23:04:10+09:00"
+            "updated_at": "2026-12-08T00:04:10+09:00"
           }
         },
         "GBPUSD": {
@@ -329,7 +319,7 @@
             "range_today": 0.00368,
             "range_vs_adr": 0.637,
             "spike_flag": false,
-            "updated_at": "2026-12-07T23:04:10+09:00"
+            "updated_at": "2026-12-08T00:04:10+09:00"
           }
         },
         "NZDUSD": {
@@ -341,7 +331,7 @@
             "range_today": 0.00397,
             "range_vs_adr": 0.578,
             "spike_flag": false,
-            "updated_at": "2026-12-07T23:04:10+09:00"
+            "updated_at": "2026-12-08T00:04:10+09:00"
           }
         },
         "USDCHF": {
@@ -356,16 +346,16 @@
             "range_today": 0.00379,
             "range_vs_adr": 1.404,
             "spike_flag": false,
-            "updated_at": "2026-12-07T23:04:10+09:00"
+            "updated_at": "2026-12-08T00:04:10+09:00"
           }
         },
         "XAUUSD": {
           "state": "ok",
           "items": {
-            "range_today": 72.15,
-            "range_vs_adr": 0.641,
+            "range_today": 72.29,
+            "range_vs_adr": 0.643,
             "spike_flag": false,
-            "updated_at": "2026-12-07T23:04:10+09:00"
+            "updated_at": "2026-12-08T00:04:10+09:00"
           }
         }
       }
