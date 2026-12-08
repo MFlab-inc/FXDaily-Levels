@@ -1,41 +1,41 @@
 {
   "schema": "fxdaily-levels/rates/v1",
-  "as_of": "2026-12-07T09:51:00+09:00",
+  "as_of": "2026-12-08T09:46:00+09:00",
   "timezone": "Asia/Tokyo",
   "us2y": {
-    "date": "2026-12-04",
+    "date": "2026-12-07",
     "value": 4.79,
     "unit": "%",
     "source": "treasury_csv",
     "source_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2026.csv",
     "xml_check": {
       "status": "match",
-      "compared": 232,
+      "compared": 233,
       "mismatches": []
     },
-    "fetched_at": "2026-12-07T09:51:00+09:00",
+    "fetched_at": "2026-12-08T09:46:00+09:00",
     "stale": false,
-    "expected_date": "2026-12-04",
-    "required_date": "2026-12-04",
+    "expected_date": "2026-12-07",
+    "required_date": "2026-12-07",
     "fresh": true
   },
   "jp2y": {
-    "date": "2026-12-04",
-    "value": 1.852,
+    "date": "2026-12-07",
+    "value": 1.858,
     "unit": "%",
     "source": "mof_jgbcm_csv",
     "source_url": "https://www.mof.go.jp/jgbs/reference/interest_rate/jgbcm.csv",
     "published_hint": "翌営業日午前9時30分頃（財務省FAQ）",
-    "last_modified": "Sun, 06 Dec 2026 23:30:12 GMT",
-    "fetched_at": "2026-12-07T09:51:00+09:00",
+    "last_modified": "Mon, 07 Dec 2026 23:30:14 GMT",
+    "fetched_at": "2026-12-08T09:46:00+09:00",
     "stale": false,
-    "expected_date": "2026-12-04",
-    "required_date": "2026-12-04",
+    "expected_date": "2026-12-07",
+    "required_date": "2026-12-07",
     "fresh": true
   },
   "spread": {
-    "date": "2026-12-04",
-    "value": 2.938,
+    "date": "2026-12-07",
+    "value": 2.932,
     "unit": "%pt",
     "definition": "米2年 − 日2年（両方に値がある日だけ）"
   },
@@ -43,25 +43,25 @@
     "unit": "bp",
     "business_days": 5,
     "us": {
-      "value_bp": 10,
-      "date": "2026-12-04",
-      "base_date": "2026-11-27",
+      "value_bp": 5,
+      "date": "2026-12-07",
+      "base_date": "2026-11-30",
       "value": 4.79,
-      "base_value": 4.69
+      "base_value": 4.74
     },
     "jp": {
-      "value_bp": 9.1,
-      "date": "2026-12-04",
-      "base_date": "2026-11-27",
-      "value": 1.852,
-      "base_value": 1.761
+      "value_bp": 5.4,
+      "date": "2026-12-07",
+      "base_date": "2026-11-30",
+      "value": 1.858,
+      "base_value": 1.804
     },
     "spread": {
-      "value_bp": 0.9,
-      "date": "2026-12-04",
-      "base_date": "2026-11-27",
-      "value": 2.938,
-      "base_value": 2.929
+      "value_bp": -0.4,
+      "date": "2026-12-07",
+      "base_date": "2026-11-30",
+      "value": 2.932,
+      "base_value": 2.936
     }
   },
   "judgment": {
@@ -71,9 +71,9 @@
     "rule": "金利差（米2年 − 日2年。両方に値がある日だけ）の5営業日差が −10bp 以下なら「円高方向」、+10bp 以上なら「円安方向」、その間は「はっきりしない」（境界を含む）。米・日のどちらかが最新でない／取得できていないときは「判定できません」",
     "basis": {
       "metric": "金利差の5営業日差",
-      "value_bp": 0.9,
-      "date": "2026-12-04",
-      "base_date": "2026-11-27"
+      "value_bp": -0.4,
+      "date": "2026-12-07",
+      "base_date": "2026-11-30"
     },
     "reason": null
   },
@@ -83,7 +83,7 @@
     "errors": [],
     "retry_expected": false,
     "retry_note": "取得・照合の問題はなく、米・日とも最新。再試行は不要",
-    "run_url": "https://github.com/MFlab-inc/FXDaily-Levels/actions/runs/47725089248"
+    "run_url": "https://github.com/MFlab-inc/FXDaily-Levels/actions/runs/47956670036"
   },
   "calendar_source": "cao_live+bundled",
   "citations": {
