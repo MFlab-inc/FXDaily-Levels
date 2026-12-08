@@ -1,6 +1,6 @@
 {
   "schema": "fxdaily-levels/risk/v1",
-  "as_of": "2026-12-09T00:06:14+09:00",
+  "as_of": "2026-12-09T08:35:51+09:00",
   "timezone": "Asia/Tokyo",
   "vix": {
     "date": "2026-12-07",
@@ -24,7 +24,7 @@
     "source": {
       "url": "https://cdn-api.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
       "last_modified": "Tue, 08 Dec 2026 02:11:03 GMT",
-      "fetched_at": "2026-12-08T11:34:38+09:00"
+      "fetched_at": "2026-12-09T08:35:51+09:00"
     },
     "history": [
       {
@@ -305,23 +305,18 @@
   },
   "trial": {
     "note": "rates_vol は米国債の値動き（MOVE の代わり）。swing-flow の記事が 2026-11-06 から使っている（scripts/risk_self.py。risk/SPEC.md 7-1・10節）。キーの trial は導入時の試し運転の名残で、名前は変えない。",
-    "fetched_at": "2026-12-08T11:34:38+09:00",
-    "attempts": 12,
-    "attempts_for": "us:2026-12-07",
+    "fetched_at": "2026-12-09T08:35:51+09:00",
+    "attempts": 1,
+    "attempts_for": "us:2026-12-08",
     "rates_vol": {
-      "date": "2026-12-07",
-      "rank_pct": 96,
-      "count_le": 242,
+      "date": "2026-12-08",
+      "rank_pct": 95.6,
+      "count_le": 241,
       "window": 252,
-      "window_start": "2025-12-04",
+      "window_start": "2025-12-05",
       "threshold_pct": 80,
       "over_threshold": true,
       "history": [
-        {
-          "date": "2026-09-10",
-          "rank_pct": 84.5,
-          "value": 4.77
-        },
         {
           "date": "2026-09-11",
           "rank_pct": 83.3,
@@ -616,9 +611,14 @@
           "date": "2026-12-07",
           "rank_pct": 96,
           "value": 6.42
+        },
+        {
+          "date": "2026-12-08",
+          "rank_pct": 95.6,
+          "value": 6.39
         }
       ],
-      "value": 6.42,
+      "value": 6.39,
       "unit": "bp",
       "lookback": 20,
       "tenors": [
@@ -635,7 +635,7 @@
     "status": "ok",
     "errors": [],
     "warnings": [],
-    "run_url": "https://github.com/MFlab-inc/FXDaily-Levels/actions/runs/48089351837"
+    "run_url": "https://github.com/MFlab-inc/FXDaily-Levels/actions/runs/48188176492"
   },
   "citations": {
     "vix": "出典：Cboe「VIX Index Historical Data」（https://www.cboe.com/tradable_products/vix/vix_historical_data）の日次終値。過去1年（252営業日）での順位はMFlab-inc／FXDaily-Levelsが計算",
