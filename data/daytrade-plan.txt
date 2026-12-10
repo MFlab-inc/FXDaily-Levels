@@ -1,32 +1,32 @@
 # デイトレプラン（自動生成）
-plan_date: 2026-12-10 / run: status（直近の設計: 設計3） / 設計: 2026-12-10 22:06 / 状態更新: 2026-12-11 01:06 / 有効期限: 2026-12-11 03:00
+plan_date: 2026-12-10 / run: status（直近の設計: 設計3） / 設計: 2026-12-10 22:06 / 状態更新: 2026-12-11 02:10 / 有効期限: 2026-12-11 03:00
 発注可否: 発注可（鮮度は20分以内）
 
 == 1. データ鮮度 ==
   Feed生成時刻と鮮度（基準: 生成から20分以内）
-    Intraday : intraday.json as_of 2026-12-11 01:05（1分前） ＝基準内
-    H1       : h1-bars.json as_of 2026-12-11 01:05（1分前） ＝基準内 ／ 最終確定足（開始）最古 2026-12-11 00:00・最新 2026-12-11 00:00
-    M15      : daytrade-context.json as_of 2026-12-11 01:05（1分前） ＝基準内 ／ 確定M15の最終足 最古 2026-12-11 00:45・最新 2026-12-11 00:45（M15の最終足は発注可否には使わない）
+    Intraday : intraday.json as_of 2026-12-11 02:05（5分前） ＝基準内
+    H1       : h1-bars.json as_of 2026-12-11 02:05（4分前） ＝基準内 ／ 最終確定足（開始）最古 2026-12-11 01:00・最新 2026-12-11 01:00
+    M15      : daytrade-context.json as_of 2026-12-11 02:05（4分前） ＝基準内 ／ 確定M15の最終足 最古 2026-12-11 01:45・最新 2026-12-11 01:45（M15の最終足は発注可否には使わない）
     Daily    : daily-levels.json as_of 2026-12-10 07:20 ／ 最終確定の営業日 session_date 2026-12-09（直近に確定した営業日 2026-12-09） ＝基準内
   口座: A（daytrade） 本日の損失上限 9,154円（1.5%） ／ B（swing_daytrade） 本日の損失上限 70,238円（1.5%）
 
 == 2. 候補（3件。順位は 方向の強さ → 銘柄の優先 → RR）==
 [1] 売り EURJPY 型A  MTF 3/3 Down（月・週・日 ↓↓↓）
-    Entry帯 175.098〜175.120（最悪Entry 175.098） ／ 現在値 174.524 距離 57.4pips（H1 ATR14 21.7pips、ADR消化 113.4%・残り 0pips） ／ 有効期限 2026-12-11 03:00
+    Entry帯 175.098〜175.120（最悪Entry 175.098） ／ 現在値 174.492 距離 60.6pips（H1 ATR14 21.7pips、ADR消化 115.6%・残り 0pips） ／ 有効期限 2026-12-11 03:00
     A案(0.5×ATR): SL 175.210 TP1 174.850 ／ 損切り幅 11.2pips 利益幅 24.8pips RR 2.21 追加コスト上限 3.2pips（閾値 1.6） ／ 上限ロット A=0.27（往復手数料 274円） / B=2.09（往復手数料 2,117円）
     B案(1.0×ATR): 不採用（コスト不足）
     状態: 未到達 ／ 新規不可・停止: 翌1:00以降
     確認条件（執行時に本人が見る）: 帯に到達したあと、M15が基準価格（175.098）より下で陰線確定
 
 [2] 買い USDJPY 型A  MTF 3/3 Up（月・週・日 ↑↑↑）  ※過去の実績が悪い  同方向の印: JPY売り|USD買い
-    Entry帯 161.126〜161.141（最悪Entry 161.141） ／ 現在値 161.703 距離 56.2pips（H1 ATR14 15.1pips、ADR消化 124.9%・残り 0pips） ／ 有効期限 2026-12-11 03:00
+    Entry帯 161.126〜161.141（最悪Entry 161.141） ／ 現在値 161.488 距離 34.7pips（H1 ATR14 15.1pips、ADR消化 124.9%・残り 0pips） ／ 有効期限 2026-12-11 03:00
     A案(0.5×ATR): 不採用（SL幅不足）
     B案(1.0×ATR): SL 160.985 TP1 161.595 ／ 損切り幅 15.6pips 利益幅 45.4pips RR 2.91 追加コスト上限 8.8pips（閾値 1.6） ／ 上限ロット A=0.19（往復手数料 192円） / B=1.50（往復手数料 1,520円）
     状態: 未到達 ／ 新規不可・停止: 翌1:00以降
     確認条件（執行時に本人が見る）: 帯に到達したあと、M15が基準価格（161.141）より上で陽線確定
 
 [3] 買い USDJPY 型B  MTF 3/3 Up（月・週・日 ↑↑↑）  ※過去の実績が悪い  同方向の印: JPY売り|USD買い
-    Entry帯 161.161〜161.176（最悪Entry 161.176） ／ 現在値 161.703 距離 52.7pips（H1 ATR14 15.1pips、ADR消化 124.9%・残り 0pips） ／ 有効期限 2026-12-11 03:00
+    Entry帯 161.161〜161.176（最悪Entry 161.176） ／ 現在値 161.488 距離 31.2pips（H1 ATR14 15.1pips、ADR消化 124.9%・残り 0pips） ／ 有効期限 2026-12-11 03:00
     A案(0.5×ATR): 不採用（SL幅不足）
     B案(1.0×ATR): SL 161.020 TP1 161.595 ／ 損切り幅 15.6pips 利益幅 41.9pips RR 2.69 追加コスト上限 7.4pips（閾値 1.6） ／ 上限ロット A=0.19（往復手数料 192円） / B=1.50（往復手数料 1,520円）
     状態: 未到達 ／ 新規不可・停止: 翌1:00以降
@@ -69,18 +69,18 @@ plan_date: 2026-12-10 / run: status（直近の設計: 設計3） / 設計: 2026
   不採用の内訳（件数）: 方向根拠なし 0 ／ 届かない 18 ／ SL幅不足 5 ／ RR不足 3 ／ コスト不足 3 ／ ADR消化超過 0
     6分類に数えない理由: 基準水準なし 0 ／ 障害なし 0 ／ 入力欠落 0 ／ 同じ水準は到達済み 0
   型B（未成立。不採用に数えない）: AUDUSD（ブレイク後に価格がレンジ内へ戻り済み） ／ USDCAD（ブレイク後に価格がレンジ内へ戻り済み） ／ EURGBP（ブレイク後に価格がレンジ内へ戻り済み） ／ XAUUSD（ブレイク未成立（15:00開始以降のH1が終値でレンジ外に確定していない））
-  ボラの状態（risk-feed ok、生成 2026-12-11 01:04・2分前）:
-    USDJPY: 当日レンジ 0.969 ／ ADR比 1.223 ／ 急変フラグ false ／ 更新 01:04
-    EURUSD: 当日レンジ 0.01151 ／ ADR比 1.902 ／ 急変フラグ true ／ 更新 01:04
+  ボラの状態（risk-feed ok、生成 2026-12-11 01:59・11分前）:
+    USDJPY: 当日レンジ 0.969 ／ ADR比 1.223 ／ 急変フラグ false ／ 更新 01:59
+    EURUSD: 当日レンジ 0.01151 ／ ADR比 1.902 ／ 急変フラグ true ／ 更新 01:59
     GBPUSD: 未収録
-    AUDUSD: 当日レンジ 0.00757 ／ ADR比 1.374 ／ 急変フラグ false ／ 更新 01:04
+    AUDUSD: 当日レンジ 0.00853 ／ ADR比 1.548 ／ 急変フラグ true ／ 更新 01:59
     NZDUSD: 未収録
-    USDCAD: 当日レンジ 0.01142 ／ ADR比 1.655 ／ 急変フラグ true ／ 更新 01:04
+    USDCAD: 当日レンジ 0.01142 ／ ADR比 1.655 ／ 急変フラグ true ／ 更新 01:59
     USDCHF: 未収録
     EURJPY: 未収録
-    EURGBP: 当日レンジ 0.00251 ／ ADR比 0.9 ／ 急変フラグ false ／ 更新 01:04
-    XAUUSD: 当日レンジ 121.95 ／ ADR比 1.129 ／ 急変フラグ false ／ 更新 01:04
-  参考：既存ゲート（gate.state。2026-12-11 01:05 時点のスナップショット。停止判定には使わない）: USDJPY TRADE_OK ／ EURUSD TRADE_OK ／ GBPUSD TRADE_OK ／ AUDUSD TRADE_OK ／ NZDUSD TRADE_OK ／ USDCAD TRADE_OK ／ USDCHF TRADE_OK ／ EURJPY TRADE_OK ／ EURGBP TRADE_OK ／ XAUUSD TRADE_OK
+    EURGBP: 当日レンジ 0.00251 ／ ADR比 0.9 ／ 急変フラグ false ／ 更新 01:59
+    XAUUSD: 当日レンジ 125.15 ／ ADR比 1.158 ／ 急変フラグ false ／ 更新 01:59
+  参考：既存ゲート（gate.state。2026-12-11 02:05 時点のスナップショット。停止判定には使わない）: USDJPY TRADE_OK ／ EURUSD TRADE_OK ／ GBPUSD TRADE_OK ／ AUDUSD TRADE_OK ／ NZDUSD TRADE_OK ／ USDCAD TRADE_OK ／ USDCHF TRADE_OK ／ EURJPY TRADE_OK ／ EURGBP TRADE_OK ／ XAUUSD TRADE_OK
   参考：SL下限(b)なら通る案 2件（発注対象外）
 
 == 4. 価格根拠（Entry・SL・TP1 の元になった実在の水準）==
@@ -115,8 +115,8 @@ plan_date: 2026-12-10 / run: status（直近の設計: 設計3） / 設計: 2026
 
 == 7. 出典 ==
   MTF: mtf-feed.json 生成 2026-12-10 07:20 ／ data_base_date 2026-12-09 ／ status ok
-  Feed: intraday.json 2026-12-11 01:05 ／ h1-bars.json 2026-12-11 01:05 ／ daytrade-context.json 2026-12-11 01:05 ／ daily-levels.json 2026-12-10 07:20（session_date 2026-12-09）
-  H1: h1-bars.json の最終確定足（開始）最新 2026-12-11 00:00 ／ M15: daytrade-context.json の確定M15の最終足 最新 2026-12-11 00:45
-  カレンダー: economic-calendar.json as_of 2026-12-11 01:05 ／ date 2026-12-11 ／ Forex Factory calendar feed
-  risk-feed: https://mflab-inc.github.io/EA-Risk-Monitor/data/risk-feed.json generated_intraday 2026-12-11 01:04
+  Feed: intraday.json 2026-12-11 02:05 ／ h1-bars.json 2026-12-11 02:05 ／ daytrade-context.json 2026-12-11 02:05 ／ daily-levels.json 2026-12-10 07:20（session_date 2026-12-09）
+  H1: h1-bars.json の最終確定足（開始）最新 2026-12-11 01:00 ／ M15: daytrade-context.json の確定M15の最終足 最新 2026-12-11 01:45
+  カレンダー: economic-calendar.json as_of 2026-12-11 02:05 ／ date 2026-12-11 ／ Forex Factory calendar feed
+  risk-feed: https://mflab-inc.github.io/EA-Risk-Monitor/data/risk-feed.json generated_intraday 2026-12-11 01:59
   設計の履歴: 設計1 2026-12-10 07:22 ／ 設計2 2026-12-10 15:05 ／ 設計3 2026-12-10 22:06
