@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-10T14:24:12+09:00",
+  "as_of": "2026-12-10T14:35:31+09:00",
   "timezone": "Asia/Tokyo",
   "note": "事実データと機械判定のみ。売買推奨は含まない。gateはイベント時間ルール(config/daytrade-rules.json)による判定。",
   "rules_summary": {
@@ -39,7 +39,7 @@
       "gate": {
         "state": "NO_DATA",
         "reasons": [
-          "The operation was aborted due to timeout"
+          "HTTP 500 (twelvedata:M5:EUR/USD)"
         ],
         "warnings": [],
         "next_gated_event": null
@@ -50,7 +50,7 @@
       "gate": {
         "state": "NO_DATA",
         "reasons": [
-          "The operation was aborted due to timeout"
+          "HTTP 500 (twelvedata:M5:GBP/USD)"
         ],
         "warnings": [],
         "next_gated_event": null
@@ -61,7 +61,7 @@
       "gate": {
         "state": "NO_DATA",
         "reasons": [
-          "The operation was aborted due to timeout"
+          "HTTP 500 (twelvedata:M5:EUR/JPY)"
         ],
         "warnings": [],
         "next_gated_event": null
@@ -72,7 +72,7 @@
       "gate": {
         "state": "NO_DATA",
         "reasons": [
-          "The operation was aborted due to timeout"
+          "HTTP 500 (twelvedata:M5:AUD/USD)（1実行あたりのリトライ上限に到達したため再試行せず）"
         ],
         "warnings": [],
         "next_gated_event": null
@@ -83,7 +83,7 @@
       "gate": {
         "state": "NO_DATA",
         "reasons": [
-          "HTTP 502 (twelvedata:M5:EUR/GBP)（1実行あたりのリトライ上限に到達したため再試行せず）"
+          "HTTP 500 (twelvedata:M5:EUR/GBP)（1実行あたりのリトライ上限に到達したため再試行せず）"
         ],
         "warnings": [],
         "next_gated_event": null
@@ -94,7 +94,7 @@
       "gate": {
         "state": "NO_DATA",
         "reasons": [
-          "The operation was aborted due to timeout"
+          "HTTP 500 (twelvedata:M5:USD/CAD)（1実行あたりのリトライ上限に到達したため再試行せず）"
         ],
         "warnings": [],
         "next_gated_event": null
@@ -105,7 +105,7 @@
       "gate": {
         "state": "NO_DATA",
         "reasons": [
-          "The operation was aborted due to timeout"
+          "HTTP 500 (twelvedata:M5:USD/CHF)（1実行あたりのリトライ上限に到達したため再試行せず）"
         ],
         "warnings": [],
         "next_gated_event": null
@@ -116,7 +116,7 @@
       "gate": {
         "state": "NO_DATA",
         "reasons": [
-          "The operation was aborted due to timeout"
+          "HTTP 500 (twelvedata:M5:NZD/USD)（1実行あたりのリトライ上限に到達したため再試行せず）"
         ],
         "warnings": [],
         "next_gated_event": null
@@ -127,7 +127,7 @@
       "gate": {
         "state": "NO_DATA",
         "reasons": [
-          "HTTP 502 (twelvedata:M5:AUD/NZD)（1実行あたりのリトライ上限に到達したため再試行せず）"
+          "HTTP 500 (twelvedata:M5:AUD/NZD)（1実行あたりのリトライ上限に到達したため再試行せず）"
         ],
         "warnings": [],
         "next_gated_event": null
@@ -138,7 +138,7 @@
       "gate": {
         "state": "NO_DATA",
         "reasons": [
-          "HTTP 502 (twelvedata:M5:XAU/USD)（1実行あたりのリトライ上限に到達したため再試行せず）"
+          "HTTP 500 (twelvedata:M5:XAU/USD)（1実行あたりのリトライ上限に到達したため再試行せず）"
         ],
         "warnings": [],
         "next_gated_event": null
@@ -149,7 +149,7 @@
       "gate": {
         "state": "NO_DATA",
         "reasons": [
-          "The operation was aborted due to timeout"
+          "HTTP 500 (twelvedata:M5:WTI/USD)（1実行あたりのリトライ上限に到達したため再試行せず）"
         ],
         "warnings": [],
         "next_gated_event": null
@@ -158,16 +158,16 @@
   },
   "errors": [
     "USDJPY: The operation was aborted due to timeout",
-    "EURUSD: The operation was aborted due to timeout",
-    "GBPUSD: The operation was aborted due to timeout",
-    "EURJPY: The operation was aborted due to timeout",
-    "AUDUSD: The operation was aborted due to timeout",
-    "EURGBP: HTTP 502 (twelvedata:M5:EUR/GBP)（1実行あたりのリトライ上限に到達したため再試行せず）",
-    "USDCAD: The operation was aborted due to timeout",
-    "USDCHF: The operation was aborted due to timeout",
-    "NZDUSD: The operation was aborted due to timeout",
-    "AUDNZD: HTTP 502 (twelvedata:M5:AUD/NZD)（1実行あたりのリトライ上限に到達したため再試行せず）",
-    "XAUUSD: HTTP 502 (twelvedata:M5:XAU/USD)（1実行あたりのリトライ上限に到達したため再試行せず）",
-    "USOIL: The operation was aborted due to timeout"
+    "EURUSD: HTTP 500 (twelvedata:M5:EUR/USD)",
+    "GBPUSD: HTTP 500 (twelvedata:M5:GBP/USD)",
+    "EURJPY: HTTP 500 (twelvedata:M5:EUR/JPY)",
+    "AUDUSD: HTTP 500 (twelvedata:M5:AUD/USD)（1実行あたりのリトライ上限に到達したため再試行せず）",
+    "EURGBP: HTTP 500 (twelvedata:M5:EUR/GBP)（1実行あたりのリトライ上限に到達したため再試行せず）",
+    "USDCAD: HTTP 500 (twelvedata:M5:USD/CAD)（1実行あたりのリトライ上限に到達したため再試行せず）",
+    "USDCHF: HTTP 500 (twelvedata:M5:USD/CHF)（1実行あたりのリトライ上限に到達したため再試行せず）",
+    "NZDUSD: HTTP 500 (twelvedata:M5:NZD/USD)（1実行あたりのリトライ上限に到達したため再試行せず）",
+    "AUDNZD: HTTP 500 (twelvedata:M5:AUD/NZD)（1実行あたりのリトライ上限に到達したため再試行せず）",
+    "XAUUSD: HTTP 500 (twelvedata:M5:XAU/USD)（1実行あたりのリトライ上限に到達したため再試行せず）",
+    "USOIL: HTTP 500 (twelvedata:M5:WTI/USD)（1実行あたりのリトライ上限に到達したため再試行せず）"
   ]
 }
