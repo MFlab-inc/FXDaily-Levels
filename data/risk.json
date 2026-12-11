@@ -1,13 +1,13 @@
 {
   "schema": "fxdaily-levels/risk/v1",
-  "as_of": "2026-12-11T11:22:19+09:00",
+  "as_of": "2026-12-11T11:32:23+09:00",
   "timezone": "Asia/Tokyo",
   "vix": {
-    "date": "2026-12-09",
-    "rank_pct": 80.6,
-    "count_le": 203,
+    "date": "2026-12-10",
+    "rank_pct": 94.4,
+    "count_le": 238,
     "window": 252,
-    "window_start": "2025-12-09",
+    "window_start": "2025-12-10",
     "threshold_pct": 70,
     "over_threshold": true,
     "excluded_closed_days": [
@@ -23,14 +23,10 @@
     "warnings": [],
     "source": {
       "url": "https://cdn-api.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
-      "last_modified": "Thu, 10 Dec 2026 02:11:03 GMT",
-      "fetched_at": "2026-12-11T11:22:19+09:00"
+      "last_modified": "Fri, 11 Dec 2026 02:21:03 GMT",
+      "fetched_at": "2026-12-11T11:32:23+09:00"
     },
     "history": [
-      {
-        "date": "2026-09-16",
-        "rank_pct": 58.3
-      },
       {
         "date": "2026-09-17",
         "rank_pct": 14.7
@@ -266,6 +262,10 @@
       {
         "date": "2026-12-09",
         "rank_pct": 80.6
+      },
+      {
+        "date": "2026-12-10",
+        "rank_pct": 94.4
       }
     ]
   },
@@ -299,8 +299,8 @@
   },
   "trial": {
     "note": "rates_vol は米国債の値動き（MOVE の代わり）。swing-flow の記事が 2026-11-06 から使っている（scripts/risk_self.py。risk/SPEC.md 7-1・10節）。キーの trial は導入時の試し運転の名残で、名前は変えない。",
-    "fetched_at": "2026-12-11T11:22:19+09:00",
-    "attempts": 9,
+    "fetched_at": "2026-12-11T11:32:23+09:00",
+    "attempts": 10,
     "attempts_for": "us:2026-12-10",
     "rates_vol": {
       "date": "2026-12-10",
@@ -629,7 +629,7 @@
     "status": "ok",
     "errors": [],
     "warnings": [],
-    "run_url": "https://github.com/MFlab-inc/FXDaily-Levels/actions/runs/48697562478"
+    "run_url": "https://github.com/MFlab-inc/FXDaily-Levels/actions/runs/48698897945"
   },
   "citations": {
     "vix": "出典：Cboe「VIX Index Historical Data」（https://www.cboe.com/tradable_products/vix/vix_historical_data）の日次終値。過去1年（252営業日）での順位はMFlab-inc／FXDaily-Levelsが計算",
