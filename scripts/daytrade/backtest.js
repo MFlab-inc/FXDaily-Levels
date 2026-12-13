@@ -70,7 +70,10 @@ function planDates(nowMs, windowDays) {
 }
 
 // evaluateImpl は試験用に差し替えられる（既定はライブと同じ evaluate）。呼び出しは evaluateImpl(ctx, setup, { t, slot, slFloor, obstacle })
-function runBacktest({ barsByCode, rowsByCode, nowMs, windowDays = 365, thresholds, onProgress = () => {}, evaluateImpl = evaluate, slFloor = "reject", obstacle = "both" }) {
+// onTrade・candFilter は探索用（explore.js）の差し込み口。どちらも省略（null）なら、今までの計算とまったく同じ（records・stats も同じ）。
+//   onTrade({ record, rec, res, pair, scheme, x, sim, D, expires, bars, slFloor, obstacle }) … records に1件足すたびに呼ぶ（取引明細の材料。record は足した値そのもの）
+//   candFilter({ pair, setup, res, ctx, meta, t, slot }) … false を返した候補は、評価の結果から外す（無かったことにする。『条件を足した場合』の試算用）
+function runBacktest({ barsByCode, rowsByCode, nowMs, windowDays = 365, thresholds, onProgress = () => {}, evaluateImpl = evaluate, slFloor = "reject", obstacle = "both", onTrade = null, candFilter = null }) {
   if (!SL_FLOOR_MODES.some((m) => m.id === slFloor)) throw new Error(`runBacktest: slFloor は 'reject' か 'widen' です（${String(slFloor)}）`);
   if (!OBSTACLE_DEFS.some((o) => o.id === obstacle)) throw new Error(`runBacktest: obstacle は 'both' か 'forward' です（${String(obstacle)}）`);
   const hist = createHistory({ barsByCode, rowsByCode, thresholds });
@@ -89,7 +92,7 @@ function runBacktest({ barsByCode, rowsByCode, nowMs, windowDays = 365, threshol
         const ctx = { ...r.ctx, direction: symbolDirection(r.ctx.mtfJson, pair.code, mtfSt) };
         stats.evaluations++;
         const res = evaluateImpl(ctx, setup, { t: ev.t, slot: ev.slot, slFloor, obstacle });
-        if (res.outcome === "candidate") cands.push({ pair, res, meta: r.meta, t: ev.t, slot: ev.slot, ctx });
+        if (res.outcome === "candidate" && (!candFilter || candFilter({ pair, setup, res, ctx, meta: r.meta, t: ev.t, slot: ev.slot }))) cands.push({ pair, res, meta: r.meta, t: ev.t, slot: ev.slot, ctx });
       }
     }
     if (ev.kind === "design") stats.designs++; else stats.adds++;
@@ -147,7 +150,9 @@ function runBacktest({ barsByCode, rowsByCode, nowMs, windowDays = 365, threshol
       for (const s of SCHEMES) {
         const x = res.schemes[s.name];
         if (!x.pass) continue;
-        records.push(recordOf({ rec, res, pair, s, x, sim, D, expires, slFloor, obstacle }));
+        const record = recordOf({ rec, res, pair, s, x, sim, D, expires, slFloor, obstacle });
+        records.push(record);
+        if (onTrade) onTrade({ record, rec, res, pair, scheme: s, x, sim, D, expires, bars, slFloor, obstacle });
       }
     }
     stats.dates++;

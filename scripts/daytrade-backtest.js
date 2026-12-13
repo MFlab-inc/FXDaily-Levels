@@ -1,8 +1,9 @@
 "use strict";
 /**
  * バックテスト（仕様 6-2）。手動実行だけ（自動では動かさない）。
- *   node scripts/daytrade-backtest.js [--no-fetch] [--window-days=365] [--now=<ISO>] [--data-dir=<dir>] [--no-guard] [--no-risk-feed] [--spacing-ms=3000] [--dry-run]
+ *   node scripts/daytrade-backtest.js [--no-fetch] [--window-days=365] [--now=<ISO>] [--data-dir=<dir>] [--no-guard] [--no-risk-feed] [--spacing-ms=3000] [--dry-run] [--no-explore]
  *   --dry-run … 何も書かない（H1履歴の保存も、結果の .md / .csv も）。件数だけ表示する
+ *   --no-explore … 手法探索（型C・型Bの『だまし』を除く試算。data/daytrade/backtest-explore-<日付>.md）を走らせない（取引明細 backtest-trades-<日付>.csv は既存の型A・型Bの分だけ出す）
  * 1) H1履歴 data/history/h1-<銘柄>.csv が無い銘柄だけ Twelve Data から取得して保存する（既にあれば再取得しない）。
  *    1分あたり55回を超えないよう、1銘柄ずつ約3秒おき（毎分20回前後、直近60秒で30回まで）。環境変数 TWELVE_DATA_API_KEY。
  *    GitHub Actions 上では、他の Daily / Intraday が動いている間と、その起動分は避ける（mtf/lib/guard.js）。
@@ -10,13 +11,16 @@
  *    data/daytrade/backtest-<日付>.md と .csv に出す。SL下限方式 (a) 現行（10pips未満は不採用）と (b) 10pips下限で広げて採用、
  *    障害の定義 (a) 現行（日次レベル7本＋H1高値群・安値群の両方）と (b) 日次レベル7本＋進行方向側の群だけ、
  *    の2×2の4通りを同じ入力で計算して並べる（ライブの規則は (a)(a) のまま）。
+ * 3) 取引明細 data/daytrade/backtest-trades-<日付>.csv（1案1行）と、手法探索の要約 data/daytrade/backtest-explore-<日付>.md（数字だけ）も出す
+ *    （explore.js・explore-report.js。バックテスト専用で、ライブの生成器・並行記録・通知・log.csv には一切つながない。既存の集計の数字は変わらない）。
  */
 const fs = require("fs");
 const path = require("path");
 const { parseArgs, repoRoot, dataDir: defaultDataDir } = require("./daytrade/cli");
 const { PAIRS } = require("./daytrade/pairs");
 const H = require("./daytrade/h1history");
-const { runBacktestModes, aggregate, floorBreakdown, obstacleBreakdown, planDates } = require("./daytrade/backtest");
+const { aggregate, floorBreakdown, obstacleBreakdown, planDates } = require("./daytrade/backtest");
+const { runWithExplore } = require("./daytrade/explore-report");
 const { toCsv, toMarkdown } = require("./daytrade/report");
 const { REGIME } = require("./daytrade/histctx");
 const { fetchRiskFeed } = require("./daytrade/riskfeed");
@@ -92,17 +96,22 @@ async function main(argv = process.argv.slice(2), env = process.env, io = { log:
   }
 
   // 4) 実行・出力
-  const { records, stats, statsByMode } = runBacktestModes({ barsByCode, rowsByCode, nowMs, windowDays, thresholds });
-  const rows = aggregate(records);
   const day = jstIso(nowMs).slice(0, 10);
+  const run = runWithExplore({ barsByCode, rowsByCode, nowMs, windowDays, thresholds, explore: !args["no-explore"] });
+  const { records, stats, statsByMode } = run;
+  const rows = aggregate(records);
   const md = toMarkdown(rows, { nowMs, window: { first: stats.first, last: stats.last }, stats, statsByMode, floorRows: floorBreakdown(records), obstacleRows: obstacleBreakdown(records), history, regimeSource, noMtf });
   if (!args["dry-run"]) {
     store.writeAll(dataDir, [
       { file: path.join("daytrade", `backtest-${day}.md`), content: md },
       { file: path.join("daytrade", `backtest-${day}.csv`), content: toCsv(rows) },
+      { file: path.join("daytrade", `backtest-trades-${day}.csv`), content: run.tradesCsv },
+      ...(run.md ? [{ file: path.join("daytrade", `backtest-explore-${day}.md`), content: run.md }] : []),
     ]);
   }
+  const ex = run.explore;
   io.log(`[backtest] 完了${args["dry-run"] ? "（--dry-run: 何も書いていません）" : ""}: 案 ${records.length}件（SL下限方式 × 障害の定義 の4方式の合計。A案・B案を別に数える）、設計 ${stats.designs}回、型B追加の出来事 ${stats.adds}回、評価 ${stats.evaluations}件（1方式あたり）${args["dry-run"] ? "" : ` → data/daytrade/backtest-${day}.md / .csv`}`);
+  io.log(`[backtest] 取引明細 ${run.tradeRows.length}行${ex ? `（既存の型A・型B ${run.baseRows.length}、型C ${ex.typeC.rows.length}、型Bの試算 ${ex.typeB.map((x) => `${x.variant.id} ${x.rows.length}`).join("・")}。型Cの考え ${ex.typeC.stats.events}件）` : "（既存の型A・型Bだけ。--no-explore）"}${args["dry-run"] ? "" : ` → data/daytrade/backtest-trades-${day}.csv${run.md ? ` / backtest-explore-${day}.md` : ""}`}`);
   return { records, rows, stats, statsByMode };
 }
 

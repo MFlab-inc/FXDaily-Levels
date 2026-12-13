@@ -138,7 +138,7 @@ function createHistory({ barsByCode, rowsByCode, thresholds = REGIME }) {
         rates: { USDJPY: priceOf("USDJPY"), USDCAD: priceOf("USDCAD"), USDCHF: priceOf("USDCHF"), GBPUSD: priceOf("GBPUSD") },
         accounts: {}, riskPct: null,
       },
-      meta: { asOf, planDate, vol: regimeAt(series(pair.code), idx, thresholds), dailyOk },
+      meta: { asOf, planDate, vol: regimeAt(series(pair.code), idx, thresholds), dailyOk, adr20 }, // adr20: 日足の直近20セッションの平均値幅（価格単位。探索用に外へ出す。計算は今までと同じ）
     };
   }
   return { ctxAt, structure };
