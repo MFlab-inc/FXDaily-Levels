@@ -95,7 +95,7 @@ function excursionOf(bars, i0, i1, side, entry, pip) {
   return { mae_pips: mae / pip, mfe_pips: mfe / pip };
 }
 
-// 型B『だまし』: 約定した足から決済した足まで（SL なら SL の足まで）に、H1 終値が東京レンジの内側へ戻った足の数。
+// 型B『だまし』: H1 終値が東京レンジの内側へ戻った足の数（i0〜i1 の足の終値を数える）。
 // 『内側』= ブレイクした側のレンジ端を超えて戻した終値（売り＝終値がレンジ安値以上、買い＝終値がレンジ高値以下）
 function insideCloses(bars, i0, i1, side, tokyo) {
   let n = 0;
@@ -104,6 +104,12 @@ function insideCloses(bars, i0, i1, side, tokyo) {
     if (side === "sell" ? c - tokyo.low > -N.EPS : tokyo.high - c > -N.EPS) n++;
   }
   return n;
+}
+
+// 依頼は『到達してから SL までの間に H1 終値が内側へ戻ったか』。足の終値は足の終わりに確定するので、SL・利確で決済した足の終値は決済の後（『間』の外）。
+// そのため SL・利確の案は、約定した足から決済の1つ手前の足まで（SL が約定した足で当たれば0本）。時間切れは最終足の終値で決済するので、最終足まで数える（Q113）
+function fakeoutCloses(bars, i0, i1, firstHit, side, tokyo) {
+  return insideCloses(bars, i0, firstHit === "未決" ? i1 : i1 - 1, side, tokyo);
 }
 
 const resultOf = (reached, firstHit, tpKind) => (reached !== "到達" ? "未到達" : firstHit === "TP1" ? tpKind : firstHit === "SL" ? "SL" : "時間切れ");
@@ -143,7 +149,7 @@ function rowFromBacktest(p, { runDate, split, variant = "base" }) {
     ...excursionOf(bars, i0, i1, res.side, entry, pair.pip),
   });
   if (res.setup === "B" && base.tokyo_high !== undefined) {
-    const n = insideCloses(bars, i0, i1, res.side, { high: base.tokyo_high, low: base.tokyo_low });
+    const n = fakeoutCloses(bars, i0, i1, record.first_hit, res.side, { high: base.tokyo_high, low: base.tokyo_low });
     Object.assign(base, { fakeout: n > 0 ? 1 : 0, fakeout_closes: n });
   }
   return base;
@@ -190,8 +196,10 @@ function runTypeBVariants({ barsByCode, rowsByCode, nowMs, windowDays, threshold
 // ---- 型C『水準背負い』----
 // 約定は成行（設計の時刻の現在値＝直前に確定した H1 の終値 [Q27] で入ったとみなす）。次の足（設計の時刻に始まる足）から先を判定する。
 // 判定の順序は fill.js の出口の規則と同じ（同一足に SL と利確が両方入れば SL 先。SL の始値ギャップは始値で損切り、利確は利確の価格）。有効期限（翌3:00）まで決着しなければ最終足の終値で決済した扱い（時間切れ）。
-function walkMarket({ side, sl, tp, bars, i0, expires }) {
+// at を渡すと、その時刻に始まる足があるときだけ判定する（足が欠けていれば null。欠けた足の次の足から判定しない）
+function walkMarket({ side, sl, tp, bars, i0, expires, at }) {
   if (i0 >= bars.length || bars[i0].t >= expires) return null;
+  if (at !== undefined && bars[i0].t !== at) return null;
   const sell = side === "sell";
   const res = { first_hit: "未決", hit_at: null, same_bar: false, gap: false, exit_price: null, bars_held: 0 };
   let last = i0;
@@ -210,6 +218,19 @@ function walkMarket({ side, sl, tp, bars, i0, expires }) {
   if (res.first_hit === "未決") res.exit_price = bars[last].c;
   res.bars_held = last - i0;
   return res;
+}
+
+// TP1: 現在値から進行方向で最初の障害（日次レベル7本・H1の群の両方＝障害の定義 (a)）の手前。evaluate() と同じ置き方（手前の幅を空け、0.5pip 単位に Entry 側へ丸め）。
+// ティックで EPS つきに比べる（価格のティック換算には浮動小数点の誤差が乗る）。障害が無い・利益幅が0以下なら null（Q102）
+function tp1TicksOf({ side, price, daily, groups, pair }) {
+  const ob = firstObstacle(side, price, daily, groups, "both");
+  if (!ob) return null;
+  const sell = side === "sell";
+  const marginT = tpMarginPips(pair) * N.ticksPerPip(pair);
+  const obT = N.toTicks(ob.price, pair);
+  const tpT = sell ? N.ceilTo(obT + marginT) : N.floorTo(obT - marginT);
+  const profitT = (sell ? 1 : -1) * (N.toTicks(price, pair) - tpT);
+  return N.gt(profitT, 0) ? tpT : null;
 }
 
 function runTypeC({ barsByCode, rowsByCode, nowMs, windowDays = 365, thresholds, runDate, split, onProgress = () => {} }) {
@@ -249,18 +270,15 @@ function runTypeC({ barsByCode, rowsByCode, nowMs, windowDays = 365, thresholds,
         const tpPip = N.ticksPerPip(pair);
         const atrT = N.toTicks(ctx.atr, pair), LT = N.toTicks(level.price, pair), PT = N.toTicks(ctx.price, pair);
         const sgn = sell ? 1 : -1;
-        // TP1: 現在値から進行方向で最初の障害（日次レベル7本・H1の群）の手前。evaluate() と同じ置き方（0.5pip 単位に Entry 側へ丸め）
-        const ob = firstObstacle(side, ctx.price, ctx.daily, ctx.groups, "both");
-        const marginT = tpMarginPips(pair) * tpPip;
-        const tp1T = ob ? (sell ? N.ceilTo(N.toTicks(ob.price, pair) + marginT) : N.floorTo(N.toTicks(ob.price, pair) - marginT)) : null;
+        const tp1T = tp1TicksOf({ side, price: ctx.price, daily: ctx.daily, groups: ctx.groups, pair });
         for (const s of C_SCHEMES) {
           const slT = sell ? N.ceilTo(LT + s.k * atrT) : N.floorTo(LT - s.k * atrT); // レベルの外側へ 0.5pip 単位に丸める
           const slPips = Math.abs(slT - PT) / tpPip;
           for (const rule of C_TP_RULES) {
             const tpT = rule.pips !== null ? PT - sgn * rule.pips * tpPip : tp1T;
             const profitPips = tpT === null ? null : (sgn * (PT - tpT)) / tpPip;
-            if (tpT === null || !(profitPips > 0)) { stats.tp1None++; continue; }
-            const sim = walkMarket({ side, sl: N.fromTicks(slT, pair), tp: N.fromTicks(tpT, pair), bars, i0, expires });
+            if (tpT === null || !N.gt(profitPips, 0)) { stats.tp1None++; continue; }
+            const sim = walkMarket({ side, sl: N.fromTicks(slT, pair), tp: N.fromTicks(tpT, pair), bars, i0, expires, at: t });
             if (!sim) { stats.noBars++; continue; }
             const entry = ctx.price, slP = N.fromTicks(slT, pair), tpP = N.fromTicks(tpT, pair);
             const gross = (sgn * (entry - sim.exit_price)) / pair.pip;
@@ -319,5 +337,5 @@ function runExplore({ barsByCode, rowsByCode, nowMs, windowDays = 365, threshold
 
 module.exports = {
   C_PROX_PIPS, C_FROM_HOUR, C_TO_HOUR, C_SCHEMES, C_TP_RULES, TIME_WINDOWS, OTHER_WINDOW, MIN_REACHED, B_ADR_PCTS, B_VARIANTS, FIRST_HALF, SECOND_HALF, PERIODS, SCOPES,
-  isFx, makeSplit, makeRow, windowOfHour, nearestDaily, excursionOf, insideCloses, rowFromBacktest, createTradeCollector, closedOutsideTwice, filterOf, walkMarket, runTypeC, runTypeBVariants, runExplore, summarize, table,
+  isFx, makeSplit, makeRow, windowOfHour, nearestDaily, excursionOf, insideCloses, rowFromBacktest, createTradeCollector, closedOutsideTwice, filterOf, tp1TicksOf, fakeoutCloses, walkMarket, runTypeC, runTypeBVariants, runExplore, summarize, table,
 };

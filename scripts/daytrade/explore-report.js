@@ -13,7 +13,12 @@ const E = require("./explore");
  * ライブの出力（plan.txt/json・log.csv・shadow-log.csv・通知）には一切つながない。口座番号・残高は入らない（入力にも無い）。
  */
 
-const fx = (v, d) => (v === null || v === undefined || !Number.isFinite(v) ? "" : v.toFixed(d));
+// 固定小数。浮動小数点の誤差で -0.00 のようになる値は 0.00 にする
+const fx = (v, d) => {
+  if (v === null || v === undefined || !Number.isFinite(v)) return "";
+  const s = v.toFixed(d);
+  return /^-0(\.0+)?$/.test(s) ? s.slice(1) : s;
+};
 const hm = (ms) => (Number.isFinite(ms) ? jstIso(ms).slice(0, 16).replace("T", " ") : "");
 const flag = (v) => (v === null || v === undefined ? "" : v ? 1 : 0);
 
@@ -125,8 +130,8 @@ function exploreMarkdown({ runDate, split, baseRows, explore }) {
   L.push(`- 期間（計画日・平日 ${split.days}日）: 前半 ${split.first.from}〜${split.first.to}（${split.first.days}日）／後半 ${split.second.from}〜${split.second.to}（${split.second.days}日）。**どの数字も、全期間・前半・後半の3通りを出しています**（前半と後半で向きや大きさが違う数字は、期間による偏りの疑いがあります）。`);
   L.push(`- **${INSUFFICIENT}**: 到達（約定）が ${E.MIN_REACHED} 件に届かない区分は、案数・到達の件数だけを出して、率・R・pips は出していません。`);
   L.push("- **コスト込み**: 『グロス』はコスト0、『コスト込』は1取引あたり往復コストを引いた値です（決済通貨が USD の銘柄＝EURUSD・GBPUSD・AUDUSD・NZDUSD・XAUUSD は 1.2 pips、それ以外は 1.6 pips。既存のバックテストと同じ [Q30]）。どちらも常に並べて出しています。");
-  L.push("- 実現R＝損益÷SL幅（SL幅は約定価格からSLまで）。勝率＝利確先着÷到達（時間切れは勝ちに数えず、分母には入れる）。最大連敗は決済時刻順にコスト込pipsが負の連続。");
-  L.push("- **為替（XAUUSD を除く）と XAUUSD は別の表**にしています（XAUUSD は 1pip＝0.1ドルで、pips の大きさも件数の偏りも別なので、混ぜません）。");
+  L.push("- 実現R＝損益÷SL幅（SL幅は約定価格からSLまで）。勝率＝利確先着÷到達（時間切れは勝ちに数えず、分母には入れる）。最大連敗は決済時刻順にコスト込pipsが負の連続。**SL幅平均・利確幅平均は、案数（到達しなかった案も含む）の平均**です（実現R・pips・勝率は到達した案だけ）。型Cはすべて到達なので同じです。");
+  L.push("- **為替（XAUUSD を除く）と XAUUSD は混ぜません**（別の表。『だましの有無』と『参考』の表は『スコープ』の列で別の行）。XAUUSD は 1pip＝0.1ドルで、pips の大きさも件数の偏りも別だからです。");
   L.push("- 約定の考え方はすべてH1足の高安だけの近似です（足の中の順序は分かりません。同じ足に SL と利確が両方入った足は SL 先として数える）。");
   L.push("");
 
@@ -135,8 +140,8 @@ function exploreMarkdown({ runDate, split, baseRows, explore }) {
   L.push("");
   L.push(`**定義（仮の読み。Q99〜）**: 毎時00分（JST ${E.C_FROM_HOUR}〜${E.C_TO_HOUR - 1}時。9時台は新規を出さない規則に従って除く）に、直前に確定したH1の終値を『今の価格』とし、価格が7本の日次レベル（Pivot・R1・R2・S1・S2・前日高値・前日安値）のどれかの手前 **${E.C_PROX_PIPS}pips 以内** にあるとき、そのレベルを背にする向きで成行で入る（売り＝レベルの下・買い＝レベルの上）。向きは既存の型Aと同じMTF（日足・週足・月足）の向きの条件。SL＝そのレベルの外側＋係数×ATR（係数 0.5＝A案、1.0＝B案）を 0.5pip 単位に丸める。利確は固定 10／15／20 pips と TP1（最初の障害の手前）をそれぞれ別に集計。同じ計画日・銘柄・向き・レベルの考えは1回だけ数える。RR・コスト上限・SL≥10pips の門は掛けない（探索用なので、全部を数える）。`);
   L.push("");
-  L.push(`- 評価 ${cs.evaluations}件（銘柄 × 毎時）、MTFの向きなし ${cs.noDirection}件、近くにレベルなし ${cs.noNearLevel}件、新規を出さない時間 ${cs.blockedHour}件、同じ考えの2回目以降（数えない） ${cs.duplicates}件 → **考え ${cs.events}件**。`);
-  L.push(`- 取引（考え × A案・B案 × 利確4通り）${cs.trades}件。TP1 を置けない（進行方向に障害なし／利確幅が0以下）ため数えなかった ${cs.tp1None}件、有効期限までの足がなく数えなかった ${cs.noBars}件。`);
+  L.push(`- 件数（この2行は全期間の合計。前半・後半の取引数は下の表の『案数』）: 評価 ${cs.evaluations}件（銘柄 × 毎時）＝ MTFの向きなし ${cs.noDirection}件 ＋ 近くにレベルなし ${cs.noNearLevel}件 ＋ 同じ考えの2回目以降（数えない） ${cs.duplicates}件 ＋ **考え ${cs.events}件**。評価の前に除いたもの: 新規を出さない時間（9時台） ${cs.blockedHour}件、直前の足が無い（休場） ${Object.values(cs.skipped).reduce((a, b) => a + b, 0)}件。`);
+  L.push(`- 取引（考え × A案・B案 × 利確4通り）${cs.trades}件。TP1 を置けない（進行方向に障害なし／利確幅が0以下）ため数えなかった ${cs.tp1None}件、その時刻に始まる足が無い・有効期限までの足がなく数えなかった ${cs.noBars}件。`);
   L.push("");
 
   const ruleRows = [];
@@ -170,7 +175,7 @@ function exploreMarkdown({ runDate, split, baseRows, explore }) {
   L.push("");
   L.push("既存の型B（SL下限 (a)・障害 (a)＝ライブの規則）と、次の条件を足した場合を、A案・B案の別に並べます。条件に合わない候補は『無かったこと』にして、同じ手順で最後まで流した結果です（同じ計画日・銘柄・向きの別の版が代わりに通ることがあります）。");
   for (const v of E.B_VARIANTS) L.push(`- ${v.label}（\`${v.id}\`）`);
-  L.push("- 『だまし』＝約定した足から決済した足まで（足全体を使う近似）に、H1の終値が東京レンジの内側へ戻った足が1本でもあった（売り＝終値がレンジ安値以上、買い＝終値がレンジ高値以下）。到達した案のうち、だましがあった案の数と割合を『だまし』列に出しています。");
+  L.push("- 『だまし』＝約定してから SL までの間に、H1の終値が東京レンジの内側へ戻った足が1本でもあった（売り＝終値がレンジ安値以上、買い＝終値がレンジ高値以下）。終値は足の終わりに確定するので、SL・利確で決済した足の終値は『間』に入れず、約定した足から決済の1つ手前の足までを数えます（SL が約定した足で当たれば0本）。時間切れは最終足まで。到達した案のうち、だましがあった案の数と割合を『だまし』列に出しています。");
   L.push("");
   const bBase = select(baseRows, (r) => r.setup === "B", (r) => r.sl_floor === BASE_FLOOR && r.obstacle === BASE_OBS);
   const conds = [{ id: "base", label: "現行の型B", rows: bBase }, ...explore.typeB.map((x) => ({ id: x.variant.id, label: x.variant.label, rows: x.rows }))];
@@ -254,4 +259,4 @@ function runWithExplore({ barsByCode, rowsByCode, nowMs, windowDays = 365, thres
   };
 }
 
-module.exports = { runWithExplore, TRADE_COLUMNS, TRADE_HEADER, tradesToCsv, exploreMarkdown, INSUFFICIENT };
+module.exports = { fx, runWithExplore, TRADE_COLUMNS, TRADE_HEADER, tradesToCsv, exploreMarkdown, INSUFFICIENT };

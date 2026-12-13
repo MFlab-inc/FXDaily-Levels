@@ -96,6 +96,41 @@ test("excursionOf / insideCloses: 約定した足から決済した足まで（�
   assert.equal(E.insideCloses(bars, 2, 2, "sell", tokyo), 0);
 });
 
+test("fakeoutCloses: SL・利確の案は決済した足の終値を数えない（決済の後に確定するため）。SL が約定した足で当たれば0本。時間切れは最終足まで", () => {
+  const tokyo = { high: 1.1010, low: 1.0990 };
+  const mk = (closes) => closes.map((c, i) => ({ t: i * J.HR, o: 1.1, h: 1.1, l: 1.1, c }));
+  const IN = 1.0995, OUT = 1.0980; // 売りで、IN はレンジの内側（安値以上）、OUT は外側
+  const bars = mk([OUT, IN, OUT, IN]);
+  // 約定した足 0、SL の足 3（終値 IN）。間の足は 0〜2 の終値だけ → IN は足1の1本
+  assert.equal(E.fakeoutCloses(bars, 0, 3, "SL", "sell", tokyo), 1);
+  // 決済の足の終値（足3＝IN）を数えていたら 2 になる
+  assert.equal(E.fakeoutCloses(bars, 0, 3, "TP1", "sell", tokyo), 1);
+  assert.equal(E.fakeoutCloses(bars, 0, 3, "未決", "sell", tokyo), 2);
+  // SL が約定した足（i0 == i1）で当たれば、約定から SL までに確定した終値は無い
+  assert.equal(E.fakeoutCloses(mk([IN]), 0, 0, "SL", "sell", tokyo), 0);
+  assert.equal(E.fakeoutCloses(mk([IN]), 0, 0, "未決", "sell", tokyo), 1);
+});
+
+test("tp1TicksOf: TP1 は障害の手前（evaluate と同じ置き方）。利益幅が丸めでちょうど0になる考えは置かない（浮動小数点の誤差で通さない）", () => {
+  const usdchf = pairOf("USDCHF");
+  const daily = (over = {}) => ({ pivot: 0.8200, r1: 0.8300, r2: 0.8400, s1: 0.7500, s2: 0.7400, prev_high: 0.8300, prev_low: 0.7500, ...over });
+  const NO = { highs: [], lows: [], window: 24 };
+  // 売り。S1 が価格の 3pips 下: TP1＝S1＋0.5pip（手前）→ 利益幅 2.5pips
+  const t1 = E.tp1TicksOf({ side: "sell", price: 0.7942, daily: daily({ s1: 0.7939, prev_low: 0.7939 }), groups: NO, pair: usdchf });
+  approx(t1, 79395, 1e-6);
+  // 売り。障害が 0.5pip 下 → TP1＝価格そのもの（利益幅0）→ 置けない。USDCHF 0.7942 のティック換算は 79420.00000000001 になり、素の比較だと 0 より大きくなる
+  assert.ok(require("../num").toTicks(0.7942, usdchf) !== 79420);
+  assert.equal(E.tp1TicksOf({ side: "sell", price: 0.7942, daily: daily({ s1: 0.79415, prev_low: 0.79415 }), groups: NO, pair: usdchf }), null);
+  // 障害が 0.2pip 下 → TP1 は価格より上（利益幅が負）→ 置けない
+  assert.equal(E.tp1TicksOf({ side: "sell", price: 0.7942, daily: daily({ s1: 0.79418, prev_low: 0.79418 }), groups: NO, pair: usdchf }), null);
+  // 買い（鏡）。R1 が 3pips 上: TP1＝R1−0.5pip
+  const b1 = E.tp1TicksOf({ side: "buy", price: 0.7942, daily: daily({ r1: 0.7945, prev_high: 0.7945 }), groups: NO, pair: usdchf });
+  approx(b1, 79445, 1e-6);
+  assert.equal(E.tp1TicksOf({ side: "buy", price: 0.7942, daily: daily({ r1: 0.79425, prev_high: 0.79425 }), groups: NO, pair: usdchf }), null);
+  // 進行方向（売りは下）に障害が1つも無ければ null（レベルがすべて価格より上）
+  assert.equal(E.tp1TicksOf({ side: "sell", price: 0.7942, daily: daily({ s1: 0.9, s2: 0.9, prev_low: 0.9, pivot: 0.9, r1: 0.9, r2: 0.9, prev_high: 0.9 }), groups: NO, pair: usdchf }), null);
+});
+
 // ---- 型Bの試算の条件 ----
 test("closedOutsideTwice: ブレイク側の終値が『連続した2本』確定している（15:00開始の足から数える。設計の時刻までに確定した足だけ）", () => {
   const eu = pairOf("EURUSD");
@@ -159,6 +194,9 @@ test("walkMarket: SL・利確・同一足（SL先）・SLのギャップ・時�
   assert.deepEqual([r.first_hit, r.exit_price, r.gap], ["SL", 97, true]);
   assert.equal(E.walkMarket({ side: "sell", sl: 102, tp: 98, bars: [flat(0)], i0: 1, expires }), null);
   assert.equal(E.walkMarket({ side: "sell", sl: 102, tp: 98, bars: [flat(9)], i0: 0, expires }), null);
+  // at: その時刻に始まる足が欠けていれば（次の足から判定せず）判定しない
+  assert.ok(E.walkMarket({ side: "sell", sl: 102, tp: 98, bars: [flat(0), flat(1)], i0: 1, expires, at: 1 * J.HR }));
+  assert.equal(E.walkMarket({ side: "sell", sl: 102, tp: 98, bars: [flat(0), flat(2)], i0: 1, expires, at: 1 * J.HR }), null);
 });
 
 // ---- 型C: 場面を手で作る ----
@@ -367,6 +405,17 @@ test("tradesToCsv: 見出しは固定。1行目の列数と全行の列数が同
     else assert.match(p[col2("exit_time")], /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
   }
   assert.ok(text.endsWith("\n") && !text.includes("\r"));
+});
+
+test("fx: 浮動小数点の誤差で -0.00 になる値は 0.00 と書く（負の値・空欄は今までどおり）", () => {
+  assert.equal(R.fx(-5.7e-15, 2), "0.00");
+  assert.equal(R.fx(-1e-12, 3), "0.000");
+  assert.equal(R.fx(-0.004, 2), "0.00");
+  assert.equal(R.fx(-0.006, 2), "-0.01");
+  assert.equal(R.fx(-1.2, 1), "-1.2");
+  assert.equal(R.fx(0, 2), "0.00");
+  assert.equal(R.fx(null, 2), "");
+  assert.equal(R.fx(NaN, 2), "");
 });
 
 // 到達 n 件の型Cの行（件数不足の境目の試験用）
