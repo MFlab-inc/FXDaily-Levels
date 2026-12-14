@@ -6,38 +6,38 @@
   },
   "plan_date": "2026-12-14",
   "run": "status",
-  "status_updated_at": "2026-12-14T23:06:30+09:00",
+  "status_updated_at": "2026-12-15T00:06:45+09:00",
   "expires_at": "2026-12-15T03:00:00+09:00",
   "freshness": {
     "limit_min": 20,
     "feeds": [
       {
         "name": "intraday.json",
-        "as_of": "2026-12-14T23:05:23+09:00",
+        "as_of": "2026-12-15T00:05:34+09:00",
         "age_min": 1,
         "stale": false
       },
       {
         "name": "daytrade-context.json",
-        "as_of": "2026-12-14T23:06:02+09:00",
-        "age_min": 0,
+        "as_of": "2026-12-15T00:06:14+09:00",
+        "age_min": 1,
         "stale": false
       },
       {
         "name": "h1-bars.json",
-        "as_of": "2026-12-14T23:06:02+09:00",
-        "age_min": 0,
+        "as_of": "2026-12-15T00:06:14+09:00",
+        "age_min": 1,
         "stale": false
       }
     ],
     "ctx_m15": {
-      "oldest_last_closed": "2026-12-14 22:45",
-      "newest_last_closed": "2026-12-14 22:45",
+      "oldest_last_closed": "2026-12-14 23:45",
+      "newest_last_closed": "2026-12-14 23:45",
       "not_ok": []
     },
     "h1_last_closed": {
-      "oldest": "2026-12-14 22:00",
-      "newest": "2026-12-14 22:00"
+      "oldest": "2026-12-14 23:00",
+      "newest": "2026-12-14 23:00"
     },
     "stale": false,
     "daily": {
@@ -67,46 +67,74 @@
   "events": {
     "status": "ok",
     "reason": null,
-    "as_of": "2026-12-14T23:05:23+09:00",
-    "date": "2026-12-14",
+    "as_of": "2026-12-15T00:05:34+09:00",
+    "date": "2026-12-15",
     "source": "Forex Factory calendar feed",
     "note": "カレンダーは当日（JST）分のみ。翌日0:00〜3:00のイベントは未取得で、日付が変わった後の状態更新で拾う"
   },
   "events_today": [
     {
-      "time_jst": "22:30",
-      "datetime_jst": "2026-12-14T22:30:00+09:00",
-      "currency": "CAD",
+      "time_jst": "16:00",
+      "datetime_jst": "2026-12-15T16:00:00+09:00",
+      "currency": "GBP",
       "impact": "High",
-      "event": "CPI m/m",
-      "start": "2026-12-14T22:15:00+09:00",
-      "end": "2026-12-14T23:00:00+09:00",
+      "event": "Unemployment Rate",
+      "start": "2026-12-15T15:45:00+09:00",
+      "end": "2026-12-15T16:30:00+09:00",
       "symbols": [
-        "USDCAD"
+        "GBPUSD",
+        "EURGBP"
+      ]
+    },
+    {
+      "time_jst": "16:00",
+      "datetime_jst": "2026-12-15T16:00:00+09:00",
+      "currency": "GBP",
+      "impact": "Medium",
+      "event": "Average Earnings Index 3m/y",
+      "start": "2026-12-15T15:45:00+09:00",
+      "end": "2026-12-15T16:30:00+09:00",
+      "symbols": [
+        "GBPUSD",
+        "EURGBP"
       ]
     },
     {
       "time_jst": "22:30",
-      "datetime_jst": "2026-12-14T22:30:00+09:00",
-      "currency": "CAD",
+      "datetime_jst": "2026-12-15T22:30:00+09:00",
+      "currency": "USD",
       "impact": "High",
-      "event": "Median CPI y/y",
-      "start": "2026-12-14T22:15:00+09:00",
-      "end": "2026-12-14T23:00:00+09:00",
+      "event": "Core PPI m/m",
+      "start": "2026-12-15T22:15:00+09:00",
+      "end": "2026-12-15T23:00:00+09:00",
       "symbols": [
-        "USDCAD"
+        "USDJPY",
+        "EURUSD",
+        "GBPUSD",
+        "AUDUSD",
+        "NZDUSD",
+        "USDCAD",
+        "USDCHF",
+        "XAUUSD"
       ]
     },
     {
       "time_jst": "22:30",
-      "datetime_jst": "2026-12-14T22:30:00+09:00",
-      "currency": "CAD",
+      "datetime_jst": "2026-12-15T22:30:00+09:00",
+      "currency": "USD",
       "impact": "High",
-      "event": "Trimmed CPI y/y",
-      "start": "2026-12-14T22:15:00+09:00",
-      "end": "2026-12-14T23:00:00+09:00",
+      "event": "PPI m/m",
+      "start": "2026-12-15T22:15:00+09:00",
+      "end": "2026-12-15T23:00:00+09:00",
       "symbols": [
-        "USDCAD"
+        "USDJPY",
+        "EURUSD",
+        "GBPUSD",
+        "AUDUSD",
+        "NZDUSD",
+        "USDCAD",
+        "USDCHF",
+        "XAUUSD"
       ]
     }
   ],
@@ -231,45 +259,189 @@
     }
   },
   "stop_windows": {
-    "USDJPY": [],
-    "EURUSD": [],
-    "GBPUSD": [],
-    "AUDUSD": [],
-    "NZDUSD": [],
+    "USDJPY": [
+      {
+        "time_jst": "22:30",
+        "currency": "USD",
+        "impact": "High",
+        "event": "Core PPI m/m",
+        "start": "2026-12-15T22:15:00+09:00",
+        "end": "2026-12-15T23:00:00+09:00"
+      },
+      {
+        "time_jst": "22:30",
+        "currency": "USD",
+        "impact": "High",
+        "event": "PPI m/m",
+        "start": "2026-12-15T22:15:00+09:00",
+        "end": "2026-12-15T23:00:00+09:00"
+      }
+    ],
+    "EURUSD": [
+      {
+        "time_jst": "22:30",
+        "currency": "USD",
+        "impact": "High",
+        "event": "Core PPI m/m",
+        "start": "2026-12-15T22:15:00+09:00",
+        "end": "2026-12-15T23:00:00+09:00"
+      },
+      {
+        "time_jst": "22:30",
+        "currency": "USD",
+        "impact": "High",
+        "event": "PPI m/m",
+        "start": "2026-12-15T22:15:00+09:00",
+        "end": "2026-12-15T23:00:00+09:00"
+      }
+    ],
+    "GBPUSD": [
+      {
+        "time_jst": "16:00",
+        "currency": "GBP",
+        "impact": "High",
+        "event": "Unemployment Rate",
+        "start": "2026-12-15T15:45:00+09:00",
+        "end": "2026-12-15T16:30:00+09:00"
+      },
+      {
+        "time_jst": "16:00",
+        "currency": "GBP",
+        "impact": "Medium",
+        "event": "Average Earnings Index 3m/y",
+        "start": "2026-12-15T15:45:00+09:00",
+        "end": "2026-12-15T16:30:00+09:00"
+      },
+      {
+        "time_jst": "22:30",
+        "currency": "USD",
+        "impact": "High",
+        "event": "Core PPI m/m",
+        "start": "2026-12-15T22:15:00+09:00",
+        "end": "2026-12-15T23:00:00+09:00"
+      },
+      {
+        "time_jst": "22:30",
+        "currency": "USD",
+        "impact": "High",
+        "event": "PPI m/m",
+        "start": "2026-12-15T22:15:00+09:00",
+        "end": "2026-12-15T23:00:00+09:00"
+      }
+    ],
+    "AUDUSD": [
+      {
+        "time_jst": "22:30",
+        "currency": "USD",
+        "impact": "High",
+        "event": "Core PPI m/m",
+        "start": "2026-12-15T22:15:00+09:00",
+        "end": "2026-12-15T23:00:00+09:00"
+      },
+      {
+        "time_jst": "22:30",
+        "currency": "USD",
+        "impact": "High",
+        "event": "PPI m/m",
+        "start": "2026-12-15T22:15:00+09:00",
+        "end": "2026-12-15T23:00:00+09:00"
+      }
+    ],
+    "NZDUSD": [
+      {
+        "time_jst": "22:30",
+        "currency": "USD",
+        "impact": "High",
+        "event": "Core PPI m/m",
+        "start": "2026-12-15T22:15:00+09:00",
+        "end": "2026-12-15T23:00:00+09:00"
+      },
+      {
+        "time_jst": "22:30",
+        "currency": "USD",
+        "impact": "High",
+        "event": "PPI m/m",
+        "start": "2026-12-15T22:15:00+09:00",
+        "end": "2026-12-15T23:00:00+09:00"
+      }
+    ],
     "USDCAD": [
       {
         "time_jst": "22:30",
-        "currency": "CAD",
+        "currency": "USD",
         "impact": "High",
-        "event": "CPI m/m",
-        "start": "2026-12-14T22:15:00+09:00",
-        "end": "2026-12-14T23:00:00+09:00"
+        "event": "Core PPI m/m",
+        "start": "2026-12-15T22:15:00+09:00",
+        "end": "2026-12-15T23:00:00+09:00"
       },
       {
         "time_jst": "22:30",
-        "currency": "CAD",
+        "currency": "USD",
         "impact": "High",
-        "event": "Median CPI y/y",
-        "start": "2026-12-14T22:15:00+09:00",
-        "end": "2026-12-14T23:00:00+09:00"
-      },
-      {
-        "time_jst": "22:30",
-        "currency": "CAD",
-        "impact": "High",
-        "event": "Trimmed CPI y/y",
-        "start": "2026-12-14T22:15:00+09:00",
-        "end": "2026-12-14T23:00:00+09:00"
+        "event": "PPI m/m",
+        "start": "2026-12-15T22:15:00+09:00",
+        "end": "2026-12-15T23:00:00+09:00"
       }
     ],
-    "USDCHF": [],
+    "USDCHF": [
+      {
+        "time_jst": "22:30",
+        "currency": "USD",
+        "impact": "High",
+        "event": "Core PPI m/m",
+        "start": "2026-12-15T22:15:00+09:00",
+        "end": "2026-12-15T23:00:00+09:00"
+      },
+      {
+        "time_jst": "22:30",
+        "currency": "USD",
+        "impact": "High",
+        "event": "PPI m/m",
+        "start": "2026-12-15T22:15:00+09:00",
+        "end": "2026-12-15T23:00:00+09:00"
+      }
+    ],
     "EURJPY": [],
-    "EURGBP": [],
-    "XAUUSD": []
+    "EURGBP": [
+      {
+        "time_jst": "16:00",
+        "currency": "GBP",
+        "impact": "High",
+        "event": "Unemployment Rate",
+        "start": "2026-12-15T15:45:00+09:00",
+        "end": "2026-12-15T16:30:00+09:00"
+      },
+      {
+        "time_jst": "16:00",
+        "currency": "GBP",
+        "impact": "Medium",
+        "event": "Average Earnings Index 3m/y",
+        "start": "2026-12-15T15:45:00+09:00",
+        "end": "2026-12-15T16:30:00+09:00"
+      }
+    ],
+    "XAUUSD": [
+      {
+        "time_jst": "22:30",
+        "currency": "USD",
+        "impact": "High",
+        "event": "Core PPI m/m",
+        "start": "2026-12-15T22:15:00+09:00",
+        "end": "2026-12-15T23:00:00+09:00"
+      },
+      {
+        "time_jst": "22:30",
+        "currency": "USD",
+        "impact": "High",
+        "event": "PPI m/m",
+        "start": "2026-12-15T22:15:00+09:00",
+        "end": "2026-12-15T23:00:00+09:00"
+      }
+    ]
   },
   "reference": {
     "existing_gate": {
-      "as_of": "2026-12-14T23:06:02+09:00",
+      "as_of": "2026-12-15T00:06:14+09:00",
       "note": "参考：既存ゲート（daytrade.js）。停止判定には使わない。生成時点のスナップショット",
       "states": {
         "USDJPY": "TRADE_OK",
@@ -288,8 +460,8 @@
       "risk_feed": {
         "status": "ok",
         "reason": null,
-        "generated_intraday": "2026-12-14T23:04:10+09:00",
-        "age_min": 2
+        "generated_intraday": "2026-12-15T00:04:11+09:00",
+        "age_min": 3
       },
       "pairs": {
         "USDJPY": {
@@ -298,16 +470,16 @@
             "range_today": 0.804,
             "range_vs_adr": 0.987,
             "spike_flag": false,
-            "updated_at": "2026-12-14T23:04:10+09:00"
+            "updated_at": "2026-12-15T00:04:11+09:00"
           }
         },
         "EURUSD": {
           "state": "ok",
           "items": {
-            "range_today": 0.00432,
-            "range_vs_adr": 0.648,
+            "range_today": 0.00495,
+            "range_vs_adr": 0.742,
             "spike_flag": false,
-            "updated_at": "2026-12-14T23:04:10+09:00"
+            "updated_at": "2026-12-15T00:04:11+09:00"
           }
         },
         "GBPUSD": {
@@ -316,10 +488,10 @@
         "AUDUSD": {
           "state": "ok",
           "items": {
-            "range_today": 0.00571,
-            "range_vs_adr": 0.988,
+            "range_today": 0.00749,
+            "range_vs_adr": 1.296,
             "spike_flag": false,
-            "updated_at": "2026-12-14T23:04:10+09:00"
+            "updated_at": "2026-12-15T00:04:11+09:00"
           }
         },
         "NZDUSD": {
@@ -331,7 +503,7 @@
             "range_today": 0.00691,
             "range_vs_adr": 0.941,
             "spike_flag": false,
-            "updated_at": "2026-12-14T23:04:10+09:00"
+            "updated_at": "2026-12-15T00:04:11+09:00"
           }
         },
         "USDCHF": {
@@ -346,7 +518,7 @@
             "range_today": 0.00181,
             "range_vs_adr": 0.626,
             "spike_flag": false,
-            "updated_at": "2026-12-14T23:04:10+09:00"
+            "updated_at": "2026-12-15T00:04:11+09:00"
           }
         },
         "XAUUSD": {
@@ -355,7 +527,7 @@
             "range_today": 73.37,
             "range_vs_adr": 0.663,
             "spike_flag": false,
-            "updated_at": "2026-12-14T23:04:10+09:00"
+            "updated_at": "2026-12-15T00:04:11+09:00"
           }
         }
       }
