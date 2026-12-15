@@ -372,7 +372,7 @@ async function fetchUS2Y() {
       }
     }
     // 範囲外・本数不足は財務省へ（HTTP失敗時はfetchWithRetryがthrow → 同じくcatchで財務省へ）
-  } catch (e) { /* フォールバックへ */ }
+  } catch (e) { console.warn(`  US2Y: Yahoo 2YY=F を使えません（財務省へ）: ${e.message}`); }
 
   // 第2候補: 米財務省 Daily Treasury Par Yield Curve Rates の 2 Yr（1営業日遅れ・確実。FRED は使わない。lib/us2y-treasury.js）
   return fetchTreasuryUS2Y({
