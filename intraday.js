@@ -11,6 +11,7 @@
 const fs = require("fs");
 const path = require("path");
 const { checkIntraday } = require("./lib/recent-fetch");
+const { fetchTreasuryUS2Y } = require("./lib/us2y-treasury");
 
 const API_KEY = process.env.TWELVE_DATA_API_KEY;
 if (!API_KEY) {
@@ -135,11 +136,11 @@ async function fetchYahoo(item) {
   };
 }
 
-// ---- 米2年債利回り（Yahoo 2YY=F → 失敗時はFRED DGS2に自動フォールバック）----
+// ---- 米2年債利回り（Yahoo 2YY=F → 失敗時は米財務省の2 Yrに自動フォールバック）----
 async function fetchUS2Y() {
   // 第1候補: Yahoo 2YY=F（CME 2年利回り先物・ほぼリアルタイム）
   try {
-    // FREDへのフォールバックがあるため再試行は1回だけ（粘るとフォールバックが遅れる）
+    // 財務省へのフォールバックがあるため再試行は1回だけ（粘るとフォールバックが遅れる）
     const json = await fetchWithRetry("https://query1.finance.yahoo.com/v8/finance/chart/2YY%3DF?range=10d&interval=1d", {
       label: "yahoo:2YY=F", timeoutMs: 12000, retries: 1,
       headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
@@ -160,26 +161,15 @@ async function fetchUS2Y() {
         };
       }
     }
-  } catch (e) { /* フォールバックへ */ }
+  } catch (e) { console.warn(`  US2Y: Yahoo 2YY=F を使えません（財務省へ）: ${e.message}`); }
 
-  // 第2候補: FRED公式 DGS2（1営業日遅れ・確実）
-  const csv = await fetchWithRetry("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS2", {
-    label: "fred:DGS2", timeoutMs: 10000, asText: true,
-    headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
+  // 第2候補: 米財務省 Daily Treasury Par Yield Curve Rates の 2 Yr（1営業日遅れ・確実。FRED は使わない。lib/us2y-treasury.js）
+  return fetchTreasuryUS2Y({
+    getText: (url, label) => fetchWithRetry(url, {
+      label, timeoutMs: 15000, asText: true,
+      headers: { "User-Agent": "FXDaily-Levels/1.0 (+https://github.com/MFlab-inc/FXDaily-Levels)", Accept: "*/*" },
+    }),
   });
-  const vals = csv.trim().split("\n").slice(1)
-    .map((l) => parseFloat(l.split(",")[1]))
-    .filter((v) => !isNaN(v));
-  if (vals.length < 2) throw new Error("FRED DGS2 データ不足");
-  const value = vals[vals.length - 1], prev = vals[vals.length - 2];
-  return {
-    label: "米2年債利回り",
-    value: Number(value.toFixed(3)),
-    prev: Number(prev.toFixed(3)),
-    change: Number((value - prev).toFixed(3)),
-    changePct: Number((((value - prev) / prev) * 100).toFixed(2)),
-    source: "fred:DGS2(前営業日値)",
-  };
 }
 
 
