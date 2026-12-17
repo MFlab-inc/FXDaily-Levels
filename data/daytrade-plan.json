@@ -6,38 +6,38 @@
   },
   "plan_date": "2026-12-17",
   "run": "status",
-  "status_updated_at": "2026-12-18T00:06:13+09:00",
+  "status_updated_at": "2026-12-18T01:06:19+09:00",
   "expires_at": "2026-12-18T03:00:00+09:00",
   "freshness": {
     "limit_min": 20,
     "feeds": [
       {
         "name": "intraday.json",
-        "as_of": "2026-12-18T00:05:32+09:00",
+        "as_of": "2026-12-18T01:05:29+09:00",
         "age_min": 1,
         "stale": false
       },
       {
         "name": "daytrade-context.json",
-        "as_of": "2026-12-18T00:05:36+09:00",
+        "as_of": "2026-12-18T01:05:34+09:00",
         "age_min": 1,
         "stale": false
       },
       {
         "name": "h1-bars.json",
-        "as_of": "2026-12-18T00:05:36+09:00",
+        "as_of": "2026-12-18T01:05:34+09:00",
         "age_min": 1,
         "stale": false
       }
     ],
     "ctx_m15": {
-      "oldest_last_closed": "2026-12-17 23:45",
-      "newest_last_closed": "2026-12-17 23:45",
+      "oldest_last_closed": "2026-12-18 00:45",
+      "newest_last_closed": "2026-12-18 00:45",
       "not_ok": []
     },
     "h1_last_closed": {
-      "oldest": "2026-12-17 23:00",
-      "newest": "2026-12-17 23:00"
+      "oldest": "2026-12-18 00:00",
+      "newest": "2026-12-18 00:00"
     },
     "stale": false,
     "daily": {
@@ -67,7 +67,7 @@
   "events": {
     "status": "ok",
     "reason": null,
-    "as_of": "2026-12-18T00:05:32+09:00",
+    "as_of": "2026-12-18T01:05:29+09:00",
     "date": "2026-12-18",
     "source": "Forex Factory calendar feed",
     "note": "カレンダーは当日（JST）分のみ。翌日0:00〜3:00のイベントは未取得で、日付が変わった後の状態更新で拾う"
@@ -367,7 +367,7 @@
   },
   "reference": {
     "existing_gate": {
-      "as_of": "2026-12-18T00:05:36+09:00",
+      "as_of": "2026-12-18T01:05:34+09:00",
       "note": "参考：既存ゲート（daytrade.js）。停止判定には使わない。生成時点のスナップショット",
       "states": {
         "USDJPY": "TRADE_OK",
@@ -386,7 +386,7 @@
       "risk_feed": {
         "status": "ok",
         "reason": null,
-        "generated_intraday": "2026-12-18T00:04:11+09:00",
+        "generated_intraday": "2026-12-18T01:04:11+09:00",
         "age_min": 2
       },
       "pairs": {
@@ -396,7 +396,7 @@
             "range_today": 1.192,
             "range_vs_adr": 1.483,
             "spike_flag": false,
-            "updated_at": "2026-12-18T00:04:11+09:00"
+            "updated_at": "2026-12-18T01:04:11+09:00"
           }
         },
         "EURUSD": {
@@ -405,7 +405,7 @@
             "range_today": 0.00558,
             "range_vs_adr": 0.794,
             "spike_flag": false,
-            "updated_at": "2026-12-18T00:04:11+09:00"
+            "updated_at": "2026-12-18T01:04:11+09:00"
           }
         },
         "GBPUSD": {
@@ -417,7 +417,7 @@
             "range_today": 0.00572,
             "range_vs_adr": 0.936,
             "spike_flag": false,
-            "updated_at": "2026-12-18T00:04:11+09:00"
+            "updated_at": "2026-12-18T01:04:11+09:00"
           }
         },
         "NZDUSD": {
@@ -429,7 +429,7 @@
             "range_today": 0.00499,
             "range_vs_adr": 0.656,
             "spike_flag": false,
-            "updated_at": "2026-12-18T00:04:11+09:00"
+            "updated_at": "2026-12-18T01:04:11+09:00"
           }
         },
         "USDCHF": {
@@ -444,7 +444,7 @@
             "range_today": 0.00587,
             "range_vs_adr": 1.957,
             "spike_flag": true,
-            "updated_at": "2026-12-18T00:04:11+09:00"
+            "updated_at": "2026-12-18T01:04:11+09:00"
           }
         },
         "XAUUSD": {
@@ -453,7 +453,7 @@
             "range_today": 54.84,
             "range_vs_adr": 0.484,
             "spike_flag": false,
-            "updated_at": "2026-12-18T00:04:11+09:00"
+            "updated_at": "2026-12-18T01:04:11+09:00"
           }
         }
       }
@@ -1324,8 +1324,8 @@
         "high": 3706.35
       },
       "worst_entry": 3705.02,
-      "price": 3662.81,
-      "distance_pips": 422.1,
+      "price": 3672.48,
+      "distance_pips": 325.4,
       "atr_pips": 133.1,
       "adr_used_pct": 48,
       "adr_remaining_pips": 593.5,
@@ -1432,8 +1432,10 @@
       "design_slot": 3,
       "expires_at": "2026-12-18T03:00:00+09:00",
       "entry_state": {
-        "ok": true,
-        "reasons": []
+        "ok": false,
+        "reasons": [
+          "翌1:00以降"
+        ]
       },
       "stops": [],
       "calendar_ok": true,
