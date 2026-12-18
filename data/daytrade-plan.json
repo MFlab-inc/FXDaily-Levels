@@ -5,39 +5,39 @@
     "note": "未確定の判断はありません（確定した解釈は docs/daytrade-plan-spec.md 10節、経緯は docs/daytrade-plan-impl-notes.md）"
   },
   "plan_date": "2026-12-18",
-  "run": "design",
-  "status_updated_at": "2026-12-18T22:05:53+09:00",
+  "run": "status",
+  "status_updated_at": "2026-12-18T23:06:19+09:00",
   "expires_at": "2026-12-19T03:00:00+09:00",
   "freshness": {
     "limit_min": 20,
     "feeds": [
       {
         "name": "intraday.json",
-        "as_of": "2026-12-18T22:05:22+09:00",
+        "as_of": "2026-12-18T23:05:40+09:00",
         "age_min": 1,
         "stale": false
       },
       {
         "name": "daytrade-context.json",
-        "as_of": "2026-12-18T22:05:27+09:00",
-        "age_min": 0,
+        "as_of": "2026-12-18T23:05:44+09:00",
+        "age_min": 1,
         "stale": false
       },
       {
         "name": "h1-bars.json",
-        "as_of": "2026-12-18T22:05:27+09:00",
-        "age_min": 0,
+        "as_of": "2026-12-18T23:05:44+09:00",
+        "age_min": 1,
         "stale": false
       }
     ],
     "ctx_m15": {
-      "oldest_last_closed": "2026-12-18 21:45",
-      "newest_last_closed": "2026-12-18 21:45",
+      "oldest_last_closed": "2026-12-18 22:45",
+      "newest_last_closed": "2026-12-18 22:45",
       "not_ok": []
     },
     "h1_last_closed": {
-      "oldest": "2026-12-18 21:00",
-      "newest": "2026-12-18 21:00"
+      "oldest": "2026-12-18 22:00",
+      "newest": "2026-12-18 22:00"
     },
     "stale": false,
     "daily": {
@@ -67,7 +67,7 @@
   "events": {
     "status": "ok",
     "reason": null,
-    "as_of": "2026-12-18T22:05:22+09:00",
+    "as_of": "2026-12-18T23:05:40+09:00",
     "date": "2026-12-18",
     "source": "Forex Factory calendar feed",
     "note": "カレンダーは当日（JST）分のみ。翌日0:00〜3:00のイベントは未取得で、日付が変わった後の状態更新で拾う"
@@ -367,7 +367,7 @@
   },
   "reference": {
     "existing_gate": {
-      "as_of": "2026-12-18T22:05:27+09:00",
+      "as_of": "2026-12-18T23:05:44+09:00",
       "note": "参考：既存ゲート（daytrade.js）。停止判定には使わない。生成時点のスナップショット",
       "states": {
         "USDJPY": "TRADE_OK",
@@ -386,26 +386,26 @@
       "risk_feed": {
         "status": "ok",
         "reason": null,
-        "generated_intraday": "2026-12-18T22:04:16+09:00",
+        "generated_intraday": "2026-12-18T23:04:17+09:00",
         "age_min": 2
       },
       "pairs": {
         "USDJPY": {
           "state": "ok",
           "items": {
-            "range_today": 0.846,
-            "range_vs_adr": 1.02,
+            "range_today": 0.895,
+            "range_vs_adr": 1.079,
             "spike_flag": false,
-            "updated_at": "2026-12-18T22:04:16+09:00"
+            "updated_at": "2026-12-18T23:04:17+09:00"
           }
         },
         "EURUSD": {
           "state": "ok",
           "items": {
-            "range_today": 0.00413,
-            "range_vs_adr": 0.584,
+            "range_today": 0.00566,
+            "range_vs_adr": 0.801,
             "spike_flag": false,
-            "updated_at": "2026-12-18T22:04:16+09:00"
+            "updated_at": "2026-12-18T23:04:17+09:00"
           }
         },
         "GBPUSD": {
@@ -417,7 +417,7 @@
             "range_today": 0.0039,
             "range_vs_adr": 0.648,
             "spike_flag": false,
-            "updated_at": "2026-12-18T22:04:16+09:00"
+            "updated_at": "2026-12-18T23:04:17+09:00"
           }
         },
         "NZDUSD": {
@@ -429,7 +429,7 @@
             "range_today": 0.00404,
             "range_vs_adr": 0.538,
             "spike_flag": false,
-            "updated_at": "2026-12-18T22:04:16+09:00"
+            "updated_at": "2026-12-18T23:04:17+09:00"
           }
         },
         "USDCHF": {
@@ -441,19 +441,19 @@
         "EURGBP": {
           "state": "ok",
           "items": {
-            "range_today": 0.00407,
-            "range_vs_adr": 1.317,
-            "spike_flag": false,
-            "updated_at": "2026-12-18T22:04:16+09:00"
+            "range_today": 0.00572,
+            "range_vs_adr": 1.851,
+            "spike_flag": true,
+            "updated_at": "2026-12-18T23:04:17+09:00"
           }
         },
         "XAUUSD": {
           "state": "ok",
           "items": {
-            "range_today": 72.83,
-            "range_vs_adr": 0.647,
+            "range_today": 83.27,
+            "range_vs_adr": 0.739,
             "spike_flag": false,
-            "updated_at": "2026-12-18T22:04:16+09:00"
+            "updated_at": "2026-12-18T23:04:17+09:00"
           }
         }
       }
@@ -551,15 +551,6 @@
   "banners": [],
   "design_missing": false,
   "candidates": [],
-  "paper": [],
-  "paper_status": {
-    "variant": "xau_paper",
-    "symbols": [
-      "XAUUSD"
-    ],
-    "recording": "ok",
-    "recorded": 0
-  },
   "summary": {
     "candidate_rows": 0,
     "scheme_pass": {
@@ -1570,6 +1561,16 @@
       "pass": 0
     }
   },
+  "paper": [],
+  "paper_status": {
+    "variant": "xau_paper",
+    "symbols": [
+      "XAUUSD"
+    ],
+    "recording": "ok",
+    "recorded": 0
+  },
+  "additions_b": [],
   "paper_schemes": [
     {
       "variant": "typeb_a_paper",
