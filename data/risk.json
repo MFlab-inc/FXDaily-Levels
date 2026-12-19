@@ -1,15 +1,15 @@
 {
   "schema": "fxdaily-levels/risk/v1",
-  "as_of": "2026-12-19T08:42:04+09:00",
+  "as_of": "2026-12-19T11:29:23+09:00",
   "timezone": "Asia/Tokyo",
   "vix": {
-    "date": "2026-12-17",
-    "rank_pct": 77.4,
-    "count_le": 195,
+    "date": "2026-12-18",
+    "rank_pct": 48.8,
+    "count_le": 123,
     "window": 252,
-    "window_start": "2025-12-17",
+    "window_start": "2025-12-18",
     "threshold_pct": 70,
-    "over_threshold": true,
+    "over_threshold": false,
     "excluded_closed_days": [
       "2026-01-19",
       "2026-02-16",
@@ -23,14 +23,10 @@
     "warnings": [],
     "source": {
       "url": "https://cdn-api.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
-      "last_modified": "Fri, 18 Dec 2026 02:20:52 GMT",
-      "fetched_at": "2026-12-19T08:42:04+09:00"
+      "last_modified": "Sat, 19 Dec 2026 02:11:04 GMT",
+      "fetched_at": "2026-12-19T11:29:23+09:00"
     },
     "history": [
-      {
-        "date": "2026-09-24",
-        "rank_pct": 19
-      },
       {
         "date": "2026-09-25",
         "rank_pct": 8.3
@@ -266,6 +262,10 @@
       {
         "date": "2026-12-17",
         "rank_pct": 77.4
+      },
+      {
+        "date": "2026-12-18",
+        "rank_pct": 48.8
       }
     ]
   },
@@ -286,8 +286,8 @@
   },
   "trial": {
     "note": "rates_vol は米国債の値動き（MOVE の代わり）。swing-flow の記事が 2026-11-06 から使っている（scripts/risk_self.py。risk/SPEC.md 7-1・10節）。キーの trial は導入時の試し運転の名残で、名前は変えない。",
-    "fetched_at": "2026-12-19T08:42:04+09:00",
-    "attempts": 1,
+    "fetched_at": "2026-12-19T11:29:23+09:00",
+    "attempts": 2,
     "attempts_for": "us:2026-12-18",
     "rates_vol": {
       "date": "2026-12-18",
@@ -616,7 +616,7 @@
     "status": "ok",
     "errors": [],
     "warnings": [],
-    "run_url": "https://github.com/MFlab-inc/FXDaily-Levels/actions/runs/50412295285"
+    "run_url": "https://github.com/MFlab-inc/FXDaily-Levels/actions/runs/50431872277"
   },
   "citations": {
     "vix": "出典：Cboe「VIX Index Historical Data」（https://www.cboe.com/tradable_products/vix/vix_historical_data）の日次終値。過去1年（252営業日）での順位はMFlab-inc／FXDaily-Levelsが計算",
