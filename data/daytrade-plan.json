@@ -5,39 +5,39 @@
     "note": "未確定の判断はありません（確定した解釈は docs/daytrade-plan-spec.md 10節、経緯は docs/daytrade-plan-impl-notes.md）"
   },
   "plan_date": "2026-12-22",
-  "run": "status",
-  "status_updated_at": "2026-12-22T21:06:04+09:00",
+  "run": "design",
+  "status_updated_at": "2026-12-22T22:06:07+09:00",
   "expires_at": "2026-12-23T03:00:00+09:00",
   "freshness": {
     "limit_min": 20,
     "feeds": [
       {
         "name": "intraday.json",
-        "as_of": "2026-12-22T21:05:26+09:00",
+        "as_of": "2026-12-22T22:05:26+09:00",
         "age_min": 1,
         "stale": false
       },
       {
         "name": "daytrade-context.json",
-        "as_of": "2026-12-22T21:05:30+09:00",
+        "as_of": "2026-12-22T22:05:30+09:00",
         "age_min": 1,
         "stale": false
       },
       {
         "name": "h1-bars.json",
-        "as_of": "2026-12-22T21:05:30+09:00",
+        "as_of": "2026-12-22T22:05:30+09:00",
         "age_min": 1,
         "stale": false
       }
     ],
     "ctx_m15": {
-      "oldest_last_closed": "2026-12-22 20:45",
-      "newest_last_closed": "2026-12-22 20:45",
+      "oldest_last_closed": "2026-12-22 21:45",
+      "newest_last_closed": "2026-12-22 21:45",
       "not_ok": []
     },
     "h1_last_closed": {
-      "oldest": "2026-12-22 20:00",
-      "newest": "2026-12-22 20:00"
+      "oldest": "2026-12-22 21:00",
+      "newest": "2026-12-22 21:00"
     },
     "stale": false,
     "daily": {
@@ -67,7 +67,7 @@
   "events": {
     "status": "ok",
     "reason": null,
-    "as_of": "2026-12-22T21:05:26+09:00",
+    "as_of": "2026-12-22T22:05:26+09:00",
     "date": "2026-12-22",
     "source": "Forex Factory calendar feed",
     "note": "カレンダーは当日（JST）分のみ。翌日0:00〜3:00のイベントは未取得で、日付が変わった後の状態更新で拾う"
@@ -207,7 +207,7 @@
   },
   "reference": {
     "existing_gate": {
-      "as_of": "2026-12-22T21:05:30+09:00",
+      "as_of": "2026-12-22T22:05:30+09:00",
       "note": "参考：既存ゲート（daytrade.js）。停止判定には使わない。生成時点のスナップショット",
       "states": {
         "USDJPY": "TRADE_OK",
@@ -226,7 +226,7 @@
       "risk_feed": {
         "status": "ok",
         "reason": null,
-        "generated_intraday": "2026-12-22T21:04:16+09:00",
+        "generated_intraday": "2026-12-22T22:04:26+09:00",
         "age_min": 2
       },
       "pairs": {
@@ -236,7 +236,7 @@
             "range_today": 0.413,
             "range_vs_adr": 0.53,
             "spike_flag": false,
-            "updated_at": "2026-12-22T21:04:16+09:00"
+            "updated_at": "2026-12-22T22:04:26+09:00"
           }
         },
         "EURUSD": {
@@ -245,7 +245,7 @@
             "range_today": 0.0045,
             "range_vs_adr": 0.649,
             "spike_flag": false,
-            "updated_at": "2026-12-22T21:04:16+09:00"
+            "updated_at": "2026-12-22T22:04:26+09:00"
           }
         },
         "GBPUSD": {
@@ -257,7 +257,7 @@
             "range_today": 0.00306,
             "range_vs_adr": 0.53,
             "spike_flag": false,
-            "updated_at": "2026-12-22T21:04:16+09:00"
+            "updated_at": "2026-12-22T22:04:26+09:00"
           }
         },
         "NZDUSD": {
@@ -266,10 +266,10 @@
         "USDCAD": {
           "state": "ok",
           "items": {
-            "range_today": 0.00295,
-            "range_vs_adr": 0.397,
+            "range_today": 0.00313,
+            "range_vs_adr": 0.421,
             "spike_flag": false,
-            "updated_at": "2026-12-22T21:04:16+09:00"
+            "updated_at": "2026-12-22T22:04:26+09:00"
           }
         },
         "USDCHF": {
@@ -281,19 +281,19 @@
         "EURGBP": {
           "state": "ok",
           "items": {
-            "range_today": 0.00252,
-            "range_vs_adr": 0.771,
+            "range_today": 0.00286,
+            "range_vs_adr": 0.875,
             "spike_flag": false,
-            "updated_at": "2026-12-22T21:04:16+09:00"
+            "updated_at": "2026-12-22T22:04:26+09:00"
           }
         },
         "XAUUSD": {
           "state": "ok",
           "items": {
-            "range_today": 46.9,
-            "range_vs_adr": 0.451,
+            "range_today": 59.56,
+            "range_vs_adr": 0.573,
             "spike_flag": false,
-            "updated_at": "2026-12-22T21:04:16+09:00"
+            "updated_at": "2026-12-22T22:04:26+09:00"
           }
         }
       }
@@ -367,8 +367,8 @@
     ]
   },
   "inputs_problems": [],
-  "design_slot": 2,
-  "generated_at": "2026-12-22T15:05:52+09:00",
+  "design_slot": 3,
+  "generated_at": "2026-12-22T22:06:07+09:00",
   "designs": [
     {
       "slot": 1,
@@ -379,6 +379,11 @@
       "slot": 2,
       "generated_at": "2026-12-22T15:05:52+09:00",
       "inputs_ok": true
+    },
+    {
+      "slot": 3,
+      "generated_at": "2026-12-22T22:06:07+09:00",
+      "inputs_ok": true
     }
   ],
   "inputs_ok": true,
@@ -386,6 +391,15 @@
   "banners": [],
   "design_missing": false,
   "candidates": [],
+  "paper": [],
+  "paper_status": {
+    "variant": "xau_paper",
+    "symbols": [
+      "XAUUSD"
+    ],
+    "recording": "ok",
+    "recorded": 0
+  },
   "summary": {
     "candidate_rows": 0,
     "scheme_pass": {
@@ -394,17 +408,17 @@
     },
     "rejections": {
       "no_direction": 0,
-      "unreachable": 0,
-      "sl_narrow": 13,
-      "rr_low": 7,
+      "unreachable": 2,
+      "sl_narrow": 10,
+      "rr_low": 10,
       "cost_low": 0,
       "adr_over": 0
     },
     "rejections_text": {
       "方向根拠なし": 0,
-      "届かない": 0,
-      "SL幅不足": 13,
-      "RR不足": 7,
+      "届かない": 2,
+      "SL幅不足": 10,
+      "RR不足": 10,
       "コスト不足": 0,
       "ADR消化超過": 0
     },
@@ -426,30 +440,30 @@
         "detail": {
           "side": "buy",
           "reference": {
-            "price": 161.475,
+            "price": 161.594,
             "type": "H1安値群の下端"
           },
           "entry_band": {
-            "low": 161.463,
-            "high": 161.475
+            "low": 161.581,
+            "high": 161.594
           },
           "h1_atr14_pips": 12.5,
           "sl": {
-            "price": 161.41,
-            "width_pips": 6.5
+            "price": 161.53,
+            "width_pips": 6.4
           },
           "first_obstacle": {
-            "price": 161.594,
-            "type": "H1安値群"
+            "price": 161.666,
+            "type": "H1高値群"
           },
-          "tp1": 161.585,
-          "profit_pips": 11,
-          "rr": 1.69,
-          "cost_cap_pips": 0.5,
+          "tp1": 161.655,
+          "profit_pips": 6.1,
+          "rr": 0.95,
+          "cost_cap_pips": -1.4,
           "cost_threshold_pips": 1.6,
-          "adr_remaining_pips": 49.5,
-          "distance_to_reference_pips": 9.6,
-          "adr_used_pct": 36.3
+          "adr_remaining_pips": 36.4,
+          "distance_to_reference_pips": 6.6,
+          "adr_used_pct": 53.2
         }
       },
       {
@@ -462,246 +476,246 @@
         "detail": {
           "side": "buy",
           "reference": {
-            "price": 161.475,
+            "price": 161.594,
             "type": "H1安値群の下端"
           },
           "entry_band": {
-            "low": 161.463,
-            "high": 161.475
+            "low": 161.581,
+            "high": 161.594
           },
           "h1_atr14_pips": 12.5,
           "sl": {
-            "price": 161.35,
-            "width_pips": 12.5
+            "price": 161.465,
+            "width_pips": 12.9
           },
           "first_obstacle": {
-            "price": 161.594,
-            "type": "H1安値群"
+            "price": 161.666,
+            "type": "H1高値群"
           },
-          "tp1": 161.585,
-          "profit_pips": 11,
-          "rr": 0.88,
-          "cost_cap_pips": -3.1,
-          "cost_threshold_pips": 1.6,
-          "adr_remaining_pips": 49.5,
-          "distance_to_reference_pips": 9.6,
-          "adr_used_pct": 36.3
-        }
-      },
-      {
-        "symbol": "EURUSD",
-        "setup": "A",
-        "scheme": "A",
-        "reason": "sl_narrow",
-        "reason_text": "SL幅不足",
-        "counted": true,
-        "detail": {
-          "side": "sell",
-          "reference": {
-            "price": 1.06875,
-            "type": "H1高値群の上端"
-          },
-          "entry_band": {
-            "low": 1.06875,
-            "high": 1.06885
-          },
-          "h1_atr14_pips": 9.7,
-          "sl": {
-            "price": 1.06925,
-            "width_pips": 5
-          },
-          "first_obstacle": {
-            "price": 1.0686,
-            "type": "H1安値群"
-          },
-          "tp1": 1.06865,
-          "profit_pips": 1,
-          "rr": 0.2,
-          "cost_cap_pips": -2.6,
-          "cost_threshold_pips": 1.2,
-          "adr_remaining_pips": 44.2,
-          "distance_to_reference_pips": 0.7,
-          "adr_used_pct": 36.4
-        }
-      },
-      {
-        "symbol": "EURUSD",
-        "setup": "A",
-        "scheme": "B",
-        "reason": "rr_low",
-        "reason_text": "RR不足",
-        "counted": true,
-        "detail": {
-          "side": "sell",
-          "reference": {
-            "price": 1.06875,
-            "type": "H1高値群の上端"
-          },
-          "entry_band": {
-            "low": 1.06875,
-            "high": 1.06885
-          },
-          "h1_atr14_pips": 9.7,
-          "sl": {
-            "price": 1.06975,
-            "width_pips": 10
-          },
-          "first_obstacle": {
-            "price": 1.0686,
-            "type": "H1安値群"
-          },
-          "tp1": 1.06865,
-          "profit_pips": 1,
-          "rr": 0.1,
-          "cost_cap_pips": -5.6,
-          "cost_threshold_pips": 1.2,
-          "adr_remaining_pips": 44.2,
-          "distance_to_reference_pips": 0.7,
-          "adr_used_pct": 36.4
-        }
-      },
-      {
-        "symbol": "GBPUSD",
-        "setup": "A",
-        "scheme": "A",
-        "reason": "sl_narrow",
-        "reason_text": "SL幅不足",
-        "counted": true,
-        "detail": {
-          "side": "sell",
-          "reference": {
-            "price": 1.27664,
-            "type": "H1高値群の上端"
-          },
-          "entry_band": {
-            "low": 1.27664,
-            "high": 1.27677
-          },
-          "h1_atr14_pips": 12.5,
-          "sl": {
-            "price": 1.2773,
-            "width_pips": 6.6
-          },
-          "first_obstacle": {
-            "price": 1.27611,
-            "type": "H1安値群"
-          },
-          "tp1": 1.2762,
-          "profit_pips": 4.4,
-          "rr": 0.67,
-          "cost_cap_pips": -2.2,
-          "cost_threshold_pips": 1.2,
-          "adr_remaining_pips": 44.3,
-          "distance_to_reference_pips": 1.7,
-          "adr_used_pct": 40
-        }
-      },
-      {
-        "symbol": "GBPUSD",
-        "setup": "A",
-        "scheme": "B",
-        "reason": "rr_low",
-        "reason_text": "RR不足",
-        "counted": true,
-        "detail": {
-          "side": "sell",
-          "reference": {
-            "price": 1.27664,
-            "type": "H1高値群の上端"
-          },
-          "entry_band": {
-            "low": 1.27664,
-            "high": 1.27677
-          },
-          "h1_atr14_pips": 12.5,
-          "sl": {
-            "price": 1.2779,
-            "width_pips": 12.6
-          },
-          "first_obstacle": {
-            "price": 1.27611,
-            "type": "H1安値群"
-          },
-          "tp1": 1.2762,
-          "profit_pips": 4.4,
-          "rr": 0.35,
-          "cost_cap_pips": -5.8,
-          "cost_threshold_pips": 1.2,
-          "adr_remaining_pips": 44.3,
-          "distance_to_reference_pips": 1.7,
-          "adr_used_pct": 40
-        }
-      },
-      {
-        "symbol": "AUDUSD",
-        "setup": "A",
-        "scheme": "A",
-        "reason": "sl_narrow",
-        "reason_text": "SL幅不足",
-        "counted": true,
-        "detail": {
-          "side": "sell",
-          "reference": {
-            "price": 0.64866,
-            "type": "H1高値群の上端"
-          },
-          "entry_band": {
-            "low": 0.64866,
-            "high": 0.64873
-          },
-          "h1_atr14_pips": 6.7,
-          "sl": {
-            "price": 0.649,
-            "width_pips": 3.4
-          },
-          "first_obstacle": {
-            "price": 0.64845,
-            "type": "H1安値群"
-          },
-          "tp1": 0.6485,
-          "profit_pips": 1.6,
+          "tp1": 161.655,
+          "profit_pips": 6.1,
           "rr": 0.47,
-          "cost_cap_pips": -1.4,
-          "cost_threshold_pips": 1.2,
-          "adr_remaining_pips": 38.9,
-          "distance_to_reference_pips": 3,
-          "adr_used_pct": 31.6
+          "cost_cap_pips": -5.3,
+          "cost_threshold_pips": 1.6,
+          "adr_remaining_pips": 36.4,
+          "distance_to_reference_pips": 6.6,
+          "adr_used_pct": 53.2
         }
       },
       {
-        "symbol": "AUDUSD",
+        "symbol": "EURUSD",
         "setup": "A",
-        "scheme": "B",
+        "scheme": "A",
         "reason": "sl_narrow",
         "reason_text": "SL幅不足",
         "counted": true,
         "detail": {
           "side": "sell",
           "reference": {
-            "price": 0.64866,
+            "price": 1.06924,
             "type": "H1高値群の上端"
           },
           "entry_band": {
-            "low": 0.64866,
-            "high": 0.64873
+            "low": 1.06924,
+            "high": 1.06936
           },
-          "h1_atr14_pips": 6.7,
+          "h1_atr14_pips": 11.8,
           "sl": {
-            "price": 0.64935,
-            "width_pips": 6.9
+            "price": 1.06985,
+            "width_pips": 6.1
           },
           "first_obstacle": {
-            "price": 0.64845,
+            "price": 1.06913,
             "type": "H1安値群"
           },
-          "tp1": 0.6485,
-          "profit_pips": 1.6,
-          "rr": 0.23,
+          "tp1": 1.0692,
+          "profit_pips": 0.4,
+          "rr": 0.07,
           "cost_cap_pips": -3.5,
           "cost_threshold_pips": 1.2,
-          "adr_remaining_pips": 38.9,
-          "distance_to_reference_pips": 3,
-          "adr_used_pct": 31.6
+          "adr_remaining_pips": 24.5,
+          "distance_to_reference_pips": 1.7,
+          "adr_used_pct": 64.7
+        }
+      },
+      {
+        "symbol": "EURUSD",
+        "setup": "A",
+        "scheme": "B",
+        "reason": "rr_low",
+        "reason_text": "RR不足",
+        "counted": true,
+        "detail": {
+          "side": "sell",
+          "reference": {
+            "price": 1.06924,
+            "type": "H1高値群の上端"
+          },
+          "entry_band": {
+            "low": 1.06924,
+            "high": 1.06936
+          },
+          "h1_atr14_pips": 11.8,
+          "sl": {
+            "price": 1.07045,
+            "width_pips": 12.1
+          },
+          "first_obstacle": {
+            "price": 1.06913,
+            "type": "H1安値群"
+          },
+          "tp1": 1.0692,
+          "profit_pips": 0.4,
+          "rr": 0.03,
+          "cost_cap_pips": -7.1,
+          "cost_threshold_pips": 1.2,
+          "adr_remaining_pips": 24.5,
+          "distance_to_reference_pips": 1.7,
+          "adr_used_pct": 64.7
+        }
+      },
+      {
+        "symbol": "GBPUSD",
+        "setup": "A",
+        "scheme": "A",
+        "reason": "sl_narrow",
+        "reason_text": "SL幅不足",
+        "counted": true,
+        "detail": {
+          "side": "sell",
+          "reference": {
+            "price": 1.27985,
+            "type": "R1"
+          },
+          "entry_band": {
+            "low": 1.27985,
+            "high": 1.28
+          },
+          "h1_atr14_pips": 14.8,
+          "sl": {
+            "price": 1.2806,
+            "width_pips": 7.5
+          },
+          "first_obstacle": {
+            "price": 1.27849,
+            "type": "H1高値群"
+          },
+          "tp1": 1.27855,
+          "profit_pips": 13,
+          "rr": 1.73,
+          "cost_cap_pips": 0.7,
+          "cost_threshold_pips": 1.2,
+          "adr_remaining_pips": 12.8,
+          "distance_to_reference_pips": 11.7,
+          "adr_used_pct": 82.7
+        }
+      },
+      {
+        "symbol": "GBPUSD",
+        "setup": "A",
+        "scheme": "B",
+        "reason": "rr_low",
+        "reason_text": "RR不足",
+        "counted": true,
+        "detail": {
+          "side": "sell",
+          "reference": {
+            "price": 1.27985,
+            "type": "R1"
+          },
+          "entry_band": {
+            "low": 1.27985,
+            "high": 1.28
+          },
+          "h1_atr14_pips": 14.8,
+          "sl": {
+            "price": 1.28135,
+            "width_pips": 15
+          },
+          "first_obstacle": {
+            "price": 1.27849,
+            "type": "H1高値群"
+          },
+          "tp1": 1.27855,
+          "profit_pips": 13,
+          "rr": 0.87,
+          "cost_cap_pips": -3.8,
+          "cost_threshold_pips": 1.2,
+          "adr_remaining_pips": 12.8,
+          "distance_to_reference_pips": 11.7,
+          "adr_used_pct": 82.7
+        }
+      },
+      {
+        "symbol": "AUDUSD",
+        "setup": "A",
+        "scheme": "A",
+        "reason": "sl_narrow",
+        "reason_text": "SL幅不足",
+        "counted": true,
+        "detail": {
+          "side": "sell",
+          "reference": {
+            "price": 0.65039,
+            "type": "R1"
+          },
+          "entry_band": {
+            "low": 0.65039,
+            "high": 0.65046
+          },
+          "h1_atr14_pips": 7.2,
+          "sl": {
+            "price": 0.6508,
+            "width_pips": 4.1
+          },
+          "first_obstacle": {
+            "price": 0.64988,
+            "type": "H1安値群"
+          },
+          "tp1": 0.64995,
+          "profit_pips": 4.4,
+          "rr": 1.07,
+          "cost_cap_pips": -0.7,
+          "cost_threshold_pips": 1.2,
+          "adr_remaining_pips": 26.3,
+          "distance_to_reference_pips": 7.6,
+          "adr_used_pct": 53.8
+        }
+      },
+      {
+        "symbol": "AUDUSD",
+        "setup": "A",
+        "scheme": "B",
+        "reason": "sl_narrow",
+        "reason_text": "SL幅不足",
+        "counted": true,
+        "detail": {
+          "side": "sell",
+          "reference": {
+            "price": 0.65039,
+            "type": "R1"
+          },
+          "entry_band": {
+            "low": 0.65039,
+            "high": 0.65046
+          },
+          "h1_atr14_pips": 7.2,
+          "sl": {
+            "price": 0.65115,
+            "width_pips": 7.6
+          },
+          "first_obstacle": {
+            "price": 0.64988,
+            "type": "H1安値群"
+          },
+          "tp1": 0.64995,
+          "profit_pips": 4.4,
+          "rr": 0.58,
+          "cost_cap_pips": -2.8,
+          "cost_threshold_pips": 1.2,
+          "adr_remaining_pips": 26.3,
+          "distance_to_reference_pips": 7.6,
+          "adr_used_pct": 53.8
         }
       },
       {
@@ -714,30 +728,30 @@
         "detail": {
           "side": "sell",
           "reference": {
-            "price": 0.53695,
+            "price": 0.53827,
             "type": "H1高値群の上端"
           },
           "entry_band": {
-            "low": 0.53695,
-            "high": 0.53702
+            "low": 0.53827,
+            "high": 0.53834
           },
-          "h1_atr14_pips": 6.8,
+          "h1_atr14_pips": 6.9,
           "sl": {
-            "price": 0.5373,
-            "width_pips": 3.5
+            "price": 0.53865,
+            "width_pips": 3.8
           },
           "first_obstacle": {
-            "price": 0.53662,
-            "type": "H1安値群"
+            "price": 0.53776,
+            "type": "R1"
           },
-          "tp1": 0.5367,
-          "profit_pips": 2.5,
-          "rr": 0.71,
-          "cost_cap_pips": -1.1,
+          "tp1": 0.53785,
+          "profit_pips": 4.2,
+          "rr": 1.11,
+          "cost_cap_pips": -0.6,
           "cost_threshold_pips": 1.2,
-          "adr_remaining_pips": 22.3,
-          "distance_to_reference_pips": 4.4,
-          "adr_used_pct": 47.8
+          "adr_remaining_pips": 13.9,
+          "distance_to_reference_pips": 2.7,
+          "adr_used_pct": 67.4
         }
       },
       {
@@ -750,30 +764,30 @@
         "detail": {
           "side": "sell",
           "reference": {
-            "price": 0.53695,
+            "price": 0.53827,
             "type": "H1高値群の上端"
           },
           "entry_band": {
-            "low": 0.53695,
-            "high": 0.53702
+            "low": 0.53827,
+            "high": 0.53834
           },
-          "h1_atr14_pips": 6.8,
+          "h1_atr14_pips": 6.9,
           "sl": {
-            "price": 0.53765,
-            "width_pips": 7
+            "price": 0.539,
+            "width_pips": 7.3
           },
           "first_obstacle": {
-            "price": 0.53662,
-            "type": "H1安値群"
+            "price": 0.53776,
+            "type": "R1"
           },
-          "tp1": 0.5367,
-          "profit_pips": 2.5,
-          "rr": 0.36,
-          "cost_cap_pips": -3.2,
+          "tp1": 0.53785,
+          "profit_pips": 4.2,
+          "rr": 0.58,
+          "cost_cap_pips": -2.7,
           "cost_threshold_pips": 1.2,
-          "adr_remaining_pips": 22.3,
-          "distance_to_reference_pips": 4.4,
-          "adr_used_pct": 47.8
+          "adr_remaining_pips": 13.9,
+          "distance_to_reference_pips": 2.7,
+          "adr_used_pct": 67.4
         }
       },
       {
@@ -786,30 +800,30 @@
         "detail": {
           "side": "buy",
           "reference": {
-            "price": 1.43604,
+            "price": 1.43542,
             "type": "H1安値群の下端"
           },
           "entry_band": {
-            "low": 1.43593,
-            "high": 1.43604
+            "low": 1.4353,
+            "high": 1.43542
           },
-          "h1_atr14_pips": 11.5,
+          "h1_atr14_pips": 11.9,
           "sl": {
-            "price": 1.43545,
-            "width_pips": 5.9
+            "price": 1.4348,
+            "width_pips": 6.2
           },
           "first_obstacle": {
-            "price": 1.43692,
-            "type": "H1高値群"
+            "price": 1.43593,
+            "type": "H1安値群"
           },
-          "tp1": 1.43685,
-          "profit_pips": 8.1,
-          "rr": 1.37,
-          "cost_cap_pips": -0.3,
+          "tp1": 1.43585,
+          "profit_pips": 4.3,
+          "rr": 0.69,
+          "cost_cap_pips": -2,
           "cost_threshold_pips": 1.6,
-          "adr_remaining_pips": 51.1,
-          "distance_to_reference_pips": 1.8,
-          "adr_used_pct": 29.8
+          "adr_remaining_pips": 41.5,
+          "distance_to_reference_pips": 1.3,
+          "adr_used_pct": 43
         }
       },
       {
@@ -822,102 +836,102 @@
         "detail": {
           "side": "buy",
           "reference": {
-            "price": 1.43604,
+            "price": 1.43542,
             "type": "H1安値群の下端"
           },
           "entry_band": {
-            "low": 1.43593,
-            "high": 1.43604
+            "low": 1.4353,
+            "high": 1.43542
           },
-          "h1_atr14_pips": 11.5,
+          "h1_atr14_pips": 11.9,
           "sl": {
-            "price": 1.43485,
-            "width_pips": 11.9
+            "price": 1.4342,
+            "width_pips": 12.2
           },
           "first_obstacle": {
-            "price": 1.43692,
-            "type": "H1高値群"
+            "price": 1.43593,
+            "type": "H1安値群"
           },
-          "tp1": 1.43685,
-          "profit_pips": 8.1,
-          "rr": 0.68,
-          "cost_cap_pips": -3.9,
-          "cost_threshold_pips": 1.6,
-          "adr_remaining_pips": 51.1,
-          "distance_to_reference_pips": 1.8,
-          "adr_used_pct": 29.8
-        }
-      },
-      {
-        "symbol": "USDCHF",
-        "setup": "A",
-        "scheme": "A",
-        "reason": "sl_narrow",
-        "reason_text": "SL幅不足",
-        "counted": true,
-        "detail": {
-          "side": "buy",
-          "reference": {
-            "price": 0.86565,
-            "type": "H1安値群の下端"
-          },
-          "entry_band": {
-            "low": 0.86557,
-            "high": 0.86565
-          },
-          "h1_atr14_pips": 8.5,
-          "sl": {
-            "price": 0.8652,
-            "width_pips": 4.5
-          },
-          "first_obstacle": {
-            "price": 0.86604,
-            "type": "H1高値群"
-          },
-          "tp1": 0.86595,
-          "profit_pips": 3,
-          "rr": 0.67,
-          "cost_cap_pips": -1.5,
-          "cost_threshold_pips": 1.6,
-          "adr_remaining_pips": 52.2,
-          "distance_to_reference_pips": 3,
-          "adr_used_pct": 22.6
-        }
-      },
-      {
-        "symbol": "USDCHF",
-        "setup": "A",
-        "scheme": "B",
-        "reason": "sl_narrow",
-        "reason_text": "SL幅不足",
-        "counted": true,
-        "detail": {
-          "side": "buy",
-          "reference": {
-            "price": 0.86565,
-            "type": "H1安値群の下端"
-          },
-          "entry_band": {
-            "low": 0.86557,
-            "high": 0.86565
-          },
-          "h1_atr14_pips": 8.5,
-          "sl": {
-            "price": 0.8648,
-            "width_pips": 8.5
-          },
-          "first_obstacle": {
-            "price": 0.86604,
-            "type": "H1高値群"
-          },
-          "tp1": 0.86595,
-          "profit_pips": 3,
+          "tp1": 1.43585,
+          "profit_pips": 4.3,
           "rr": 0.35,
-          "cost_cap_pips": -3.9,
+          "cost_cap_pips": -5.6,
           "cost_threshold_pips": 1.6,
-          "adr_remaining_pips": 52.2,
-          "distance_to_reference_pips": 3,
-          "adr_used_pct": 22.6
+          "adr_remaining_pips": 41.5,
+          "distance_to_reference_pips": 1.3,
+          "adr_used_pct": 43
+        }
+      },
+      {
+        "symbol": "USDCHF",
+        "setup": "A",
+        "scheme": "A",
+        "reason": "sl_narrow",
+        "reason_text": "SL幅不足",
+        "counted": true,
+        "detail": {
+          "side": "buy",
+          "reference": {
+            "price": 0.86476,
+            "type": "H1安値群の下端"
+          },
+          "entry_band": {
+            "low": 0.86466,
+            "high": 0.86476
+          },
+          "h1_atr14_pips": 9.8,
+          "sl": {
+            "price": 0.86425,
+            "width_pips": 5.1
+          },
+          "first_obstacle": {
+            "price": 0.86492,
+            "type": "前日安値"
+          },
+          "tp1": 0.86485,
+          "profit_pips": 0.9,
+          "rr": 0.18,
+          "cost_cap_pips": -2.7,
+          "cost_threshold_pips": 1.6,
+          "adr_remaining_pips": 36.3,
+          "distance_to_reference_pips": 1.2,
+          "adr_used_pct": 46.1
+        }
+      },
+      {
+        "symbol": "USDCHF",
+        "setup": "A",
+        "scheme": "B",
+        "reason": "rr_low",
+        "reason_text": "RR不足",
+        "counted": true,
+        "detail": {
+          "side": "buy",
+          "reference": {
+            "price": 0.86476,
+            "type": "H1安値群の下端"
+          },
+          "entry_band": {
+            "low": 0.86466,
+            "high": 0.86476
+          },
+          "h1_atr14_pips": 9.8,
+          "sl": {
+            "price": 0.86375,
+            "width_pips": 10.1
+          },
+          "first_obstacle": {
+            "price": 0.86492,
+            "type": "前日安値"
+          },
+          "tp1": 0.86485,
+          "profit_pips": 0.9,
+          "rr": 0.09,
+          "cost_cap_pips": -5.7,
+          "cost_threshold_pips": 1.6,
+          "adr_remaining_pips": 36.3,
+          "distance_to_reference_pips": 1.2,
+          "adr_used_pct": 46.1
         }
       },
       {
@@ -935,25 +949,25 @@
           },
           "entry_band": {
             "low": 172.869,
-            "high": 172.885
+            "high": 172.888
           },
-          "h1_atr14_pips": 16.3,
+          "h1_atr14_pips": 18.6,
           "sl": {
-            "price": 172.955,
-            "width_pips": 8.6
+            "price": 172.965,
+            "width_pips": 9.6
           },
           "first_obstacle": {
-            "price": 172.812,
+            "price": 172.811,
             "type": "H1安値群"
           },
           "tp1": 172.82,
           "profit_pips": 4.9,
-          "rr": 0.57,
-          "cost_cap_pips": -3.2,
+          "rr": 0.51,
+          "cost_cap_pips": -3.8,
           "cost_threshold_pips": 1.6,
-          "adr_remaining_pips": 42.8,
-          "distance_to_reference_pips": 18.5,
-          "adr_used_pct": 57.5
+          "adr_remaining_pips": 35,
+          "distance_to_reference_pips": 3.8,
+          "adr_used_pct": 65.2
         }
       },
       {
@@ -971,97 +985,97 @@
           },
           "entry_band": {
             "low": 172.869,
-            "high": 172.885
+            "high": 172.888
           },
-          "h1_atr14_pips": 16.3,
+          "h1_atr14_pips": 18.6,
           "sl": {
-            "price": 173.035,
-            "width_pips": 16.6
+            "price": 173.06,
+            "width_pips": 19.1
           },
           "first_obstacle": {
-            "price": 172.812,
+            "price": 172.811,
             "type": "H1安値群"
           },
           "tp1": 172.82,
           "profit_pips": 4.9,
-          "rr": 0.3,
-          "cost_cap_pips": -8,
+          "rr": 0.26,
+          "cost_cap_pips": -9.5,
           "cost_threshold_pips": 1.6,
-          "adr_remaining_pips": 42.8,
-          "distance_to_reference_pips": 18.5,
-          "adr_used_pct": 57.5
+          "adr_remaining_pips": 35,
+          "distance_to_reference_pips": 3.8,
+          "adr_used_pct": 65.2
         }
       },
       {
         "symbol": "EURGBP",
         "setup": "A",
         "scheme": "A",
-        "reason": "sl_narrow",
-        "reason_text": "SL幅不足",
+        "reason": "unreachable",
+        "reason_text": "届かない",
         "counted": true,
         "detail": {
           "side": "sell",
           "reference": {
-            "price": 0.83772,
-            "type": "H1高値群の上端"
+            "price": 0.83707,
+            "type": "Pivot"
           },
           "entry_band": {
-            "low": 0.83772,
-            "high": 0.83778
+            "low": 0.83707,
+            "high": 0.83714
           },
-          "h1_atr14_pips": 6.2,
+          "h1_atr14_pips": 7.4,
           "sl": {
-            "price": 0.83805,
-            "width_pips": 3.3
+            "price": 0.83745,
+            "width_pips": 3.8
           },
           "first_obstacle": {
-            "price": 0.83769,
-            "type": "H1安値群"
+            "price": 0.83564,
+            "type": "S1"
           },
-          "tp1": 0.83775,
-          "profit_pips": -0.3,
-          "rr": -0.09,
-          "cost_cap_pips": -2.1,
+          "tp1": 0.8357,
+          "profit_pips": 13.7,
+          "rr": 3.61,
+          "cost_cap_pips": 3.2,
           "cost_threshold_pips": 1.6,
-          "adr_remaining_pips": 18,
-          "distance_to_reference_pips": 4.3,
-          "adr_used_pct": 44.8
+          "adr_remaining_pips": 4,
+          "distance_to_reference_pips": 10.1,
+          "adr_used_pct": 87.7
         }
       },
       {
         "symbol": "EURGBP",
         "setup": "A",
         "scheme": "B",
-        "reason": "sl_narrow",
-        "reason_text": "SL幅不足",
+        "reason": "unreachable",
+        "reason_text": "届かない",
         "counted": true,
         "detail": {
           "side": "sell",
           "reference": {
-            "price": 0.83772,
-            "type": "H1高値群の上端"
+            "price": 0.83707,
+            "type": "Pivot"
           },
           "entry_band": {
-            "low": 0.83772,
-            "high": 0.83778
+            "low": 0.83707,
+            "high": 0.83714
           },
-          "h1_atr14_pips": 6.2,
+          "h1_atr14_pips": 7.4,
           "sl": {
-            "price": 0.83835,
-            "width_pips": 6.3
+            "price": 0.83785,
+            "width_pips": 7.8
           },
           "first_obstacle": {
-            "price": 0.83769,
-            "type": "H1安値群"
+            "price": 0.83564,
+            "type": "S1"
           },
-          "tp1": 0.83775,
-          "profit_pips": -0.3,
-          "rr": -0.05,
-          "cost_cap_pips": -3.9,
+          "tp1": 0.8357,
+          "profit_pips": 13.7,
+          "rr": 1.76,
+          "cost_cap_pips": 0.8,
           "cost_threshold_pips": 1.6,
-          "adr_remaining_pips": 18,
-          "distance_to_reference_pips": 4.3,
-          "adr_used_pct": 44.8
+          "adr_remaining_pips": 4,
+          "distance_to_reference_pips": 10.1,
+          "adr_used_pct": 87.7
         }
       },
       {
@@ -1074,86 +1088,194 @@
         "detail": {
           "side": "sell",
           "reference": {
-            "price": 3621.48,
+            "price": 3595.18,
             "type": "H1高値群の上端"
           },
           "entry_band": {
-            "low": 3621.48,
-            "high": 3622.7
+            "low": 3595.18,
+            "high": 3596.48
           },
-          "h1_atr14_pips": 122.4,
+          "h1_atr14_pips": 130.4,
           "sl": {
-            "price": 3627.6,
-            "width_pips": 61.2
+            "price": 3601.75,
+            "width_pips": 65.7
           },
           "first_obstacle": {
-            "price": 3620.11,
+            "price": 3594.92,
             "type": "H1安値群"
           },
-          "tp1": 3620.2,
-          "profit_pips": 12.8,
+          "tp1": 3595,
+          "profit_pips": 1.8,
+          "rr": 0.03,
+          "cost_cap_pips": -38.7,
+          "cost_threshold_pips": 1.2,
+          "adr_remaining_pips": 433.2,
+          "distance_to_reference_pips": 244.1,
+          "adr_used_pct": 58.3
+        }
+      },
+      {
+        "symbol": "XAUUSD",
+        "setup": "A",
+        "scheme": "B",
+        "reason": "rr_low",
+        "reason_text": "RR不足",
+        "counted": true,
+        "detail": {
+          "side": "sell",
+          "reference": {
+            "price": 3595.18,
+            "type": "H1高値群の上端"
+          },
+          "entry_band": {
+            "low": 3595.18,
+            "high": 3596.48
+          },
+          "h1_atr14_pips": 130.4,
+          "sl": {
+            "price": 3608.25,
+            "width_pips": 130.7
+          },
+          "first_obstacle": {
+            "price": 3594.92,
+            "type": "H1安値群"
+          },
+          "tp1": 3595,
+          "profit_pips": 1.8,
+          "rr": 0.01,
+          "cost_cap_pips": -77.7,
+          "cost_threshold_pips": 1.2,
+          "adr_remaining_pips": 433.2,
+          "distance_to_reference_pips": 244.1,
+          "adr_used_pct": 58.3
+        }
+      },
+      {
+        "symbol": "XAUUSD",
+        "setup": "B",
+        "scheme": "A",
+        "reason": "rr_low",
+        "reason_text": "RR不足",
+        "counted": true,
+        "detail": {
+          "side": "sell",
+          "reference": {
+            "price": 3594.81,
+            "type": "東京レンジ安値"
+          },
+          "entry_band": {
+            "low": 3594.81,
+            "high": 3596.11
+          },
+          "h1_atr14_pips": 130.4,
+          "sl": {
+            "price": 3601.35,
+            "width_pips": 65.4
+          },
+          "first_obstacle": {
+            "price": 3591.93,
+            "type": "H1安値群"
+          },
+          "tp1": 3592,
+          "profit_pips": 28.1,
+          "rr": 0.43,
+          "cost_cap_pips": -28,
+          "cost_threshold_pips": 1.2,
+          "adr_remaining_pips": 433.2,
+          "distance_to_reference_pips": 240.4,
+          "adr_used_pct": 58.3
+        }
+      },
+      {
+        "symbol": "XAUUSD",
+        "setup": "B",
+        "scheme": "B",
+        "reason": "rr_low",
+        "reason_text": "RR不足",
+        "counted": true,
+        "detail": {
+          "side": "sell",
+          "reference": {
+            "price": 3594.81,
+            "type": "東京レンジ安値"
+          },
+          "entry_band": {
+            "low": 3594.81,
+            "high": 3596.11
+          },
+          "h1_atr14_pips": 130.4,
+          "sl": {
+            "price": 3607.9,
+            "width_pips": 130.9
+          },
+          "first_obstacle": {
+            "price": 3591.93,
+            "type": "H1安値群"
+          },
+          "tp1": 3592,
+          "profit_pips": 28.1,
           "rr": 0.21,
-          "cost_cap_pips": -31.6,
+          "cost_cap_pips": -67.3,
           "cost_threshold_pips": 1.2,
-          "adr_remaining_pips": 687.5,
-          "distance_to_reference_pips": 126.5,
-          "adr_used_pct": 33.9
-        }
-      },
-      {
-        "symbol": "XAUUSD",
-        "setup": "A",
-        "scheme": "B",
-        "reason": "rr_low",
-        "reason_text": "RR不足",
-        "counted": true,
-        "detail": {
-          "side": "sell",
-          "reference": {
-            "price": 3621.48,
-            "type": "H1高値群の上端"
-          },
-          "entry_band": {
-            "low": 3621.48,
-            "high": 3622.7
-          },
-          "h1_atr14_pips": 122.4,
-          "sl": {
-            "price": 3633.75,
-            "width_pips": 122.7
-          },
-          "first_obstacle": {
-            "price": 3620.11,
-            "type": "H1安値群"
-          },
-          "tp1": 3620.2,
-          "profit_pips": 12.8,
-          "rr": 0.1,
-          "cost_cap_pips": -68.5,
-          "cost_threshold_pips": 1.2,
-          "adr_remaining_pips": 687.5,
-          "distance_to_reference_pips": 126.5,
-          "adr_used_pct": 33.9
+          "adr_remaining_pips": 433.2,
+          "distance_to_reference_pips": 240.4,
+          "adr_used_pct": 58.3
         }
       }
     ],
     "watch_only": [],
     "no_basis": [],
-    "not_formed": [],
+    "not_formed": [
+      {
+        "symbol": "USDJPY",
+        "setup": "B",
+        "detail": "ブレイク方向（下）がMTFの向きと不一致"
+      },
+      {
+        "symbol": "EURUSD",
+        "setup": "B",
+        "detail": "同日に両方向へブレイク"
+      },
+      {
+        "symbol": "GBPUSD",
+        "setup": "B",
+        "detail": "同日に両方向へブレイク"
+      },
+      {
+        "symbol": "AUDUSD",
+        "setup": "B",
+        "detail": "ブレイク方向（上）がMTFの向きと不一致"
+      },
+      {
+        "symbol": "NZDUSD",
+        "setup": "B",
+        "detail": "ブレイク方向（上）がMTFの向きと不一致"
+      },
+      {
+        "symbol": "USDCAD",
+        "setup": "B",
+        "detail": "同日に両方向へブレイク"
+      },
+      {
+        "symbol": "USDCHF",
+        "setup": "B",
+        "detail": "ブレイク方向（下）がMTFの向きと不一致"
+      },
+      {
+        "symbol": "EURJPY",
+        "setup": "B",
+        "detail": "ブレイク後に価格がレンジ内へ戻り済み"
+      },
+      {
+        "symbol": "EURGBP",
+        "setup": "B",
+        "detail": "同日に両方向へブレイク"
+      }
+    ],
     "sl_floor_b": {
       "pass": 0
     }
   },
-  "paper": [],
-  "paper_status": {
-    "variant": "xau_paper",
-    "symbols": [
-      "XAUUSD"
-    ],
-    "recording": "ok",
-    "recorded": 0
-  },
-  "additions_b": [],
   "paper_schemes": [
     {
       "variant": "typeb_a_paper",
