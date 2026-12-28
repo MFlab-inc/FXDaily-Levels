@@ -7,7 +7,7 @@
   FXDaily-Levels : intraday.json / h1-bars.json / latest.json / mtf-feed.json / risk.json /
                    rates.json / economic-calendar.json / daytrade-plan.json / daytrade/log.csv /
                    mtf/ny-daily-<ペア>.csv
-  CFTC-COT       : cot-feed.json
+  CFTC-COT       : cot-feed.json / cot-release-schedule.txt（公表予定表。scripts/release_schedule.py の写し）
   FX-Options-Levels : levels.csv（非公開）
   エントリー記録（任意）: 保有中の行を JSON にしたもの（--positions）
 
@@ -26,10 +26,12 @@ import datetime as dt
 import json
 import math
 import os
+import re
 import sys
+import unicodedata
 from zoneinfo import ZoneInfo
 
-VERSION = "1.04"
+VERSION = "1.05"
 JST = ZoneInfo("Asia/Tokyo")
 NY = ZoneInfo("America/New_York")
 PAIRS = ["USDJPY", "EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF", "EURGBP", "EURJPY"]
@@ -60,6 +62,58 @@ HEADERS = [
     # v1.02 で追加（AS〜AX）。既存の列を動かさないため、版の後ろに足す
     "日足の形", "日足 値幅÷ATR", "4時間足の形", "日足の並び（高値・安値）", "4時間足の並び（高値・安値）", "前日高安との位置",
 ]
+
+
+# COT の公表予定。2026-12-16 から週2回公表になり、CFTC-COT が取り込むのは金曜公表の「水曜締め」の分だけ
+COT_SEMIWEEKLY_FIRST_RELEASE = dt.date(2026, 12, 16)
+COT_READY_UTC_HOUR = 21       # 公表（米東部15:30）を確実に過ぎた時刻（UTC）。CFTC-COT と同じ
+COT_FALLBACK_MAX_DAYS = 14    # 予定表が使えないときは、締め日がこの日数より古ければ ⚠
+
+
+# ---------------------------------------------------------------- COT の公表予定表
+def load_cot_releases(path):
+    """CFTC-COT の scripts/release_schedule.py にある公表予定表（_SCHEDULE_TEXT の文字）を読む。
+    コードは実行しない。戻り値は [(公表日, 水曜締めの金曜公表か), ...]。読めなければ空。"""
+    try:
+        with open(path, encoding="utf-8") as f:
+            src = f.read()
+    except (OSError, UnicodeDecodeError):
+        return []
+    m = re.search(r'^_SCHEDULE_TEXT\s*=\s*"""(.*?)"""', src, re.M | re.S)
+    if not m:
+        return []
+    out = {}
+    for raw in m.group(1).splitlines():
+        parts = unicodedata.normalize("NFKC", raw).split("#", 1)[0].split()
+        if not parts:
+            continue
+        try:
+            year, month = (int(x) for x in parts[0].split("-"))
+        except ValueError:
+            continue
+        for tok in parts[1:]:
+            try:
+                d = dt.date(year, month, int(tok.rstrip("*")))
+            except (ValueError, OverflowError):   # 打ち間違いの大きすぎる数でも朝の分析は止めない
+                continue
+            # * は祝日の繰り下げ。金曜公表は月曜（または火曜）にずれる。水曜公表（月曜締め）は数えない
+            days = (0, 1) if tok.endswith("*") else (4,)
+            out.setdefault(d, d >= COT_SEMIWEEKLY_FIRST_RELEASE and d.weekday() in days)   # 重複は最初の1つ（CFTC-COT と同じ）
+    return sorted(out.items())
+
+
+def cot_expected_date(releases, now):
+    """now の時点で公表済みのはずの、最新の水曜締め。予定表が使えない（空・範囲外）ときは None。"""
+    def ready(d):
+        return dt.datetime(d.year, d.month, d.day, COT_READY_UTC_HOUR, tzinfo=dt.timezone.utc)
+
+    if not releases or now > ready(releases[-1][0]):
+        return None
+    due = [d for d, wed in releases if wed and ready(d) <= now]
+    if not due:
+        return None
+    d = due[-1]
+    return d - dt.timedelta(days=(d.weekday() - 2) % 7)
 
 
 # ---------------------------------------------------------------- 小さな道具
@@ -378,11 +432,14 @@ def main():
         except ValueError:
             cd = None
             cot_date = None
-        # 公表は締め日（火曜）の3日後の金曜 15:30（米東部）＝日本の土曜の朝。直近の土曜の4日前の火曜が入っているはず
-        last_sat = today - dt.timedelta(days=(today.weekday() - 5) % 7)
-        exp_cot = last_sat - dt.timedelta(days=4)
+        # 入っているはずの締め日は公表予定表から決める（祝日で公表が無い週・月曜にずれる週を待たない）
+        exp_cot = cot_expected_date(load_cot_releases(os.path.join(D, "cot-release-schedule.txt")), now)
         if cd is None:
             add_fresh("COT", False, "締め日が読めません")
+        elif exp_cot is None:
+            ok = (today - cd).days <= COT_FALLBACK_MAX_DAYS
+            add_fresh("COT", ok, f"{cot_date} 締め" + ("（公表予定表が使えないため、古さだけを確認）" if ok
+                      else f"（{(today - cd).days}日前の分。公表予定表が使えないため、古さだけを確認）"))
         else:
             ok = cd >= exp_cot
             add_fresh("COT", ok, f"{cot_date} 締め" + ("" if ok else f"（{exp_cot.isoformat()} 締めの分はまだ入っていない）"))
