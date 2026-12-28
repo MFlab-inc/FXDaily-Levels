@@ -94,11 +94,11 @@ def load_cot_releases(path):
         for tok in parts[1:]:
             try:
                 d = dt.date(year, month, int(tok.rstrip("*")))
-            except ValueError:
+            except (ValueError, OverflowError):   # 打ち間違いの大きすぎる数でも朝の分析は止めない
                 continue
             # * は祝日の繰り下げ。金曜公表は月曜（または火曜）にずれる。水曜公表（月曜締め）は数えない
             days = (0, 1) if tok.endswith("*") else (4,)
-            out[d] = d >= COT_SEMIWEEKLY_FIRST_RELEASE and d.weekday() in days
+            out.setdefault(d, d >= COT_SEMIWEEKLY_FIRST_RELEASE and d.weekday() in days)   # 重複は最初の1つ（CFTC-COT と同じ）
     return sorted(out.items())
 
 

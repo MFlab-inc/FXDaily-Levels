@@ -247,6 +247,39 @@ def jst(s):
     return dt.datetime.fromisoformat(s + "+09:00")
 
 
+class CotScheduleParserTest(unittest.TestCase):
+    """予定表の読み方（打ち間違いで止まらない・CFTC-COT と同じ数え方）"""
+
+    def parse(self, table):
+        sys.path.insert(0, os.path.dirname(SCRIPT))
+        try:
+            import morning_brief
+        finally:
+            sys.path.pop(0)
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "s.txt")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write('_SCHEDULE_TEXT = """\n' + table + '\n"""\n')
+            return {x.isoformat(): wed for x, wed in morning_brief.load_cot_releases(p)}
+
+    def test_marks(self):
+        """金曜と、月・火に繰り下がった金曜公表だけを数える。全角・コメントも読む"""
+        got = self.parse("２０２７-０１  ０４＊ ０６ ０８ 12* 14*   # １５\n2026-12  11 16 18")
+        self.assertEqual(got, {"2026-12-11": False,                      # 週2回公表の前
+                               "2026-12-16": False, "2026-12-18": True,   # 水曜公表／金曜公表
+                               "2027-01-04": True, "2027-01-06": False, "2027-01-08": True,
+                               "2027-01-12": True,                        # 火曜に繰り下がった金曜公表
+                               "2027-01-14": False})                      # 木曜に繰り下がった水曜公表
+
+    def test_duplicate_keeps_first(self):
+        self.assertTrue(self.parse("2027-01  04* 08\n2027-01  04")["2027-01-04"])
+        self.assertFalse(self.parse("2027-01  04\n2027-01  04*")["2027-01-04"])
+
+    def test_broken_tokens_are_skipped(self):
+        got = self.parse("2027-01  2224272931 99 abc 08\n99999999999999999999-01  08\nxx 01\n2027  08")
+        self.assertEqual(got, {"2027-01-08": True})
+
+
 class CotFreshnessTest(unittest.TestCase):
     """COT の締め日の判定（週2回公表。水曜締めの金曜公表だけを待つ）"""
 
