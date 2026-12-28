@@ -31,7 +31,7 @@ import sys
 import unicodedata
 from zoneinfo import ZoneInfo
 
-VERSION = "1.05"
+VERSION = "1.06"
 JST = ZoneInfo("Asia/Tokyo")
 NY = ZoneInfo("America/New_York")
 PAIRS = ["USDJPY", "EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF", "EURGBP", "EURJPY"]
@@ -819,7 +819,9 @@ def render_md(o):
     for p in o["pairs"]:
         c = p["cot"]
         if c:
-            L.append(f"| {p['symbol']} | {c['side']} | {fmt(c['pct'], 1)} | {c['mom'] or '—'} | {c['week'] or '—'} |")
+            # 見出しの締め日（USDJPY）と違うペアは、その行に締め日を書く（EURJPY は欠測が多く古い週が残る）
+            own = f"（{c['date']} 締め）" if c.get("date") and c["date"] != o["cot_date"] else ""
+            L.append(f"| {p['symbol']}{own} | {c['side']} | {fmt(c['pct'], 1)} | {c['mom'] or '—'} | {c['week'] or '—'} |")
     L.append("")
     L.append("### 6. 保有中（エントリー記録から・現在値は目安）")
     ps = o["positions"]

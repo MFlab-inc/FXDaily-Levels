@@ -334,6 +334,21 @@ class CotFreshnessTest(unittest.TestCase):
     def test_newer_than_expected_is_fine(self):
         self.assertFresh("2026-12-30", "2026-12-28T09:52")
 
+    def test_older_pair_shows_its_own_date(self):
+        """見出しの締め日と違うペアは、表の行に締め日を書く（EURJPY の欠測）"""
+        feeds = build_feeds()
+        for k, v in feeds["cot-feed.json"]["symbols"].items():
+            v["latest"]["date"] = "2026-12-08" if k == "eurjpy" else "2026-12-16"
+        r = run(feeds)
+        self.assertEqual(r["code"], 0, r["stderr"])
+        table = r["md"].split("### 5. COT")[1].split("### 6.")[0]
+        self.assertIn("（2026-12-16 締め。", table)
+        self.assertIn("| EURJPY（2026-12-08 締め） |", table)
+        self.assertIn("| USDJPY |", table)                       # 同じ日付の行には書かない
+        self.assertEqual(table.count(" 締め） |"), 1)
+        self.assertEqual(col(r["rows"], "ペア"), PAIRS)          # シートの行は変えない
+        self.assertEqual(col(r["rows"], "COT 締め日")[PAIRS.index("EURJPY")], "2026-12-08")
+
     def test_without_schedule_uses_age(self):
         """予定表が無い・読めない・期限切れのときは、14日より古いかだけ"""
         for schedule in (None, "壊れた内容", "_SCHEDULE_TEXT = \"\"\"\n\"\"\"\n"):
