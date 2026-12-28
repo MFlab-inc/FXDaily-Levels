@@ -18,6 +18,8 @@ for p in USDJPY EURUSD GBPUSD AUDUSD NZDUSD USDCAD USDCHF EURGBP EURJPY; do
   get "$FXD/mtf/ny-daily-$p.csv" "ny-daily-$p.csv"
 done
 get "https://raw.githubusercontent.com/MFlab-inc/CFTC-COT/main/data/cot-feed.json" "cot-feed.json"
+# COT の公表予定表（文字だけ読む。実行はしない）。締め日が新しいかの判定に使う
+get "https://raw.githubusercontent.com/MFlab-inc/CFTC-COT/main/scripts/release_schedule.py" "cot-release-schedule.txt"
 if gh api repos/MFlab-inc/FX-Options-Levels/contents/data/levels.csv -H "Accept: application/vnd.github.raw" > "$OUT/levels.csv" 2>/dev/null && head -1 "$OUT/levels.csv" | grep -q '^symbol,date'; then
   ok=$((ok+1))
 else

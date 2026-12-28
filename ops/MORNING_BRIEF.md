@@ -1,4 +1,4 @@
-# 朝の分析（東京の朝）の手順 v1.04
+# 朝の分析（東京の朝）の手順 v1.05
 
 本人の裁量トレード（デイトレードと3〜5日のスイング）のために、毎朝、自前のデータだけで9ペアの「今日の地図」をまとめる。
 チャットで「朝の分析」と頼まれたときも、定期タスクで自動に動くときも、この手順に従う。
@@ -24,7 +24,7 @@
 2. 週σ（非公開）のために、`add_repo`（owner `MFlab-inc`、repo `fx-options-levels`、読み取り）でセッションに追加する。追加できなくても止めずに進む（週σは「取得できない」になる）。
 3. `bash FXDaily-Levels/scripts/morning/fetch.sh /tmp/morning/data` を実行する。最後の行が `ng=0` でなければ、欠けたデータの名前を返事の最初に書く。
    - FXDaily-Levels の `data/` から：intraday.json・h1-bars.json・latest.json・mtf-feed.json・risk.json・rates.json・economic-calendar.json・daytrade-plan.json・daytrade/log.csv・mtf/ny-daily-<ペア>.csv
-   - CFTC-COT（公開）：data/cot-feed.json
+   - CFTC-COT（公開）：data/cot-feed.json と、公表予定表 scripts/release_schedule.py（`cot-release-schedule.txt` として保存。文字を読むだけで実行しない）
    - FX-Options-Levels（非公開）：data/levels.csv（`gh api` で読む）
 
 ### 2. 保有中（スプレッドシート「MT4取引記録」の「エントリー記録」タブ。Google Sheets のコネクタで読む）
@@ -94,9 +94,10 @@ python3 morning_brief.py --data /tmp/morning/data --positions /tmp/morning/posit
 | 重要指標 | 15分ごと。その日の分だけ。実績値は入っていない |
 | デイトレプラン | 設計は7時台・15時台・22時台（冬時間）、状態は毎時 |
 | 週σ | 日曜 12:30・21:00、月曜 7:00 |
-| COT | 毎週（締めは火曜、公表は日本の土曜の朝。米国の祝日がある週は遅れる。例：2026-11-24 締めは日本の 12/1 朝） |
+| COT | 2026-12-16 から週2回公表。使うのは金曜公表の水曜締めだけ（CFTC-COT が取り込むのはこの分だけ）。公表は日本の土曜の朝、祝日で月曜にずれる週は火曜の朝。公表が無い週もある（例：2026-12-23 締めは予定なし） |
 
 ## 版の記録
+- v1.05（2026-12-28）：COT の「まだ入っていない」の判定を、週2回公表に合わせた。v1.04 までは締め日を火曜・毎週とみなし、12/28 の朝に「2026-12-22 締めの分はまだ入っていない」と誤って ⚠ を出した（12/22 締めの公表は無い。最新の水曜締めは 12/16）。CFTC-COT の公表予定表から「公表済みのはずの水曜締め」を求める。予定表が読めない・期限切れ（2027-12-29 の後）のときは、締め日が14日より古いかだけを確認する。
 - v1.04（2026-12-02）：データの一部が null でも止まらないようにした。12/2 9:53 は、rates.json の米2年が取れず（米財務省 CSV が HTTP 404）、`spread`・`change_5d` が null で来たため、`rates.get("spread", {})` が None を返して止まった（キーがあって値が null だと `{}` にならない）。金利差が出せない日は「日米2年金利差」（AL 列）を空欄、out.md を「差 —」にし、「データの注意」（AO 列）に「米2年は前回の値のまま・金利差は出せない」と出す。同じ書き方の箇所（地合い・1時間足・COT・指標・デイトレプラン・MTF）もそろえた。試験 `scripts/morning/tests/`（`python3 -m unittest discover -s scripts/morning/tests -v`）を足した。ふだんの日（11/30・12/1 の 9:53 のデータ）の出力は、版の番号のほかは変わらない。
 - v1.03（2026-11-30）：「前日高安との位置」（AX 列）が毎回空になる不具合を直した。v1.02 は intraday.json の session_date を「今日のセッションの日付」とみなしていたが、中身は前のセッションの日付（latest.json の sessionDate と同じ）だった。あわせて、今日の高値・安値と今週の値幅に intraday.json の today_high・today_low（Twelve Data の quote の当日の値）を使うのをやめ、1時間足と今の値に統一した。quote の当日の値は1時間足と合わないことがある（11/30 9:50 の USDJPY：quote の高値 159.71、1時間足 159.599。理由は確かめていない）。
 - v1.02（2026-11-29）：ローソク足の6列（AS〜AX）を足した。
