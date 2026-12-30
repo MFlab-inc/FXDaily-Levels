@@ -1,22 +1,22 @@
 {
   "schema": "fxdaily-levels/rates/v1",
-  "as_of": "2026-12-29T14:06:06+09:00",
+  "as_of": "2026-12-30T09:51:03+09:00",
   "timezone": "Asia/Tokyo",
   "us2y": {
-    "date": "2026-12-28",
+    "date": "2026-12-29",
     "value": 4.85,
     "unit": "%",
     "source": "treasury_csv",
     "source_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2026.csv",
     "xml_check": {
       "status": "match",
-      "compared": 247,
+      "compared": 248,
       "mismatches": []
     },
-    "fetched_at": "2026-12-29T14:06:06+09:00",
+    "fetched_at": "2026-12-30T09:51:03+09:00",
     "stale": false,
-    "expected_date": "2026-12-28",
-    "required_date": "2026-12-28",
+    "expected_date": "2026-12-29",
+    "required_date": "2026-12-29",
     "fresh": true
   },
   "jp2y": {
@@ -27,10 +27,10 @@
     "source_url": "https://www.mof.go.jp/jgbs/reference/interest_rate/jgbcm.csv",
     "published_hint": "翌営業日午前9時30分頃（財務省FAQ）",
     "last_modified": "Sun, 27 Dec 2026 23:30:14 GMT",
-    "fetched_at": "2026-12-29T14:06:06+09:00",
+    "fetched_at": "2026-12-30T09:51:03+09:00",
     "stale": false,
-    "expected_date": "2026-12-28",
-    "required_date": "2026-12-28",
+    "expected_date": "2026-12-29",
+    "required_date": "2026-12-29",
     "fresh": false
   },
   "spread": {
@@ -43,11 +43,11 @@
     "unit": "bp",
     "business_days": 5,
     "us": {
-      "value_bp": 4,
-      "date": "2026-12-28",
-      "base_date": "2026-12-18",
+      "value_bp": -1,
+      "date": "2026-12-29",
+      "base_date": "2026-12-21",
       "value": 4.85,
-      "base_value": 4.81
+      "base_value": 4.86
     },
     "jp": {
       "value_bp": 2.2,
@@ -70,15 +70,15 @@
     "threshold_bp": 10,
     "rule": "金利差（米2年 − 日2年。両方に値がある日だけ）の5営業日差が −10bp 以下なら「円高方向」、+10bp 以上なら「円安方向」、その間は「はっきりしない」（境界を含む）。米・日のどちらかが最新でない／取得できていないときは「判定できません」",
     "basis": null,
-    "reason": "日2年が最新の営業日（期待 2026-12-28）まで更新されていません（最新 2026-12-25）／金利差の最新日（2026-12-24）が、期待する日付（2026-12-28）より古い"
+    "reason": "日2年が最新の営業日（期待 2026-12-29）まで更新されていません（最新 2026-12-25）／金利差の最新日（2026-12-24）が、期待する日付（2026-12-29）より古い"
   },
   "generation": {
-    "status": "partial",
+    "status": "pending",
     "complete": false,
     "errors": [],
-    "retry_expected": false,
-    "retry_note": "rates.yml の schedule による同日中の再試行は終わっている（JST 14時以降）。intraday.yml・daily.yml の完了のたびの再取得（workflow_run）は続きうるが、時刻は保証されない。復旧は次の自動の再取得、翌営業日の定期実行、または rates.yml の手動実行(workflow_dispatch)",
-    "run_url": "https://github.com/MFlab-inc/FXDaily-Levels/actions/runs/52453726815"
+    "retry_expected": true,
+    "retry_note": "同日中に rates.yml の再試行が残っている（schedule は JST 14時頃まで。intraday.yml・daily.yml の完了のたびの起動もある）。次の実行で自動的に再取得される",
+    "run_url": "https://github.com/MFlab-inc/FXDaily-Levels/actions/runs/52649341986"
   },
   "calendar_source": "cao_live+bundled",
   "citations": {
