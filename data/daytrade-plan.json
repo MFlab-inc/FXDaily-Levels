@@ -5,39 +5,39 @@
     "note": "未確定の判断はありません（確定した解釈は docs/daytrade-plan-spec.md 10節、経緯は docs/daytrade-plan-impl-notes.md）"
   },
   "plan_date": "2026-12-30",
-  "run": "design",
-  "status_updated_at": "2026-12-30T15:05:57+09:00",
+  "run": "status",
+  "status_updated_at": "2026-12-30T16:05:57+09:00",
   "expires_at": "2026-12-31T03:00:00+09:00",
   "freshness": {
     "limit_min": 20,
     "feeds": [
       {
         "name": "intraday.json",
-        "as_of": "2026-12-30T15:05:23+09:00",
+        "as_of": "2026-12-30T16:05:22+09:00",
         "age_min": 1,
         "stale": false
       },
       {
         "name": "daytrade-context.json",
-        "as_of": "2026-12-30T15:05:27+09:00",
+        "as_of": "2026-12-30T16:05:27+09:00",
         "age_min": 1,
         "stale": false
       },
       {
         "name": "h1-bars.json",
-        "as_of": "2026-12-30T15:05:27+09:00",
+        "as_of": "2026-12-30T16:05:27+09:00",
         "age_min": 1,
         "stale": false
       }
     ],
     "ctx_m15": {
-      "oldest_last_closed": "2026-12-30 14:45",
-      "newest_last_closed": "2026-12-30 14:45",
+      "oldest_last_closed": "2026-12-30 15:45",
+      "newest_last_closed": "2026-12-30 15:45",
       "not_ok": []
     },
     "h1_last_closed": {
-      "oldest": "2026-12-30 14:00",
-      "newest": "2026-12-30 14:00"
+      "oldest": "2026-12-30 15:00",
+      "newest": "2026-12-30 15:00"
     },
     "stale": false,
     "daily": {
@@ -67,7 +67,7 @@
   "events": {
     "status": "ok",
     "reason": null,
-    "as_of": "2026-12-30T15:05:23+09:00",
+    "as_of": "2026-12-30T16:05:22+09:00",
     "date": "2026-12-30",
     "source": "Forex Factory calendar feed",
     "note": "カレンダーは当日（JST）分のみ。翌日0:00〜3:00のイベントは未取得で、日付が変わった後の状態更新で拾う"
@@ -207,7 +207,7 @@
   },
   "reference": {
     "existing_gate": {
-      "as_of": "2026-12-30T15:05:27+09:00",
+      "as_of": "2026-12-30T16:05:27+09:00",
       "note": "参考：既存ゲート（daytrade.js）。停止判定には使わない。生成時点のスナップショット",
       "states": {
         "USDJPY": "TRADE_OK",
@@ -226,8 +226,8 @@
       "risk_feed": {
         "status": "ok",
         "reason": null,
-        "generated_intraday": "2026-12-30T15:04:29+09:00",
-        "age_min": 1
+        "generated_intraday": "2026-12-30T16:04:16+09:00",
+        "age_min": 2
       },
       "pairs": {
         "USDJPY": {
@@ -236,7 +236,7 @@
             "range_today": 0.718,
             "range_vs_adr": 1.002,
             "spike_flag": false,
-            "updated_at": "2026-12-30T15:04:29+09:00"
+            "updated_at": "2026-12-30T16:04:16+09:00"
           }
         },
         "EURUSD": {
@@ -245,7 +245,7 @@
             "range_today": 0.00131,
             "range_vs_adr": 0.2,
             "spike_flag": false,
-            "updated_at": "2026-12-30T15:04:29+09:00"
+            "updated_at": "2026-12-30T16:04:16+09:00"
           }
         },
         "GBPUSD": {
@@ -254,10 +254,10 @@
         "AUDUSD": {
           "state": "ok",
           "items": {
-            "range_today": 0.00159,
-            "range_vs_adr": 0.315,
+            "range_today": 0.0018,
+            "range_vs_adr": 0.357,
             "spike_flag": false,
-            "updated_at": "2026-12-30T15:04:29+09:00"
+            "updated_at": "2026-12-30T16:04:16+09:00"
           }
         },
         "NZDUSD": {
@@ -266,10 +266,10 @@
         "USDCAD": {
           "state": "ok",
           "items": {
-            "range_today": 0.00272,
-            "range_vs_adr": 0.39,
+            "range_today": 0.0029,
+            "range_vs_adr": 0.416,
             "spike_flag": false,
-            "updated_at": "2026-12-30T15:04:29+09:00"
+            "updated_at": "2026-12-30T16:04:16+09:00"
           }
         },
         "USDCHF": {
@@ -284,16 +284,16 @@
             "range_today": 0.0012,
             "range_vs_adr": 0.346,
             "spike_flag": false,
-            "updated_at": "2026-12-30T15:04:29+09:00"
+            "updated_at": "2026-12-30T16:04:16+09:00"
           }
         },
         "XAUUSD": {
           "state": "ok",
           "items": {
-            "range_today": 34.7,
-            "range_vs_adr": 0.393,
+            "range_today": 38.9,
+            "range_vs_adr": 0.441,
             "spike_flag": false,
-            "updated_at": "2026-12-30T15:04:29+09:00"
+            "updated_at": "2026-12-30T16:04:16+09:00"
           }
         }
       }
@@ -386,171 +386,6 @@
   "banners": [],
   "design_missing": false,
   "candidates": [],
-  "paper": [
-    {
-      "id": "2026-12-30:A:XAUUSD:sell",
-      "plan_date": "2026-12-30",
-      "setup": "A",
-      "symbol": "XAUUSD",
-      "side": "sell",
-      "strength": 3,
-      "alignment": "3/3 Down",
-      "dirs": [
-        "↓",
-        "↓",
-        "↓"
-      ],
-      "note": "過去の実績が悪い",
-      "ref": {
-        "label": "H1高値群の上端",
-        "price": 3567.73
-      },
-      "band": {
-        "low": 3567.73,
-        "high": 3568.83
-      },
-      "worst_entry": 3567.73,
-      "price": 3566.78,
-      "distance_pips": 9.5,
-      "atr_pips": 110.3,
-      "adr_used_pct": 39.9,
-      "adr_remaining_pips": 522.7,
-      "obstacle": {
-        "label": "H1高値群",
-        "price": 3557.47
-      },
-      "pip_value_jpy": 1626,
-      "schemes": {
-        "A": {
-          "pass": true,
-          "reason": null,
-          "reason_text": null,
-          "k": 0.5,
-          "sl": 3573.25,
-          "sl_pips": 55.2,
-          "tp1": 3557.55,
-          "profit_pips": 101.8,
-          "rr": 1.84,
-          "cost_cap_pips": 7.6,
-          "cost_threshold_pips": 1.2
-        },
-        "B": {
-          "pass": false,
-          "reason": "rr_low",
-          "reason_text": "RR不足",
-          "k": 1,
-          "sl": 3578.8,
-          "sl_pips": 110.7,
-          "tp1": 3557.55,
-          "profit_pips": 101.8,
-          "rr": 0.92,
-          "cost_cap_pips": -25.7,
-          "cost_threshold_pips": 1.2
-        }
-      },
-      "levels": {
-        "daily": {
-          "Pivot": 3567.85,
-          "R1": 3598.27,
-          "R2": 3653.73,
-          "S1": 3512.39,
-          "S2": 3481.98,
-          "前日高値": 3623.32,
-          "前日安値": 3537.44
-        },
-        "h1_high_groups": [
-          {
-            "min": 3543.21,
-            "max": 3547.99,
-            "count": 5
-          },
-          {
-            "min": 3551.14,
-            "max": 3557.47,
-            "count": 6
-          },
-          {
-            "min": 3566.84,
-            "max": 3567.73,
-            "count": 2
-          },
-          {
-            "min": 3592.21,
-            "max": 3592.48,
-            "count": 2
-          },
-          {
-            "min": 3618.61,
-            "max": 3621.09,
-            "count": 3
-          }
-        ],
-        "h1_low_groups": [
-          {
-            "min": 3537.44,
-            "max": 3542.58,
-            "count": 6
-          },
-          {
-            "min": 3544.84,
-            "max": 3545.22,
-            "count": 2
-          },
-          {
-            "min": 3547.48,
-            "max": 3547.86,
-            "count": 3
-          },
-          {
-            "min": 3552.65,
-            "max": 3553.74,
-            "count": 2
-          },
-          {
-            "min": 3585.26,
-            "max": 3587.57,
-            "count": 4
-          },
-          {
-            "min": 3611.3,
-            "max": 3612.98,
-            "count": 3
-          }
-        ],
-        "h1_window": 24,
-        "atr_pips": 110.3,
-        "tokyo": null
-      },
-      "confirm": "帯に到達したあと、M15が基準価格（3567.73）より下で陰線確定",
-      "run": "design",
-      "added_by": null,
-      "generated_at": "2026-12-30T15:05:57+09:00",
-      "design_slot": 2,
-      "expires_at": "2026-12-31T03:00:00+09:00",
-      "entry_state": {
-        "ok": true,
-        "reasons": []
-      },
-      "stops": [],
-      "calendar_ok": true,
-      "state": {
-        "reached": "未到達",
-        "reached_at": null,
-        "expired": false,
-        "price_in_band": false
-      },
-      "variant": "xau_paper",
-      "same_direction_group": ""
-    }
-  ],
-  "paper_status": {
-    "variant": "xau_paper",
-    "symbols": [
-      "XAUUSD"
-    ],
-    "recording": "ok",
-    "recorded": 1
-  },
   "summary": {
     "candidate_rows": 0,
     "scheme_pass": {
@@ -1273,6 +1108,172 @@
       "pass": 0
     }
   },
+  "paper": [
+    {
+      "id": "2026-12-30:A:XAUUSD:sell",
+      "plan_date": "2026-12-30",
+      "setup": "A",
+      "symbol": "XAUUSD",
+      "side": "sell",
+      "strength": 3,
+      "alignment": "3/3 Down",
+      "dirs": [
+        "↓",
+        "↓",
+        "↓"
+      ],
+      "note": "過去の実績が悪い",
+      "ref": {
+        "label": "H1高値群の上端",
+        "price": 3567.73
+      },
+      "band": {
+        "low": 3567.73,
+        "high": 3568.83
+      },
+      "worst_entry": 3567.73,
+      "price": 3567.74,
+      "distance_pips": 0.1,
+      "atr_pips": 110.3,
+      "adr_used_pct": 44.7,
+      "adr_remaining_pips": 480.7,
+      "obstacle": {
+        "label": "H1高値群",
+        "price": 3557.47
+      },
+      "pip_value_jpy": 1626,
+      "schemes": {
+        "A": {
+          "pass": true,
+          "reason": null,
+          "reason_text": null,
+          "k": 0.5,
+          "sl": 3573.25,
+          "sl_pips": 55.2,
+          "tp1": 3557.55,
+          "profit_pips": 101.8,
+          "rr": 1.84,
+          "cost_cap_pips": 7.6,
+          "cost_threshold_pips": 1.2
+        },
+        "B": {
+          "pass": false,
+          "reason": "rr_low",
+          "reason_text": "RR不足",
+          "k": 1,
+          "sl": 3578.8,
+          "sl_pips": 110.7,
+          "tp1": 3557.55,
+          "profit_pips": 101.8,
+          "rr": 0.92,
+          "cost_cap_pips": -25.7,
+          "cost_threshold_pips": 1.2
+        }
+      },
+      "levels": {
+        "daily": {
+          "Pivot": 3567.85,
+          "R1": 3598.27,
+          "R2": 3653.73,
+          "S1": 3512.39,
+          "S2": 3481.98,
+          "前日高値": 3623.32,
+          "前日安値": 3537.44
+        },
+        "h1_high_groups": [
+          {
+            "min": 3543.21,
+            "max": 3547.99,
+            "count": 5
+          },
+          {
+            "min": 3551.14,
+            "max": 3557.47,
+            "count": 6
+          },
+          {
+            "min": 3566.84,
+            "max": 3567.73,
+            "count": 2
+          },
+          {
+            "min": 3592.21,
+            "max": 3592.48,
+            "count": 2
+          },
+          {
+            "min": 3618.61,
+            "max": 3621.09,
+            "count": 3
+          }
+        ],
+        "h1_low_groups": [
+          {
+            "min": 3537.44,
+            "max": 3542.58,
+            "count": 6
+          },
+          {
+            "min": 3544.84,
+            "max": 3545.22,
+            "count": 2
+          },
+          {
+            "min": 3547.48,
+            "max": 3547.86,
+            "count": 3
+          },
+          {
+            "min": 3552.65,
+            "max": 3553.74,
+            "count": 2
+          },
+          {
+            "min": 3585.26,
+            "max": 3587.57,
+            "count": 4
+          },
+          {
+            "min": 3611.3,
+            "max": 3612.98,
+            "count": 3
+          }
+        ],
+        "h1_window": 24,
+        "atr_pips": 110.3,
+        "tokyo": null
+      },
+      "confirm": "帯に到達したあと、M15が基準価格（3567.73）より下で陰線確定",
+      "run": "design",
+      "added_by": null,
+      "generated_at": "2026-12-30T15:05:57+09:00",
+      "design_slot": 2,
+      "expires_at": "2026-12-31T03:00:00+09:00",
+      "entry_state": {
+        "ok": true,
+        "reasons": []
+      },
+      "stops": [],
+      "calendar_ok": true,
+      "state": {
+        "reached": "未到達",
+        "reached_at": null,
+        "expired": false,
+        "price_in_band": true
+      },
+      "variant": "xau_paper",
+      "same_direction_group": ""
+    }
+  ],
+  "paper_status": {
+    "variant": "xau_paper",
+    "symbols": [
+      "XAUUSD"
+    ],
+    "recording": "ok",
+    "recorded": 1
+  },
+  "additions_b": [],
   "paper_schemes": [
     {
       "variant": "typeb_a_paper",
