@@ -1,8 +1,8 @@
 # MTF判定フィード
-generated_at: 2026-12-30T07:20:53+09:00
-data_base_date: 2026-12-29（最新の確定日足の日付。銘柄ごとに違うときは最も古い日付。この日付が前営業日でなければ古い）
-as_of: 2026-12-29（今回の更新で確定しているはずの日付）
-status: ok（10/10銘柄が基準日(2026-12-29)まで更新済み）
+generated_at: 2026-12-31T07:20:57+09:00
+data_base_date: 2026-12-30（最新の確定日足の日付。銘柄ごとに違うときは最も古い日付。この日付が前営業日でなければ古い）
+as_of: 2026-12-30（今回の更新で確定しているはずの日付）
+status: ok（10/10銘柄が基準日(2026-12-30)まで更新済み）
 version: MTF-1.0（Block② MTF_Structure_Module.xlsx の Methodology 準拠）
 daily_boundary: ニューヨーク時間17時
 excluded: 形成途中の足（WTD／MTD）は除外（確定した足だけで判定）
@@ -12,15 +12,14 @@ legend: 向き ↑上向き・↓下向き・→どちらでもない / Above・
 ## USDJPY
 source: twelvedata:USD/JPY
 price_type: NY17時区切り日足の終値（Twelve Data の1時間足を UTC で取得し、NY時間に換算して作成）
-updated_at: 2026-12-30T07:20:53+09:00
+updated_at: 2026-12-31T07:20:57+09:00
 status: ok
 MONTHLY: date=2026-11-30 direction=↑ close=159.622 12MMA=158.0415 24MMA=154.0003 6M_HIGH=163.980 6M_LOW=152.908 6M_RANGE_POSITION=60.64 DATA_STATUS=OK bars_used=24 (保有29)
 WEEKLY: date=2026-12-25 direction=↑ close=161.897 Tenkan=159.4659 Kijun=158.4440 SpanA=158.9550 SpanB=158.0132 Cloud_Top=158.9550 Cloud_Bottom=158.0132 CLOSE_vs_CLOUD=Above Cloud TENKAN_vs_KIJUN=Bullish TK 20W_HIGH=162.271 20W_LOW=152.908 bars_used=52 (保有130)
-DAILY: date=2026-12-29 direction=↑ close=162.784 50DMA=159.8443 200DMA=159.4020 CLOSE_vs_50DMA=Above CLOSE_vs_200DMA=Above 20D_HIGH=162.913 20D_LOW=160.143 20D_RANGE_POSITION=95.34 bars_used=200 (保有652)
+DAILY: date=2026-12-30 direction=↑ close=162.413 50DMA=159.9296 200DMA=159.4167 CLOSE_vs_50DMA=Above CLOSE_vs_200DMA=Above 20D_HIGH=162.913 20D_LOW=160.143 20D_RANGE_POSITION=81.95 bars_used=200 (保有653)
 ALIGNMENT_SCORE: 3/3 Up
 SWING_STATUS: Swing Main Candidate
 HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き / CLOSE_vs_50DMA）:
-  2026-12-16 / 162.217 / 159.1717 / 159.2684 / ↑ / Above
   2026-12-17 / 161.526 / 159.2441 / 159.2793 / ↑ / Above
   2026-12-18 / 161.785 / 159.3134 / 159.2895 / ↑ / Above
   2026-12-21 / 161.638 / 159.3732 / 159.3024 / ↑ / Above
@@ -30,21 +29,21 @@ HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き
   2026-12-25 / 161.897 / 159.6675 / 159.3600 / ↑ / Above
   2026-12-28 / 162.764 / 159.7521 / 159.3817 / ↑ / Above
   2026-12-29 / 162.784 / 159.8443 / 159.4020 / ↑ / Above
+  2026-12-30 / 162.413 / 159.9296 / 159.4167 / ↑ / Above
 MISSING_DATES（平日で日足が無い日）: なし
-SHORT_BAR_DAYS（直近200営業日 2026-03-25〜2026-12-29。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日5日・それ以外60日（日付の全期間の一覧は JSON）
+SHORT_BAR_DAYS（直近200営業日 2026-03-26〜2026-12-30。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日5日・それ以外60日（日付の全期間の一覧は JSON）
 
 ## EURUSD
 source: twelvedata:EUR/USD
 price_type: NY17時区切り日足の終値（Twelve Data の1時間足を UTC で取得し、NY時間に換算して作成）
-updated_at: 2026-12-30T07:20:53+09:00
+updated_at: 2026-12-31T07:20:57+09:00
 status: ok
 MONTHLY: date=2026-11-30 direction=↓ close=1.08838 12MMA=1.152625 24MMA=1.136199 6M_HIGH=1.17109 6M_LOW=1.08643 6M_RANGE_POSITION=2.30 DATA_STATUS=OK bars_used=24 (保有29)
 WEEKLY: date=2026-12-25 direction=↓ close=1.07140 Tenkan=1.096780 Kijun=1.118655 SpanA=1.107717 SpanB=1.136390 Cloud_Top=1.136390 Cloud_Bottom=1.107717 CLOSE_vs_CLOUD=Below Cloud TENKAN_vs_KIJUN=Bearish TK 20W_HIGH=1.17109 20W_LOW=1.06622 bars_used=52 (保有130)
-DAILY: date=2026-12-29 direction=↓ close=1.06249 50DMA=1.094796 200DMA=1.138501 CLOSE_vs_50DMA=Below CLOSE_vs_200DMA=Below 20D_HIGH=1.08977 20D_LOW=1.06214 20D_RANGE_POSITION=1.27 bars_used=200 (保有650)
+DAILY: date=2026-12-30 direction=↓ close=1.05978 50DMA=1.093526 200DMA=1.138020 CLOSE_vs_50DMA=Below CLOSE_vs_200DMA=Below 20D_HIGH=1.08977 20D_LOW=1.05954 20D_RANGE_POSITION=0.79 bars_used=200 (保有651)
 ALIGNMENT_SCORE: 3/3 Down
 SWING_STATUS: Swing Main Candidate
 HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き / CLOSE_vs_50DMA）:
-  2026-12-16 / 1.06673 / 1.104105 / 1.142313 / ↓ / Below
   2026-12-17 / 1.07256 / 1.103135 / 1.141920 / ↓ / Below
   2026-12-18 / 1.06669 / 1.102063 / 1.141546 / ↓ / Below
   2026-12-21 / 1.06993 / 1.101151 / 1.141142 / ↓ / Below
@@ -54,21 +53,21 @@ HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き
   2026-12-25 / 1.07140 / 1.097109 / 1.139464 / ↓ / Below
   2026-12-28 / 1.06684 / 1.096021 / 1.138992 / ↓ / Below
   2026-12-29 / 1.06249 / 1.094796 / 1.138501 / ↓ / Below
+  2026-12-30 / 1.05978 / 1.093526 / 1.138020 / ↓ / Below
 MISSING_DATES（平日で日足が無い日）: 2024-12-25, 2025-01-01
-SHORT_BAR_DAYS（直近200営業日 2026-03-25〜2026-12-29。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日5日・それ以外57日（日付の全期間の一覧は JSON）
+SHORT_BAR_DAYS（直近200営業日 2026-03-26〜2026-12-30。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日5日・それ以外57日（日付の全期間の一覧は JSON）
 
 ## GBPUSD
 source: twelvedata:GBP/USD
 price_type: NY17時区切り日足の終値（Twelve Data の1時間足を UTC で取得し、NY時間に換算して作成）
-updated_at: 2026-12-30T07:20:53+09:00
+updated_at: 2026-12-31T07:20:57+09:00
 status: ok
 MONTHLY: date=2026-11-30 direction=↓ close=1.30426 12MMA=1.340957 24MMA=1.326644 6M_HIGH=1.36752 6M_LOW=1.30119 6M_RANGE_POSITION=4.63 DATA_STATUS=OK bars_used=24 (保有29)
 WEEKLY: date=2026-12-25 direction=↓ close=1.27880 Tenkan=1.310950 Kijun=1.319595 SpanA=1.315273 SpanB=1.328940 Cloud_Top=1.328940 Cloud_Bottom=1.315273 CLOSE_vs_CLOUD=Below Cloud TENKAN_vs_KIJUN=Bearish TK 20W_HIGH=1.36752 20W_LOW=1.27167 bars_used=52 (保有130)
-DAILY: date=2026-12-29 direction=↓ close=1.27302 50DMA=1.310156 200DMA=1.333233 CLOSE_vs_50DMA=Below CLOSE_vs_200DMA=Below 20D_HIGH=1.30628 20D_LOW=1.27167 20D_RANGE_POSITION=3.90 bars_used=200 (保有652)
+DAILY: date=2026-12-30 direction=↓ close=1.27010 50DMA=1.308769 200DMA=1.332901 CLOSE_vs_50DMA=Below CLOSE_vs_200DMA=Below 20D_HIGH=1.30628 20D_LOW=1.26973 20D_RANGE_POSITION=1.01 bars_used=200 (保有653)
 ALIGNMENT_SCORE: 3/3 Down
 SWING_STATUS: Swing Main Candidate
 HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き / CLOSE_vs_50DMA）:
-  2026-12-16 / 1.27576 / 1.319053 / 1.335806 / ↓ / Below
   2026-12-17 / 1.27907 / 1.318176 / 1.335529 / ↓ / Below
   2026-12-18 / 1.27713 / 1.317249 / 1.335303 / ↓ / Below
   2026-12-21 / 1.27729 / 1.316377 / 1.335030 / ↓ / Below
@@ -78,21 +77,21 @@ HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き
   2026-12-25 / 1.27880 / 1.312518 / 1.333900 / ↓ / Below
   2026-12-28 / 1.27728 / 1.311455 / 1.333574 / ↓ / Below
   2026-12-29 / 1.27302 / 1.310156 / 1.333233 / ↓ / Below
+  2026-12-30 / 1.27010 / 1.308769 / 1.332901 / ↓ / Below
 MISSING_DATES（平日で日足が無い日）: なし
-SHORT_BAR_DAYS（直近200営業日 2026-03-25〜2026-12-29。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日4日・それ以外56日（日付の全期間の一覧は JSON）
+SHORT_BAR_DAYS（直近200営業日 2026-03-26〜2026-12-30。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日4日・それ以外56日（日付の全期間の一覧は JSON）
 
 ## AUDUSD
 source: twelvedata:AUD/USD
 price_type: NY17時区切り日足の終値（Twelve Data の1時間足を UTC で取得し、NY時間に換算して作成）
-updated_at: 2026-12-30T07:20:53+09:00
+updated_at: 2026-12-31T07:20:57+09:00
 status: ok
 MONTHLY: date=2026-11-30 direction=↓ close=0.66160 12MMA=0.698001 24MMA=0.669708 6M_HIGH=0.72381 6M_LOW=0.65584 6M_RANGE_POSITION=8.47 DATA_STATUS=OK bars_used=24 (保有29)
 WEEKLY: date=2026-12-25 direction=↓ close=0.65140 Tenkan=0.672165 Kijun=0.680680 SpanA=0.676422 SpanB=0.682795 Cloud_Top=0.682795 Cloud_Bottom=0.676422 CLOSE_vs_CLOUD=Below Cloud TENKAN_vs_KIJUN=Bearish TK 20W_HIGH=0.72381 20W_LOW=0.63755 bars_used=52 (保有130)
-DAILY: date=2026-12-29 direction=↓ close=0.64949 50DMA=0.670981 200DMA=0.697379 CLOSE_vs_50DMA=Below CLOSE_vs_200DMA=Below 20D_HIGH=0.66504 20D_LOW=0.63755 20D_RANGE_POSITION=43.43 bars_used=200 (保有652)
+DAILY: date=2026-12-30 direction=↓ close=0.64706 50DMA=0.669864 200DMA=0.697140 CLOSE_vs_50DMA=Below CLOSE_vs_200DMA=Below 20D_HIGH=0.66450 20D_LOW=0.63755 20D_RANGE_POSITION=35.29 bars_used=200 (保有653)
 ALIGNMENT_SCORE: 3/3 Down
 SWING_STATUS: Swing Main Candidate
 HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き / CLOSE_vs_50DMA）:
-  2026-12-16 / 0.63876 / 0.679507 / 0.699843 / ↓ / Below
   2026-12-17 / 0.64487 / 0.678487 / 0.699529 / ↓ / Below
   2026-12-18 / 0.64611 / 0.677440 / 0.699269 / ↓ / Below
   2026-12-21 / 0.64910 / 0.676506 / 0.698979 / ↓ / Below
@@ -102,21 +101,21 @@ HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き
   2026-12-25 / 0.65140 / 0.672936 / 0.697879 / ↓ / Below
   2026-12-28 / 0.65113 / 0.671999 / 0.697630 / ↓ / Below
   2026-12-29 / 0.64949 / 0.670981 / 0.697379 / ↓ / Below
+  2026-12-30 / 0.64706 / 0.669864 / 0.697140 / ↓ / Below
 MISSING_DATES（平日で日足が無い日）: なし
-SHORT_BAR_DAYS（直近200営業日 2026-03-25〜2026-12-29。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日4日・それ以外59日（日付の全期間の一覧は JSON）
+SHORT_BAR_DAYS（直近200営業日 2026-03-26〜2026-12-30。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日4日・それ以外59日（日付の全期間の一覧は JSON）
 
 ## EURJPY
 source: twelvedata:EUR/JPY
 price_type: NY17時区切り日足の終値（Twelve Data の1時間足を UTC で取得し、NY時間に換算して作成）
-updated_at: 2026-12-30T07:20:53+09:00
+updated_at: 2026-12-31T07:20:57+09:00
 status: ok
 MONTHLY: date=2026-11-30 direction=↓ close=173.723 12MMA=182.1380 24MMA=174.9695 6M_HIGH=187.480 6M_LOW=173.209 6M_RANGE_POSITION=3.60 DATA_STATUS=OK bars_used=24 (保有29)
 WEEKLY: date=2026-12-25 direction=↓ close=173.441 Tenkan=175.4381 Kijun=179.9199 SpanA=177.6790 SpanB=180.1587 Cloud_Top=180.1587 Cloud_Bottom=177.6790 CLOSE_vs_CLOUD=Below Cloud TENKAN_vs_KIJUN=Bearish TK 20W_HIGH=186.029 20W_LOW=172.360 bars_used=52 (保有130)
-DAILY: date=2026-12-29 direction=↓ close=172.962 50DMA=174.9661 200DMA=181.4580 CLOSE_vs_50DMA=Below CLOSE_vs_200DMA=Below 20D_HIGH=175.611 20D_LOW=172.360 20D_RANGE_POSITION=18.51 bars_used=200 (保有652)
+DAILY: date=2026-12-30 direction=↓ close=172.122 50DMA=174.8558 200DMA=181.3968 CLOSE_vs_50DMA=Below CLOSE_vs_200DMA=Below 20D_HIGH=175.611 20D_LOW=172.035 20D_RANGE_POSITION=2.43 bars_used=200 (保有653)
 ALIGNMENT_SCORE: 3/3 Down
 SWING_STATUS: Swing Main Candidate
 HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き / CLOSE_vs_50DMA）:
-  2026-12-16 / 173.044 / 175.7204 / 181.9212 / ↓ / Below
   2026-12-17 / 173.246 / 175.6446 / 181.8703 / ↓ / Below
   2026-12-18 / 172.569 / 175.5489 / 181.8213 / ↓ / Below
   2026-12-21 / 172.934 / 175.4682 / 181.7709 / ↓ / Below
@@ -126,21 +125,21 @@ HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き
   2026-12-25 / 173.441 / 175.1438 / 181.5658 / ↓ / Below
   2026-12-28 / 173.653 / 175.0619 / 181.5143 / ↓ / Below
   2026-12-29 / 172.962 / 174.9661 / 181.4580 / ↓ / Below
+  2026-12-30 / 172.122 / 174.8558 / 181.3968 / ↓ / Below
 MISSING_DATES（平日で日足が無い日）: なし
-SHORT_BAR_DAYS（直近200営業日 2026-03-25〜2026-12-29。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日4日・それ以外61日（日付の全期間の一覧は JSON）
+SHORT_BAR_DAYS（直近200営業日 2026-03-26〜2026-12-30。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日4日・それ以外61日（日付の全期間の一覧は JSON）
 
 ## EURGBP
 source: twelvedata:EUR/GBP
 price_type: NY17時区切り日足の終値（Twelve Data の1時間足を UTC で取得し、NY時間に換算して作成）
-updated_at: 2026-12-30T07:20:53+09:00
+updated_at: 2026-12-31T07:20:57+09:00
 status: ok
 MONTHLY: date=2026-11-30 direction=↓ close=0.83447 12MMA=0.859503 24MMA=0.856109 6M_HIGH=0.86983 6M_LOW=0.83188 6M_RANGE_POSITION=6.82 DATA_STATUS=OK bars_used=24 (保有29)
 WEEKLY: date=2026-12-25 direction=↓ close=0.83774 Tenkan=0.836615 Kijun=0.847635 SpanA=0.842125 SpanB=0.855410 Cloud_Top=0.855410 Cloud_Bottom=0.842125 CLOSE_vs_CLOUD=Below Cloud TENKAN_vs_KIJUN=Bearish TK 20W_HIGH=0.86157 20W_LOW=0.83188 bars_used=52 (保有130)
-DAILY: date=2026-12-29 direction=↓ close=0.83466 50DMA=0.835634 200DMA=0.853839 CLOSE_vs_50DMA=Below CLOSE_vs_200DMA=Below 20D_HIGH=0.84135 20D_LOW=0.83215 20D_RANGE_POSITION=27.28 bars_used=200 (保有652)
+DAILY: date=2026-12-30 direction=↓ close=0.83440 50DMA=0.835548 200DMA=0.853687 CLOSE_vs_50DMA=Below CLOSE_vs_200DMA=Below 20D_HIGH=0.84135 20D_LOW=0.83215 20D_RANGE_POSITION=24.46 bars_used=200 (保有653)
 ALIGNMENT_SCORE: 3/3 Down
 SWING_STATUS: Swing Main Candidate
 HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き / CLOSE_vs_50DMA）:
-  2026-12-16 / 0.83617 / 0.837043 / 0.855083 / ↓ / Below
   2026-12-17 / 0.83858 / 0.836866 / 0.854962 / → / Above
   2026-12-18 / 0.83524 / 0.836641 / 0.854822 / ↓ / Below
   2026-12-21 / 0.83765 / 0.836502 / 0.854691 / → / Above
@@ -150,21 +149,21 @@ HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き
   2026-12-25 / 0.83774 / 0.835889 / 0.854141 / → / Above
   2026-12-28 / 0.83527 / 0.835739 / 0.853993 / ↓ / Below
   2026-12-29 / 0.83466 / 0.835634 / 0.853839 / ↓ / Below
+  2026-12-30 / 0.83440 / 0.835548 / 0.853687 / ↓ / Below
 MISSING_DATES（平日で日足が無い日）: なし
-SHORT_BAR_DAYS（直近200営業日 2026-03-25〜2026-12-29。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日4日・それ以外61日（日付の全期間の一覧は JSON）
+SHORT_BAR_DAYS（直近200営業日 2026-03-26〜2026-12-30。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日4日・それ以外61日（日付の全期間の一覧は JSON）
 
 ## USDCAD
 source: twelvedata:USD/CAD
 price_type: NY17時区切り日足の終値（Twelve Data の1時間足を UTC で取得し、NY時間に換算して作成）
-updated_at: 2026-12-30T07:20:53+09:00
+updated_at: 2026-12-31T07:20:57+09:00
 status: ok
 MONTHLY: date=2026-11-30 direction=↑ close=1.42765 12MMA=1.390018 24MMA=1.396651 6M_HIGH=1.43845 6M_LOW=1.37329 6M_RANGE_POSITION=83.43 DATA_STATUS=OK bars_used=24 (保有29)
 WEEKLY: date=2026-12-25 direction=↑ close=1.43568 Tenkan=1.421190 Kijun=1.411280 SpanA=1.416235 SpanB=1.398755 Cloud_Top=1.416235 Cloud_Bottom=1.398755 CLOSE_vs_CLOUD=Above Cloud TENKAN_vs_KIJUN=Bullish TK 20W_HIGH=1.44927 20W_LOW=1.37329 bars_used=52 (保有130)
-DAILY: date=2026-12-29 direction=↑ close=1.44100 50DMA=1.423739 200DMA=1.402025 CLOSE_vs_50DMA=Above CLOSE_vs_200DMA=Above 20D_HIGH=1.44927 20D_LOW=1.41809 20D_RANGE_POSITION=73.48 bars_used=200 (保有652)
+DAILY: date=2026-12-30 direction=↑ close=1.44249 50DMA=1.424492 200DMA=1.402331 CLOSE_vs_50DMA=Above CLOSE_vs_200DMA=Above 20D_HIGH=1.44927 20D_LOW=1.41809 20D_RANGE_POSITION=78.26 bars_used=200 (保有653)
 ALIGNMENT_SCORE: 3/3 Up
 SWING_STATUS: Swing Main Candidate
 HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き / CLOSE_vs_50DMA）:
-  2026-12-16 / 1.44819 / 1.420316 / 1.399027 / ↑ / Above
   2026-12-17 / 1.44404 / 1.420748 / 1.399428 / ↑ / Above
   2026-12-18 / 1.44236 / 1.421084 / 1.399779 / ↑ / Above
   2026-12-21 / 1.43729 / 1.421265 / 1.400123 / ↑ / Above
@@ -174,21 +173,21 @@ HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き
   2026-12-25 / 1.43568 / 1.422553 / 1.401389 / ↑ / Above
   2026-12-28 / 1.43532 / 1.423038 / 1.401702 / ↑ / Above
   2026-12-29 / 1.44100 / 1.423739 / 1.402025 / ↑ / Above
+  2026-12-30 / 1.44249 / 1.424492 / 1.402331 / ↑ / Above
 MISSING_DATES（平日で日足が無い日）: なし
-SHORT_BAR_DAYS（直近200営業日 2026-03-25〜2026-12-29。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日4日・それ以外61日（日付の全期間の一覧は JSON）
+SHORT_BAR_DAYS（直近200営業日 2026-03-26〜2026-12-30。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日4日・それ以外61日（日付の全期間の一覧は JSON）
 
 ## XAUUSD
 source: twelvedata:XAU/USD
 price_type: NY17時区切り日足の終値（Twelve Data の1時間足を UTC で取得し、NY時間に換算して作成）
-updated_at: 2026-12-30T07:20:53+09:00
+updated_at: 2026-12-31T07:20:57+09:00
 status: ok
 MONTHLY: date=2026-11-30 direction=↓ close=3626.65 12MMA=4370.952 24MMA=3857.339 6M_HIGH=4695.94 6M_LOW=3426.48 6M_RANGE_POSITION=15.77 DATA_STATUS=OK bars_used=24 (保有29)
 WEEKLY: date=2026-12-25 direction=↓ close=3639.78 Tenkan=3787.743 Kijun=4061.209 SpanA=3924.476 SpanB=4511.855 Cloud_Top=4511.855 Cloud_Bottom=3924.476 CLOSE_vs_CLOUD=Below Cloud TENKAN_vs_KIJUN=Bearish TK 20W_HIGH=4695.94 20W_LOW=3426.48 bars_used=52 (保有130)
-DAILY: date=2026-12-29 direction=↓ close=3542.80 50DMA=3793.059 200DMA=4224.273 CLOSE_vs_50DMA=Below CLOSE_vs_200DMA=Below 20D_HIGH=3852.46 20D_LOW=3537.44 20D_RANGE_POSITION=1.70 bars_used=200 (保有648)
+DAILY: date=2026-12-30 direction=↓ close=3526.12 50DMA=3780.758 200DMA=4219.372 CLOSE_vs_50DMA=Below CLOSE_vs_200DMA=Below 20D_HIGH=3852.46 20D_LOW=3513.83 20D_RANGE_POSITION=3.63 bars_used=200 (保有649)
 ALIGNMENT_SCORE: 3/3 Down
 SWING_STATUS: Swing Main Candidate
 HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き / CLOSE_vs_50DMA）:
-  2026-12-16 / 3657.83 / 3888.289 / 4276.029 / ↓ / Below
   2026-12-17 / 3694.80 / 3879.513 / 4269.107 / ↓ / Below
   2026-12-18 / 3655.56 / 3868.735 / 4262.280 / ↓ / Below
   2026-12-21 / 3618.62 / 3857.673 / 4255.341 / ↓ / Below
@@ -198,21 +197,21 @@ HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き
   2026-12-25 / 3639.78 / 3815.637 / 4232.996 / ↓ / Below
   2026-12-28 / 3594.29 / 3804.708 / 4228.931 / ↓ / Below
   2026-12-29 / 3542.80 / 3793.059 / 4224.273 / ↓ / Below
+  2026-12-30 / 3526.12 / 3780.758 / 4219.372 / ↓ / Below
 MISSING_DATES（平日で日足が無い日）: 2024-12-25, 2025-01-01, 2025-04-15, 2025-04-16
-SHORT_BAR_DAYS（直近200営業日 2026-03-25〜2026-12-29。足の本数の下限は23本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日8日・それ以外3日（日付の全期間の一覧は JSON）
+SHORT_BAR_DAYS（直近200営業日 2026-03-26〜2026-12-30。足の本数の下限は23本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日8日・それ以外3日（日付の全期間の一覧は JSON）
 
 ## USDCHF
 source: twelvedata:USD/CHF
 price_type: NY17時区切り日足の終値（Twelve Data の1時間足を UTC で取得し、NY時間に換算して作成）
-updated_at: 2026-12-30T07:20:53+09:00
+updated_at: 2026-12-31T07:20:57+09:00
 status: ok
 MONTHLY: date=2026-11-30 direction=↑ close=0.84125 12MMA=0.801871 24MMA=0.820113 6M_HIGH=0.84444 6M_LOW=0.78105 6M_RANGE_POSITION=94.97 DATA_STATUS=OK bars_used=24 (保有29)
 WEEKLY: date=2026-12-25 direction=↑ close=0.86368 Tenkan=0.843560 Kijun=0.834620 SpanA=0.839090 SpanB=0.817465 Cloud_Top=0.839090 Cloud_Bottom=0.817465 CLOSE_vs_CLOUD=Above Cloud TENKAN_vs_KIJUN=Bullish TK 20W_HIGH=0.87424 20W_LOW=0.79500 bars_used=52 (保有130)
-DAILY: date=2026-12-29 direction=↑ close=0.86850 50DMA=0.843443 200DMA=0.814031 CLOSE_vs_50DMA=Above CLOSE_vs_200DMA=Above 20D_HIGH=0.87424 20D_LOW=0.84432 20D_RANGE_POSITION=80.82 bars_used=200 (保有652)
+DAILY: date=2026-12-30 direction=↑ close=0.86890 50DMA=0.844332 200DMA=0.814417 CLOSE_vs_50DMA=Above CLOSE_vs_200DMA=Above 20D_HIGH=0.87424 20D_LOW=0.84725 20D_RANGE_POSITION=80.21 bars_used=200 (保有653)
 ALIGNMENT_SCORE: 3/3 Up
 SWING_STATUS: Swing Main Candidate
 HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き / CLOSE_vs_50DMA）:
-  2026-12-16 / 0.87310 / 0.836897 / 0.810534 / ↑ / Above
   2026-12-17 / 0.86709 / 0.837603 / 0.810939 / ↑ / Above
   2026-12-18 / 0.86930 / 0.838386 / 0.811328 / ↑ / Above
   2026-12-21 / 0.86623 / 0.839015 / 0.811721 / ↑ / Above
@@ -222,21 +221,21 @@ HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き
   2026-12-25 / 0.86368 / 0.841796 / 0.813236 / ↑ / Above
   2026-12-28 / 0.86518 / 0.842566 / 0.813629 / ↑ / Above
   2026-12-29 / 0.86850 / 0.843443 / 0.814031 / ↑ / Above
+  2026-12-30 / 0.86890 / 0.844332 / 0.814417 / ↑ / Above
 MISSING_DATES（平日で日足が無い日）: なし
-SHORT_BAR_DAYS（直近200営業日 2026-03-25〜2026-12-29。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日5日・それ以外60日（日付の全期間の一覧は JSON）
+SHORT_BAR_DAYS（直近200営業日 2026-03-26〜2026-12-30。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日5日・それ以外60日（日付の全期間の一覧は JSON）
 
 ## NZDUSD
 source: twelvedata:NZD/USD
 price_type: NY17時区切り日足の終値（Twelve Data の1時間足を UTC で取得し、NY時間に換算して作成）
-updated_at: 2026-12-30T07:20:53+09:00
+updated_at: 2026-12-31T07:20:57+09:00
 status: ok
 MONTHLY: date=2026-11-30 direction=↓ close=0.54292 12MMA=0.580056 24MMA=0.579913 6M_HIGH=0.59898 6M_LOW=0.54115 6M_RANGE_POSITION=3.06 DATA_STATUS=OK bars_used=24 (保有29)
 WEEKLY: date=2026-12-25 direction=↓ close=0.53901 Tenkan=0.550680 Kijun=0.564725 SpanA=0.557702 SpanB=0.569945 Cloud_Top=0.569945 Cloud_Bottom=0.557702 CLOSE_vs_CLOUD=Below Cloud TENKAN_vs_KIJUN=Bearish TK 20W_HIGH=0.59886 20W_LOW=0.53059 bars_used=52 (保有130)
-DAILY: date=2026-12-29 direction=↓ close=0.53611 50DMA=0.548760 200DMA=0.572580 CLOSE_vs_50DMA=Below CLOSE_vs_200DMA=Below 20D_HIGH=0.54474 20D_LOW=0.53059 20D_RANGE_POSITION=39.01 bars_used=200 (保有652)
+DAILY: date=2026-12-30 direction=↓ close=0.53464 50DMA=0.548052 200DMA=0.572350 CLOSE_vs_50DMA=Below CLOSE_vs_200DMA=Below 20D_HIGH=0.54474 20D_LOW=0.53059 20D_RANGE_POSITION=28.62 bars_used=200 (保有653)
 ALIGNMENT_SCORE: 3/3 Down
 SWING_STATUS: Swing Main Candidate
 HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き / CLOSE_vs_50DMA）:
-  2026-12-16 / 0.53181 / 0.553312 / 0.574674 / ↓ / Below
   2026-12-17 / 0.53485 / 0.552802 / 0.574421 / ↓ / Below
   2026-12-18 / 0.53541 / 0.552282 / 0.574211 / ↓ / Below
   2026-12-21 / 0.53689 / 0.551847 / 0.573965 / ↓ / Below
@@ -246,5 +245,6 @@ HISTORY（直近10営業日。日付 / 終値 / 50DMA / 200DMA / 日足の向き
   2026-12-25 / 0.53901 / 0.549977 / 0.573058 / ↓ / Below
   2026-12-28 / 0.53775 / 0.549407 / 0.572818 / ↓ / Below
   2026-12-29 / 0.53611 / 0.548760 / 0.572580 / ↓ / Below
+  2026-12-30 / 0.53464 / 0.548052 / 0.572350 / ↓ / Below
 MISSING_DATES（平日で日足が無い日）: なし
-SHORT_BAR_DAYS（直近200営業日 2026-03-25〜2026-12-29。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日4日・それ以外61日（日付の全期間の一覧は JSON）
+SHORT_BAR_DAYS（直近200営業日 2026-03-26〜2026-12-30。足の本数の下限は24本）: 最後の1時間足がNY16時台でない日=なし / それ以外の本数の少ない日=0日（件数のみ。終値には影響しない） / 直近200営業日より前: 最後の足が16時台でない日4日・それ以外61日（日付の全期間の一覧は JSON）
