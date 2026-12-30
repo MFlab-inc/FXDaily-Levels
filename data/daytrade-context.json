@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-31T03:23:29+09:00",
+  "as_of": "2026-12-31T03:35:35+09:00",
   "timezone": "Asia/Tokyo",
   "note": "事実データと機械判定のみ。売買推奨は含まない。gateはイベント時間ルール(config/daytrade-rules.json)による判定。",
   "rules_summary": {
@@ -24,9 +24,9 @@
   },
   "pairs": {
     "USDJPY": {
-      "price": 162.363,
-      "price_time_jst": "2026-12-31 03:20",
-      "bar_age_min": 0,
+      "price": 162.387,
+      "price_time_jst": "2026-12-31 03:30",
+      "bar_age_min": 1,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-30 07:00",
@@ -75,17 +75,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-31 03:00",
-          "o": 162.402,
-          "h": 162.41,
-          "l": 162.376,
-          "c": 162.396,
+          "time_jst": "2026-12-31 03:15",
+          "o": 162.388,
+          "h": 162.398,
+          "l": 162.353,
+          "c": 162.356,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-31 03:00",
+          "time_jst": "2026-12-31 03:15",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -128,24 +128,18 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "WAIT",
+        "reasons": [
+          "04:00 [USD] FOMC Meeting Minutes（central_bank: 前30分〜後60分停止）"
+        ],
         "warnings": [],
-        "next_gated_event": {
-          "time_jst": "04:00",
-          "datetime_jst": "2026-12-31T04:00:00+09:00",
-          "currency": "USD",
-          "impact": "High",
-          "event": "FOMC Meeting Minutes",
-          "stop_from_jst": "03:30",
-          "stop_until_jst": "05:00"
-        }
+        "next_gated_event": null
       }
     },
     "EURUSD": {
-      "price": 1.06019,
-      "price_time_jst": "2026-12-31 03:20",
-      "bar_age_min": 0,
+      "price": 1.06,
+      "price_time_jst": "2026-12-31 03:30",
+      "bar_age_min": 1,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-30 07:00",
@@ -194,17 +188,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-31 03:00",
-          "o": 1.06037,
-          "h": 1.06058,
-          "l": 1.06017,
+          "time_jst": "2026-12-31 03:15",
+          "o": 1.0603,
+          "h": 1.0603,
+          "l": 1.0601,
           "c": 1.06022,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-31 03:00",
+          "time_jst": "2026-12-31 03:15",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -247,24 +241,18 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "WAIT",
+        "reasons": [
+          "04:00 [USD] FOMC Meeting Minutes（central_bank: 前30分〜後60分停止）"
+        ],
         "warnings": [],
-        "next_gated_event": {
-          "time_jst": "04:00",
-          "datetime_jst": "2026-12-31T04:00:00+09:00",
-          "currency": "USD",
-          "impact": "High",
-          "event": "FOMC Meeting Minutes",
-          "stop_from_jst": "03:30",
-          "stop_until_jst": "05:00"
-        }
+        "next_gated_event": null
       }
     },
     "GBPUSD": {
       "price": 1.27059,
-      "price_time_jst": "2026-12-31 03:20",
-      "bar_age_min": 0,
+      "price_time_jst": "2026-12-31 03:30",
+      "bar_age_min": 1,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-30 07:00",
@@ -313,25 +301,25 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-31 03:00",
-          "o": 1.27086,
-          "h": 1.27113,
-          "l": 1.27048,
-          "c": 1.2705,
+          "time_jst": "2026-12-31 03:15",
+          "o": 1.27051,
+          "h": 1.27077,
+          "l": 1.27041,
+          "c": 1.27061,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-31 03:00",
+          "time_jst": "2026-12-31 03:15",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
           "complete": true
         },
         "swing_high": {
-          "price": 1.27392,
-          "time_jst": "2026-12-31 00:45"
+          "price": 1.2712,
+          "time_jst": "2026-12-31 02:45"
         },
         "swing_low": {
           "price": 1.27012,
@@ -366,24 +354,18 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "WAIT",
+        "reasons": [
+          "04:00 [USD] FOMC Meeting Minutes（central_bank: 前30分〜後60分停止）"
+        ],
         "warnings": [],
-        "next_gated_event": {
-          "time_jst": "04:00",
-          "datetime_jst": "2026-12-31T04:00:00+09:00",
-          "currency": "USD",
-          "impact": "High",
-          "event": "FOMC Meeting Minutes",
-          "stop_from_jst": "03:30",
-          "stop_until_jst": "05:00"
-        }
+        "next_gated_event": null
       }
     },
     "EURJPY": {
-      "price": 172.133,
-      "price_time_jst": "2026-12-31 03:20",
-      "bar_age_min": 0,
+      "price": 172.134,
+      "price_time_jst": "2026-12-31 03:30",
+      "bar_age_min": 1,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-30 07:00",
@@ -432,17 +414,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-31 03:00",
-          "o": 172.205,
-          "h": 172.241,
-          "l": 172.159,
-          "c": 172.181,
+          "time_jst": "2026-12-31 03:15",
+          "o": 172.177,
+          "h": 172.178,
+          "l": 172.12,
+          "c": 172.123,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-31 03:00",
+          "time_jst": "2026-12-31 03:15",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -492,9 +474,9 @@
       }
     },
     "AUDUSD": {
-      "price": 0.64721,
-      "price_time_jst": "2026-12-31 03:20",
-      "bar_age_min": 0,
+      "price": 0.6472,
+      "price_time_jst": "2026-12-31 03:30",
+      "bar_age_min": 1,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-30 07:00",
@@ -543,17 +525,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-31 03:00",
-          "o": 0.64728,
-          "h": 0.64755,
-          "l": 0.64714,
-          "c": 0.64717,
+          "time_jst": "2026-12-31 03:15",
+          "o": 0.64721,
+          "h": 0.6473,
+          "l": 0.64706,
+          "c": 0.64729,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-31 03:00",
+          "time_jst": "2026-12-31 03:15",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -596,24 +578,18 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "WAIT",
+        "reasons": [
+          "04:00 [USD] FOMC Meeting Minutes（central_bank: 前30分〜後60分停止）"
+        ],
         "warnings": [],
-        "next_gated_event": {
-          "time_jst": "04:00",
-          "datetime_jst": "2026-12-31T04:00:00+09:00",
-          "currency": "USD",
-          "impact": "High",
-          "event": "FOMC Meeting Minutes",
-          "stop_from_jst": "03:30",
-          "stop_until_jst": "05:00"
-        }
+        "next_gated_event": null
       }
     },
     "EURGBP": {
-      "price": 0.83442,
-      "price_time_jst": "2026-12-31 03:20",
-      "bar_age_min": 0,
+      "price": 0.8343,
+      "price_time_jst": "2026-12-31 03:30",
+      "bar_age_min": 1,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-30 07:00",
@@ -662,17 +638,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-31 03:00",
-          "o": 0.83437,
-          "h": 0.8346,
-          "l": 0.8342,
-          "c": 0.83458,
+          "time_jst": "2026-12-31 03:15",
+          "o": 0.83454,
+          "h": 0.83456,
+          "l": 0.83431,
+          "c": 0.83443,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-31 03:00",
+          "time_jst": "2026-12-31 03:15",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -722,9 +698,9 @@
       }
     },
     "USDCAD": {
-      "price": 1.44328,
-      "price_time_jst": "2026-12-31 03:20",
-      "bar_age_min": 0,
+      "price": 1.44332,
+      "price_time_jst": "2026-12-31 03:30",
+      "bar_age_min": 1,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-30 07:00",
@@ -773,17 +749,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-31 03:00",
-          "o": 1.4426,
-          "h": 1.44334,
-          "l": 1.4424,
-          "c": 1.44333,
+          "time_jst": "2026-12-31 03:15",
+          "o": 1.44325,
+          "h": 1.44352,
+          "l": 1.44319,
+          "c": 1.44319,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-31 03:00",
+          "time_jst": "2026-12-31 03:15",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -826,24 +802,18 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "WAIT",
+        "reasons": [
+          "04:00 [USD] FOMC Meeting Minutes（central_bank: 前30分〜後60分停止）"
+        ],
         "warnings": [],
-        "next_gated_event": {
-          "time_jst": "04:00",
-          "datetime_jst": "2026-12-31T04:00:00+09:00",
-          "currency": "USD",
-          "impact": "High",
-          "event": "FOMC Meeting Minutes",
-          "stop_from_jst": "03:30",
-          "stop_until_jst": "05:00"
-        }
+        "next_gated_event": null
       }
     },
     "USDCHF": {
-      "price": 0.86869,
-      "price_time_jst": "2026-12-31 03:20",
-      "bar_age_min": 0,
+      "price": 0.86902,
+      "price_time_jst": "2026-12-31 03:30",
+      "bar_age_min": 1,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-30 07:00",
@@ -892,17 +862,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-31 03:00",
-          "o": 0.86837,
-          "h": 0.86882,
-          "l": 0.86834,
-          "c": 0.86871,
+          "time_jst": "2026-12-31 03:15",
+          "o": 0.86867,
+          "h": 0.86889,
+          "l": 0.86865,
+          "c": 0.86883,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-31 03:00",
+          "time_jst": "2026-12-31 03:15",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -913,8 +883,8 @@
           "time_jst": "2026-12-31 02:15"
         },
         "swing_low": {
-          "price": 0.8664,
-          "time_jst": "2026-12-31 01:00"
+          "price": 0.86817,
+          "time_jst": "2026-12-31 02:45"
         }
       },
       "h1": {
@@ -945,24 +915,18 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "WAIT",
+        "reasons": [
+          "04:00 [USD] FOMC Meeting Minutes（central_bank: 前30分〜後60分停止）"
+        ],
         "warnings": [],
-        "next_gated_event": {
-          "time_jst": "04:00",
-          "datetime_jst": "2026-12-31T04:00:00+09:00",
-          "currency": "USD",
-          "impact": "High",
-          "event": "FOMC Meeting Minutes",
-          "stop_from_jst": "03:30",
-          "stop_until_jst": "05:00"
-        }
+        "next_gated_event": null
       }
     },
     "NZDUSD": {
-      "price": 0.53516,
-      "price_time_jst": "2026-12-31 03:20",
-      "bar_age_min": 0,
+      "price": 0.53514,
+      "price_time_jst": "2026-12-31 03:30",
+      "bar_age_min": 1,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-30 07:00",
@@ -1011,17 +975,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-31 03:00",
-          "o": 0.53525,
-          "h": 0.53548,
-          "l": 0.53515,
-          "c": 0.53517,
+          "time_jst": "2026-12-31 03:15",
+          "o": 0.5352,
+          "h": 0.53527,
+          "l": 0.53505,
+          "c": 0.53526,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-31 03:00",
+          "time_jst": "2026-12-31 03:15",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -1064,24 +1028,18 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "WAIT",
+        "reasons": [
+          "04:00 [USD] FOMC Meeting Minutes（central_bank: 前30分〜後60分停止）"
+        ],
         "warnings": [],
-        "next_gated_event": {
-          "time_jst": "04:00",
-          "datetime_jst": "2026-12-31T04:00:00+09:00",
-          "currency": "USD",
-          "impact": "High",
-          "event": "FOMC Meeting Minutes",
-          "stop_from_jst": "03:30",
-          "stop_until_jst": "05:00"
-        }
+        "next_gated_event": null
       }
     },
     "AUDNZD": {
-      "price": 1.20936,
-      "price_time_jst": "2026-12-31 03:20",
-      "bar_age_min": 0,
+      "price": 1.20939,
+      "price_time_jst": "2026-12-31 03:30",
+      "bar_age_min": 1,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-30 07:00",
@@ -1130,17 +1088,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-31 03:00",
-          "o": 1.20932,
-          "h": 1.20958,
-          "l": 1.20916,
-          "c": 1.20937,
+          "time_jst": "2026-12-31 03:15",
+          "o": 1.2093,
+          "h": 1.20945,
+          "l": 1.2092,
+          "c": 1.20925,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-31 03:00",
+          "time_jst": "2026-12-31 03:15",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -1151,8 +1109,8 @@
           "time_jst": "2026-12-31 01:45"
         },
         "swing_low": {
-          "price": 1.20814,
-          "time_jst": "2026-12-31 00:45"
+          "price": 1.20905,
+          "time_jst": "2026-12-31 02:45"
         }
       },
       "h1": {
@@ -1190,9 +1148,9 @@
       }
     },
     "XAUUSD": {
-      "price": 3521.29,
-      "price_time_jst": "2026-12-31 03:20",
-      "bar_age_min": 0,
+      "price": 3522.28,
+      "price_time_jst": "2026-12-31 03:30",
+      "bar_age_min": 1,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-30 07:00",
@@ -1241,17 +1199,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-31 03:00",
-          "o": 3515.63,
-          "h": 3520.63,
-          "l": 3514.98,
-          "c": 3519.09,
+          "time_jst": "2026-12-31 03:15",
+          "o": 3519.55,
+          "h": 3522.75,
+          "l": 3518.5,
+          "c": 3522.4,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-31 03:00",
+          "time_jst": "2026-12-31 03:15",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -1262,8 +1220,8 @@
           "time_jst": "2026-12-31 00:00"
         },
         "swing_low": {
-          "price": 3522.37,
-          "time_jst": "2026-12-31 01:15"
+          "price": 3513.83,
+          "time_jst": "2026-12-31 02:45"
         }
       },
       "h1": {
@@ -1294,24 +1252,18 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "WAIT",
+        "reasons": [
+          "04:00 [USD] FOMC Meeting Minutes（central_bank: 前30分〜後60分停止）"
+        ],
         "warnings": [],
-        "next_gated_event": {
-          "time_jst": "04:00",
-          "datetime_jst": "2026-12-31T04:00:00+09:00",
-          "currency": "USD",
-          "impact": "High",
-          "event": "FOMC Meeting Minutes",
-          "stop_from_jst": "03:30",
-          "stop_until_jst": "05:00"
-        }
+        "next_gated_event": null
       }
     },
     "USOIL": {
-      "price": 76.77,
-      "price_time_jst": "2026-12-31 03:20",
-      "bar_age_min": 0,
+      "price": 76.68,
+      "price_time_jst": "2026-12-31 03:30",
+      "bar_age_min": 1,
       "data_status": "OK",
       "today": {
         "session_start_jst": "2026-12-30 07:00",
@@ -1360,17 +1312,17 @@
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2026-12-31 03:00",
-          "o": 77.08,
-          "h": 77.11,
-          "l": 76.81,
-          "c": 76.88,
+          "time_jst": "2026-12-31 03:15",
+          "o": 76.87,
+          "h": 76.9,
+          "l": 76.64,
+          "c": 76.85,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2026-12-31 03:00",
+          "time_jst": "2026-12-31 03:15",
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "missing_m5_times": [],
@@ -1413,18 +1365,12 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "WAIT",
+        "reasons": [
+          "04:00 [USD] FOMC Meeting Minutes（central_bank: 前30分〜後60分停止）"
+        ],
         "warnings": [],
-        "next_gated_event": {
-          "time_jst": "04:00",
-          "datetime_jst": "2026-12-31T04:00:00+09:00",
-          "currency": "USD",
-          "impact": "High",
-          "event": "FOMC Meeting Minutes",
-          "stop_from_jst": "03:30",
-          "stop_until_jst": "05:00"
-        }
+        "next_gated_event": null
       }
     }
   },
