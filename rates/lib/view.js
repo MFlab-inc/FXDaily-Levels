@@ -64,7 +64,7 @@ function evaluate(rates, nowMs, holidays) {
   const { date: today, min } = cal.jstParts(nowMs);
   let pending = false;
   try {
-    pending = !genErrors.length && !fr.issue && cal.isJpBusinessDay(today, holidays) &&
+    pending = !genErrors.length && !fr.issue && cal.isMofPublishDay(today, holidays) &&
       min < cfg.PENDING_UNTIL_JST_MIN && !us?.stale && !jp?.stale;
   } catch (e) { if (!(e instanceof cal.CalendarError)) throw e; }
   return { view, state: pending ? "pending" : "stale", reasons };
