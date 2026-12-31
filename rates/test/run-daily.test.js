@@ -267,9 +267,10 @@ const mofBytes = (jpDates) => {
 };
 const isUsOpen = (d) => cal.usClosure(d) === "open";
 const isJpOpen = (d) => cal.isJpBusinessDay(d, holidays);
+// jpUntil・usUntil: 財務省が公表済みの最新の値の日付（既定は年末まで全部）
 // csv2027: 2027年のCSVの本文（既定は空本文のHTTP 200＝旧取得先の年初）。status2027 に 404 を入れると、
 // 2027年のCSV・XMLがまだ無い（新しい取得先の年初で起こりうる）
-function yearEndServer({ csv2027 = "", status2027 = 200 } = {}) {
+function yearEndServer({ csv2027 = "", status2027 = 200, jpUntil = "2026-12-30", usUntil = "2026-12-31" } = {}) {
   const calls = [];
   const fetchImpl = async (url) => {
     calls.push(url);
@@ -277,10 +278,10 @@ function yearEndServer({ csv2027 = "", status2027 = 200 } = {}) {
       if (status2027 !== 200) return new Response("<html>404</html>", { status: status2027 });
       if (H.isUsCsvUrl(url)) return new Response(csv2027, { status: 200 });                        // 2027年：行が無く、本文が空
     }
-    if (H.isUsCsvUrl(url)) return new Response(usCsv(days("2026-01-02", "2026-12-31", isUsOpen)), { status: 200 });
+    if (H.isUsCsvUrl(url)) return new Response(usCsv(days("2026-01-02", usUntil, isUsOpen)), { status: 200 });
     if (H.isUsXmlUrl(url)) return new Response("", { status: 200 });                                // XMLも空（照合は未実施になる）
     if (url.includes("jgbcm_all.csv")) return new Response("", { status: 500 });
-    if (url.includes("jgbcm.csv")) return new Response(mofBytes(days("2026-12-01", "2026-12-30", isJpOpen)), { status: 200 });
+    if (url.includes("jgbcm.csv")) return new Response(mofBytes(days("2026-12-01", jpUntil, isJpOpen)), { status: 200 });
     if (url.includes("syukujitsu.csv")) return new Response(fs.readFileSync(path.join(H.ROOT, "jp-holidays.csv")), { status: 200 });
     return new Response("", { status: 404 });
   };
@@ -330,6 +331,54 @@ test("年初：2027年のCSV・XMLがまだ無く404でも（米東部の1月）
   assert.ok(srv.calls.some((u) => u.endsWith("rates-2027.csv")) && srv.calls.some((u) => u.endsWith("rates-2026.csv")));
   assert.ok(logs.some((m) => /2027年のCSVがまだありません（HTTP 404。年初のため、前の年で続けます）/.test(m)), logs.join("\n"));
   assert.ok(!logs.some((m) => m.startsWith("::warning")), "年初の404はCSVの失敗として数えない");
+});
+
+// ---- 財務省の年末年始の休み（12/29〜1/3）は日2年の公表がない（2027-01-01 に反映。SPEC 5-1・10節）----
+// 公表のある日（isMofPublishDay）が使われる3か所を、それぞれ固定する：--if-stale の公表前スキップ（run-daily.js）、
+// 取得後の status の pending 判定（run-daily.js の pendingWindow）、保存済みの見直しの pending 判定（view.js）。
+// どれも、公表のない 12/29・12/30（営業日）に、日本の営業日の規則（旧）へ戻すと挙動が変わる。
+test("--if-stale の公表前スキップ：公表のある日（12/28・1/4）の 9:39 はスキップ。公表のない営業日（12/29・12/30）の 9:39 は取りに行く", async () => {
+  const calls = async (when) => { const srv = yearEndServer({ jpUntil: "2026-12-23" }); await go(tmp(), srv, when, ["--if-stale"]); return srv.calls.length; };
+  assert.equal(await calls("2026-12-28 09:39"), 0);   // 12/28 は公表日。9:40 前はスキップ
+  assert.ok(await calls("2026-12-29 09:39") > 0);     // 12/29 は営業日だが公表がない。9:40 前でも、古ければ取りに行く
+  assert.ok(await calls("2026-12-30 09:39") > 0);
+  assert.equal(await calls("2027-01-04 09:39"), 0);   // 1/4 は公表日。9:40 前はスキップ
+  assert.ok(await calls("2027-01-04 09:40") > 0);     // 9:40 から取る
+});
+
+test("公表のない営業日（12/29）は公表待ち（pending）の猶予がない：日2年が12/23のままなら、10:00でも partial・--check-fresh は1。公表日の 1/4 は 10:00 まで pending", async () => {
+  // 12/29 10:00：期待は 12/25（12/28 の公表分。米国は 12/25 が休場なので、金利差を作れる最新日は 12/24）。日2年が 12/23 までなら、12/28 の公表から古いまま
+  let dir = tmp();
+  await go(dir, yearEndServer({ jpUntil: "2026-12-23" }), "2026-12-29 10:00");
+  let r = readRates(dir);
+  assert.equal(r.jp2y.date, "2026-12-23");
+  assert.equal(r.generation.status, "partial");
+  assert.equal(await go(dir, yearEndServer(), "2026-12-29 10:00", ["--check-fresh"]), 1);
+  // 1/4 10:00：期待は 12/30（この朝の公表分）。まだ 12/25 なら、公表待ち（10:30 まで）
+  dir = tmp();
+  await go(dir, yearEndServer({ jpUntil: "2026-12-25" }), "2027-01-04 10:00");
+  r = readRates(dir);
+  assert.equal(r.jp2y.date, "2026-12-25");
+  assert.equal(r.generation.status, "pending");
+  assert.equal(await go(dir, yearEndServer(), "2027-01-04 10:00", ["--check-fresh"]), 0);
+  assert.equal(await go(dir, yearEndServer(), "2027-01-04 10:40", ["--check-fresh"]), 1);
+});
+
+test("休み中（12/29〜1/3）：日2年が 12/25（12/28 の公表分）のままでも古くない。--check-fresh は0、--if-stale は取りに行かない。1/4 の 9:40 から古い", async () => {
+  const dir = tmp();
+  await go(dir, yearEndServer({ jpUntil: "2026-12-25", usUntil: "2026-12-30" }), "2026-12-29 10:00");
+  const r0 = readRates(dir);
+  assert.equal(r0.jp2y.date, "2026-12-25");
+  assert.equal(r0.generation.status, "ok");
+  for (const t of ["2026-12-29 10:35", "2026-12-30 10:35", "2026-12-31 12:00", "2027-01-01 02:00", "2027-01-03 12:00", "2027-01-04 09:39"]) {
+    assert.equal(await go(dir, yearEndServer(), t, ["--check-fresh"]), 0, t);
+    const srv = yearEndServer();
+    assert.equal(await go(dir, srv, t, ["--if-stale"]), 0, t);
+    assert.equal(srv.calls.length, 0, `${t}: 外部へは接続しない`);
+  }
+  const srv = yearEndServer();
+  assert.equal(await go(dir, srv, "2027-01-04 09:40", ["--if-stale"]), 0);
+  assert.ok(srv.calls.length > 0, "1/4 9:40 から取りに行く（期待が 12/30 に進む）");
 });
 
 test("12月：翌年のファイルは取りに行かない。今年のファイルが404なら（1月以外）、年初の扱いにせずXMLへ", async () => {

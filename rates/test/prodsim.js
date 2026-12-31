@@ -46,7 +46,7 @@ async function simulate({ uncertainOpen = true, from, to }) {
   // D日の値の公表は、次の「財務省の公表のある日」（営業日から年末年始の休み 12/29〜1/3 を除く）の 9:30
   const nextJp = (d) => {
     let x = addDays(d, 1);
-    try { while (!cal.isMofPublishDay(x, holidays)) x = addDays(x, 1); } catch { return "2099-01-01"; }
+    try { while (!cal.isMofPublishDay(x, holidays)) x = addDays(x, 1); } catch (e) { if (!(e instanceof cal.CalendarError)) throw e; return "2099-01-01"; }
     return x;
   };
   const US = [], JP = [];
