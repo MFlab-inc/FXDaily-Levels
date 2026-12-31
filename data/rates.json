@@ -1,6 +1,6 @@
 {
   "schema": "fxdaily-levels/rates/v1",
-  "as_of": "2026-12-31T14:06:14+09:00",
+  "as_of": "2027-01-01T00:06:09+09:00",
   "timezone": "Asia/Tokyo",
   "us2y": {
     "date": "2026-12-30",
@@ -13,7 +13,7 @@
       "compared": 249,
       "mismatches": []
     },
-    "fetched_at": "2026-12-31T14:06:14+09:00",
+    "fetched_at": "2027-01-01T00:06:09+09:00",
     "stale": false,
     "expected_date": "2026-12-30",
     "required_date": "2026-12-29",
@@ -27,7 +27,7 @@
     "source_url": "https://www.mof.go.jp/jgbs/reference/interest_rate/jgbcm.csv",
     "published_hint": "翌営業日午前9時30分頃（財務省FAQ）",
     "last_modified": "Sun, 27 Dec 2026 23:30:14 GMT",
-    "fetched_at": "2026-12-31T14:06:14+09:00",
+    "fetched_at": "2027-01-01T00:06:09+09:00",
     "stale": false,
     "expected_date": "2026-12-29",
     "required_date": "2026-12-29",
@@ -76,9 +76,9 @@
     "status": "partial",
     "complete": false,
     "errors": [],
-    "retry_expected": false,
-    "retry_note": "rates.yml の schedule による同日中の再試行は終わっている（JST 14時以降）。intraday.yml・daily.yml の完了のたびの再取得（workflow_run）は続きうるが、時刻は保証されない。復旧は次の自動の再取得、翌営業日の定期実行、または rates.yml の手動実行(workflow_dispatch)",
-    "run_url": "https://github.com/MFlab-inc/FXDaily-Levels/actions/runs/52905995127"
+    "retry_expected": true,
+    "retry_note": "同日中に rates.yml の再試行が残っている（schedule は JST 14時頃まで。intraday.yml・daily.yml の完了のたびの起動もある）。次の実行で自動的に再取得される",
+    "run_url": "https://github.com/MFlab-inc/FXDaily-Levels/actions/runs/52987326801"
   },
   "calendar_source": "cao_live+bundled",
   "citations": {
