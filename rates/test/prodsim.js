@@ -5,7 +5,7 @@
  *
  *   起動の時刻（UTC）：Intraday Snapshot は月〜金の毎時 :02・:17・:32・:47 と、日曜 21〜23時の同じ分（フィードを作る）。
  *   rates.yml（--if-stale）は、その3分後（workflow_run）と、月〜金の 00:40・00:55・01:00〜04:45 の15分ごと（schedule）。
- *   公表の時刻：米の D 日の値は米東部 18:00、日の D 日の値は次の日本の営業日の 9:30。
+ *   公表の時刻：米の D 日の値は米東部 18:00、日の D 日の値は次の『財務省の公表のある日』（日本の営業日から年末年始の休み 12/29〜1/3 を除く）の 9:30。
  *   外部への接続は、合成した米財務省CSV（年ごと）・財務省CSV（当月・全期間）・内閣府の祝日CSVを返す差し替えの fetch。
  *   米財務省のXMLは404（照合は未実施。判定は止めない）。
  *
@@ -43,9 +43,10 @@ const fmt = (t) => new Date(t + 9 * 3600000).toISOString().slice(0, 16).replace(
 
 async function simulate({ uncertainOpen = true, from, to }) {
   const holidays = H.holidays();
+  // D日の値の公表は、次の「財務省の公表のある日」（営業日から年末年始の休み 12/29〜1/3 を除く）の 9:30
   const nextJp = (d) => {
     let x = addDays(d, 1);
-    try { while (!cal.isJpBusinessDay(x, holidays)) x = addDays(x, 1); } catch { return "2099-01-01"; }
+    try { while (!cal.isMofPublishDay(x, holidays)) x = addDays(x, 1); } catch (e) { if (!(e instanceof cal.CalendarError)) throw e; return "2099-01-01"; }
     return x;
   };
   const US = [], JP = [];

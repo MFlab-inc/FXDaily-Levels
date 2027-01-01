@@ -179,9 +179,9 @@ async function run({
   const { date: today, min } = cal.jstParts(nowMs);
   const bundled = loadBundledHolidays();
   if (ifStale) {
-    // 日2年の公表（翌営業日の午前9時30分頃）の前は、取りに行かない
+    // 日2年の公表（翌営業日の午前9時30分頃）の前は、取りに行かない（財務省の年末年始の休み〔12/29〜1/3〕は公表が無いので対象外）
     try {
-      if (cal.isJpBusinessDay(today, bundled) && min < cfg.JP_READY_JST_MIN) {
+      if (cal.isMofPublishDay(today, bundled) && min < cfg.JP_READY_JST_MIN) {
         log("公表前（日本の営業日の9:40より前）のためスキップ。外部へは接続していません");
         return 0;
       }
@@ -206,7 +206,7 @@ async function run({
 
   const snap = buildSnapshot({ nowMs, holidays, prev, us, jp });
   let pendingWindow = false;
-  try { pendingWindow = cal.isJpBusinessDay(today, holidays) && min < cfg.PENDING_UNTIL_JST_MIN; } catch (e) { if (!(e instanceof cal.CalendarError)) throw e; }
+  try { pendingWindow = cal.isMofPublishDay(today, holidays) && min < cfg.PENDING_UNTIL_JST_MIN; } catch (e) { if (!(e instanceof cal.CalendarError)) throw e; }
   const status = snap.errors.length ? "partial" : snap.notFresh ? (pendingWindow ? "pending" : "partial") : "ok";
   const jstHour = Math.floor(min / 60);
   const retryExpected = status !== "ok" && jstHour < cfg.SAME_DAY_RETRY_UNTIL_JST_HOUR;

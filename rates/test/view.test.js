@@ -155,3 +155,20 @@ test("フィードの区画（stale）：stale の印を出す", () => {
   assert.match(text, /日2年: 1\.930%.*［stale：取得に失敗したため前回の値のまま］/);
   assert.match(text, /判定: 判定できません/);
 });
+
+// ---- 財務省の年末年始の休み（12/29〜1/3）：公表のない営業日（12/29・12/30）には、公表待ち（pending）の猶予がない ----
+// stored() は 10/7 10:00 に取った健全な rates.json（米・日とも 10/6）。日2年を 2026-12-23（期待 12/25 より古い）に差し替えて見直す。
+function storedYearEnd() {
+  const r = stored();
+  r.jp2y = { ...r.jp2y, date: "2026-12-23" };
+  r.us2y = { ...r.us2y, date: "2026-12-30" };
+  r.generation = { ...r.generation, errors: [] };
+  return r;
+}
+test("見直し：公表のない営業日（12/29・12/30）は 10:00 でも古ければ stale。公表日の 1/4 の 10:00 は pending（10:30まで）", () => {
+  const ev = (s) => view.evaluate(storedYearEnd(), H.jst(s), holidays).state;
+  assert.equal(ev("2026-12-29 10:00"), "stale");   // 期待 12/25。公表待ちの猶予は公表日だけ
+  assert.equal(ev("2026-12-30 10:00"), "stale");
+  assert.equal(ev("2027-01-04 10:00"), "pending"); // 期待 12/30。この朝の公表待ち
+  assert.equal(ev("2027-01-04 10:40"), "stale");
+});

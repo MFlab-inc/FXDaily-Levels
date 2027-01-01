@@ -4,6 +4,9 @@
  * 営業日と「最新のはずの日付」（SPEC 5節）。
  *   日本：土日・国民の祝日（内閣府CSV）・12/31・1/1〜1/3 は債券市場の営業日でない。財務省の日2年は
  *         2023-01〜2026-10 の全行がこの規則と一致する（試験で確認）。
+ *         ただし財務省（官庁）は年末年始の休み（12/29〜1/3）に国債金利情報を更新しない。債券市場は 12/29・12/30 も開いている
+ *         （その日の値はある）が、その値は年明けの最初の開庁日（1/4 など）にまとめて公表される。そのため『公表のある日』
+ *         （isMofPublishDay）を、値の日付の営業日（isJpBusinessDay）とは別に持つ（推定。2026-12-29〜2027-01-01 に CSV の Last-Modified が動かなかった実績から読んだ。公式の告知は未確認。SPEC 5-1・10節）。
  *   米国：連邦の祝日などは規則で決められるが、聖金曜と、土曜の祝日の振替の金曜は、年によって
  *         開いたり閉じたりする（2023-04-07・2023-11-10・2026-04-03は開、2024-03-29・2025-04-18は閉）。
  *         この2種類は「不確か」とし、行が出ないまま一定時間が過ぎたら休場だったと見なす。
@@ -40,6 +43,21 @@ function prevJpBusinessDay(date, holidays) {
   throw new CalendarError(`${date} より前の日本の営業日が見つかりません`);
 }
 
+// 財務省が国債金利情報を更新する日（官庁の開庁日の営業日）。日本の営業日から、官庁の年末年始の休み（12/29〜1/3）を除く。
+// 12/31・1/1〜1/3 は営業日でないので、結局 12/29・12/30 だけが営業日なのに公表のない日。
+// 2026-12-29〜2027-01-01 に、CSV の Last-Modified が 12/28 08:30 JST のまま動かなかった実績からの推定（財務省の公式な告知は未確認）。
+function isMofPublishDay(date, holidays) {
+  if (!isJpBusinessDay(date, holidays)) return false;
+  const md = date.slice(5);
+  return !(md === "12-29" || md === "12-30");
+}
+
+function prevMofPublishDay(date, holidays) {
+  let d = addDays(date, -1);
+  for (let i = 0; i < 20; i++, d = addDays(d, -1)) if (isMofPublishDay(d, holidays)) return d;
+  throw new CalendarError(`${date} より前の財務省の公表のある日が見つかりません`);
+}
+
 // 日本時間の（日付, 0時からの分）
 function jstParts(nowMs) {
   const t = new Date(nowMs + 9 * HR);
@@ -47,10 +65,12 @@ function jstParts(nowMs) {
 }
 
 // 日2年が「最新のはず」の日付。D日の値は、次の営業日の午前9時30分頃に公表される（財務省FAQ）。
-// ＝ いま公表済みの営業日（今日が営業日で公表済みの時刻なら今日、そうでなければ直前の営業日）の、1つ前の営業日。
+// ＝ いま公表済みの公表日（今日が公表のある日で公表済みの時刻なら今日、そうでなければ直前の公表のある日）の、1つ前の営業日。
+// 公表のある日は、営業日から財務省の年末年始の休み（12/29〜1/3）を除いた日（isMofPublishDay）。
+// 例：12/28（月）の朝に 12/25 分まで出て、12/29〜1/3 は公表がなく、1/4（月）9:30 に 12/30 分まで（12/28・12/29・12/30）まとめて出る。
 function expectedJpLatest(nowMs, holidays, readyMin) {
   const { date: today, min } = jstParts(nowMs);
-  const published = isJpBusinessDay(today, holidays) && min >= readyMin ? today : prevJpBusinessDay(today, holidays);
+  const published = isMofPublishDay(today, holidays) && min >= readyMin ? today : prevMofPublishDay(today, holidays);
   return prevJpBusinessDay(published, holidays);
 }
 
@@ -150,6 +170,6 @@ function missingBusinessDays(dates, isOpen) {
 }
 
 module.exports = {
-  CalendarError, isJpBusinessDay, prevJpBusinessDay, jstParts, expectedJpLatest, assertJpCovered,
+  CalendarError, isJpBusinessDay, prevJpBusinessDay, isMofPublishDay, prevMofPublishDay, jstParts, expectedJpLatest, assertJpCovered,
   usClosure, expectedUsLatest, missingBusinessDays, easterSunday,
 };
