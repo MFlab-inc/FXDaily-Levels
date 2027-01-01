@@ -1,5 +1,5 @@
 {
-  "as_of": "2027-01-02T06:21:04+09:00",
+  "as_of": "2027-01-02T07:21:28+09:00",
   "timezone": "Asia/Tokyo",
   "note": "事実データと機械判定のみ。売買推奨は含まない。gateはイベント時間ルール(config/daytrade-rules.json)による判定。",
   "rules_summary": {
@@ -24,14 +24,14 @@
   },
   "pairs": {
     "USDJPY": {
-      "price": 162.85,
-      "price_time_jst": "2027-01-02 06:15",
-      "bar_age_min": 1,
-      "data_status": "OK",
+      "price": 162.57,
+      "price_time_jst": "2027-01-02 06:55",
+      "bar_age_min": 21,
+      "data_status": "STALE",
       "today": {
-        "session_start_jst": "2027-01-01 07:00",
-        "high": 163.357,
-        "low": 162.322
+        "session_start_jst": "2027-01-02 07:00",
+        "high": null,
+        "low": null
       },
       "sessions_today": {
         "tokyo": {
@@ -67,33 +67,37 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "date": "12-31",
-          "high": 162.997,
-          "low": 162.565,
+          "date": "01-01",
+          "high": 163.242,
+          "low": 162.552,
           "window_jst": "22:00-07:00"
         }
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2027-01-02 06:00",
-          "o": 162.976,
-          "h": 163.242,
-          "l": 162.781,
-          "c": 162.884,
+          "time_jst": "2027-01-02 06:45",
+          "o": 162.74,
+          "h": 162.855,
+          "l": 162.552,
+          "c": 162.57,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 06:00",
-          "source_m5_count": 3,
+          "time_jst": "2027-01-02 07:00",
+          "source_m5_count": 0,
           "expected_m5_count": 3,
-          "missing_m5_times": [],
-          "complete": true
+          "missing_m5_times": [
+            "2027-01-02 07:00",
+            "2027-01-02 07:05",
+            "2027-01-02 07:10"
+          ],
+          "complete": false
         },
         "swing_high": {
-          "price": 163.075,
-          "time_jst": "2027-01-02 04:45"
+          "price": 163.242,
+          "time_jst": "2027-01-02 06:00"
         },
         "swing_low": {
           "price": 162.916,
@@ -102,17 +106,17 @@
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2027-01-02 05:00",
+          "time_jst": "2027-01-02 06:00",
           "o": 162.976,
-          "h": 163.005,
-          "l": 162.955,
-          "c": 162.976,
+          "h": 163.242,
+          "l": 162.552,
+          "c": 162.57,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 05:00",
+          "time_jst": "2027-01-02 06:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -128,21 +132,23 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "NO_DATA",
+        "reasons": [
+          "データ鮮度21分（閾値20分超）"
+        ],
         "warnings": [],
         "next_gated_event": null
       }
     },
     "EURUSD": {
-      "price": 1.05502,
-      "price_time_jst": "2027-01-02 06:15",
-      "bar_age_min": 1,
-      "data_status": "OK",
+      "price": 1.05454,
+      "price_time_jst": "2027-01-02 06:55",
+      "bar_age_min": 21,
+      "data_status": "STALE",
       "today": {
-        "session_start_jst": "2027-01-01 07:00",
-        "high": 1.05521,
-        "low": 1.05296
+        "session_start_jst": "2027-01-02 07:00",
+        "high": null,
+        "low": null
       },
       "sessions_today": {
         "tokyo": {
@@ -178,52 +184,56 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "date": "12-31",
-          "high": 1.05891,
-          "low": 1.05374,
+          "date": "01-01",
+          "high": 1.05743,
+          "low": 1.05296,
           "window_jst": "22:00-07:00"
         }
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2027-01-02 06:00",
-          "o": 1.05412,
-          "h": 1.05496,
-          "l": 1.05296,
-          "c": 1.05416,
+          "time_jst": "2027-01-02 06:45",
+          "o": 1.05523,
+          "h": 1.05743,
+          "l": 1.05373,
+          "c": 1.05454,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 06:00",
-          "source_m5_count": 3,
+          "time_jst": "2027-01-02 07:00",
+          "source_m5_count": 0,
           "expected_m5_count": 3,
-          "missing_m5_times": [],
-          "complete": true
+          "missing_m5_times": [
+            "2027-01-02 07:00",
+            "2027-01-02 07:05",
+            "2027-01-02 07:10"
+          ],
+          "complete": false
         },
         "swing_high": {
           "price": 1.05437,
           "time_jst": "2027-01-02 04:30"
         },
         "swing_low": {
-          "price": 1.0537,
-          "time_jst": "2027-01-02 04:30"
+          "price": 1.05296,
+          "time_jst": "2027-01-02 06:00"
         }
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2027-01-02 05:00",
-          "o": 1.05419,
-          "h": 1.05426,
-          "l": 1.05397,
-          "c": 1.05416,
+          "time_jst": "2027-01-02 06:00",
+          "o": 1.05412,
+          "h": 1.05743,
+          "l": 1.05296,
+          "c": 1.05454,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 05:00",
+          "time_jst": "2027-01-02 06:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -239,21 +249,23 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "NO_DATA",
+        "reasons": [
+          "データ鮮度21分（閾値20分超）"
+        ],
         "warnings": [],
         "next_gated_event": null
       }
     },
     "GBPUSD": {
-      "price": 1.26863,
-      "price_time_jst": "2027-01-02 06:15",
-      "bar_age_min": 1,
-      "data_status": "OK",
+      "price": 1.27651,
+      "price_time_jst": "2027-01-02 06:55",
+      "bar_age_min": 21,
+      "data_status": "STALE",
       "today": {
-        "session_start_jst": "2027-01-01 07:00",
-        "high": 1.26886,
-        "low": 1.26588
+        "session_start_jst": "2027-01-02 07:00",
+        "high": null,
+        "low": null
       },
       "sessions_today": {
         "tokyo": {
@@ -289,52 +301,56 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "date": "12-31",
-          "high": 1.27174,
-          "low": 1.26663,
+          "date": "01-01",
+          "high": 1.27916,
+          "low": 1.26588,
           "window_jst": "22:00-07:00"
         }
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2027-01-02 06:00",
-          "o": 1.26696,
-          "h": 1.26849,
-          "l": 1.26624,
-          "c": 1.26725,
+          "time_jst": "2027-01-02 06:45",
+          "o": 1.27702,
+          "h": 1.27916,
+          "l": 1.27423,
+          "c": 1.27651,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 06:00",
-          "source_m5_count": 3,
+          "time_jst": "2027-01-02 07:00",
+          "source_m5_count": 0,
           "expected_m5_count": 3,
-          "missing_m5_times": [],
-          "complete": true
+          "missing_m5_times": [
+            "2027-01-02 07:00",
+            "2027-01-02 07:05",
+            "2027-01-02 07:10"
+          ],
+          "complete": false
         },
         "swing_high": {
           "price": 1.26757,
           "time_jst": "2027-01-02 04:00"
         },
         "swing_low": {
-          "price": 1.26588,
-          "time_jst": "2027-01-02 04:45"
+          "price": 1.26624,
+          "time_jst": "2027-01-02 06:00"
         }
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2027-01-02 05:00",
-          "o": 1.26682,
-          "h": 1.26748,
-          "l": 1.26634,
-          "c": 1.26707,
+          "time_jst": "2027-01-02 06:00",
+          "o": 1.26696,
+          "h": 1.27916,
+          "l": 1.26624,
+          "c": 1.27651,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 05:00",
+          "time_jst": "2027-01-02 06:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -345,26 +361,28 @@
           "time_jst": "2027-01-02 01:00"
         },
         "swing_low": {
-          "price": 1.26595,
-          "time_jst": "2027-01-02 01:00"
+          "price": 1.26588,
+          "time_jst": "2027-01-02 04:00"
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "NO_DATA",
+        "reasons": [
+          "データ鮮度21分（閾値20分超）"
+        ],
         "warnings": [],
         "next_gated_event": null
       }
     },
     "EURJPY": {
-      "price": 171.848,
-      "price_time_jst": "2027-01-02 06:15",
-      "bar_age_min": 1,
-      "data_status": "OK",
+      "price": 171.47,
+      "price_time_jst": "2027-01-02 06:55",
+      "bar_age_min": 21,
+      "data_status": "STALE",
       "today": {
-        "session_start_jst": "2027-01-01 07:00",
-        "high": 172.167,
-        "low": 171.148
+        "session_start_jst": "2027-01-02 07:00",
+        "high": null,
+        "low": null
       },
       "sessions_today": {
         "tokyo": {
@@ -400,33 +418,37 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "date": "12-31",
-          "high": 172.266,
-          "low": 171.686,
+          "date": "01-01",
+          "high": 172.167,
+          "low": 171.308,
           "window_jst": "22:00-07:00"
         }
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2027-01-02 06:00",
-          "o": 171.795,
-          "h": 172.167,
-          "l": 171.539,
-          "c": 171.715,
+          "time_jst": "2027-01-02 06:45",
+          "o": 171.712,
+          "h": 172.011,
+          "l": 171.308,
+          "c": 171.47,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 06:00",
-          "source_m5_count": 3,
+          "time_jst": "2027-01-02 07:00",
+          "source_m5_count": 0,
           "expected_m5_count": 3,
-          "missing_m5_times": [],
-          "complete": true
+          "missing_m5_times": [
+            "2027-01-02 07:00",
+            "2027-01-02 07:05",
+            "2027-01-02 07:10"
+          ],
+          "complete": false
         },
         "swing_high": {
-          "price": 171.922,
-          "time_jst": "2027-01-02 04:30"
+          "price": 172.167,
+          "time_jst": "2027-01-02 06:00"
         },
         "swing_low": {
           "price": 171.744,
@@ -435,17 +457,17 @@
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2027-01-02 05:00",
-          "o": 171.807,
-          "h": 171.845,
-          "l": 171.778,
-          "c": 171.801,
+          "time_jst": "2027-01-02 06:00",
+          "o": 171.795,
+          "h": 172.167,
+          "l": 171.308,
+          "c": 171.47,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 05:00",
+          "time_jst": "2027-01-02 06:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -461,21 +483,23 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "NO_DATA",
+        "reasons": [
+          "データ鮮度21分（閾値20分超）"
+        ],
         "warnings": [],
         "next_gated_event": null
       }
     },
     "AUDUSD": {
-      "price": 0.64748,
-      "price_time_jst": "2027-01-02 06:15",
-      "bar_age_min": 1,
-      "data_status": "OK",
+      "price": 0.64809,
+      "price_time_jst": "2027-01-02 06:55",
+      "bar_age_min": 21,
+      "data_status": "STALE",
       "today": {
-        "session_start_jst": "2027-01-01 07:00",
-        "high": 0.64813,
-        "low": 0.64664
+        "session_start_jst": "2027-01-02 07:00",
+        "high": null,
+        "low": null
       },
       "sessions_today": {
         "tokyo": {
@@ -511,29 +535,33 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "date": "12-31",
-          "high": 0.64985,
-          "low": 0.64694,
+          "date": "01-01",
+          "high": 0.64823,
+          "low": 0.64676,
           "window_jst": "22:00-07:00"
         }
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2027-01-02 06:00",
-          "o": 0.64713,
-          "h": 0.64762,
-          "l": 0.6471,
-          "c": 0.64748,
+          "time_jst": "2027-01-02 06:45",
+          "o": 0.64774,
+          "h": 0.64813,
+          "l": 0.64726,
+          "c": 0.64809,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 06:00",
-          "source_m5_count": 3,
+          "time_jst": "2027-01-02 07:00",
+          "source_m5_count": 0,
           "expected_m5_count": 3,
-          "missing_m5_times": [],
-          "complete": true
+          "missing_m5_times": [
+            "2027-01-02 07:00",
+            "2027-01-02 07:05",
+            "2027-01-02 07:10"
+          ],
+          "complete": false
         },
         "swing_high": {
           "price": 0.64751,
@@ -546,17 +574,17 @@
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2027-01-02 05:00",
-          "o": 0.64716,
-          "h": 0.64751,
-          "l": 0.64705,
-          "c": 0.64716,
+          "time_jst": "2027-01-02 06:00",
+          "o": 0.64713,
+          "h": 0.64823,
+          "l": 0.64709,
+          "c": 0.64809,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 05:00",
+          "time_jst": "2027-01-02 06:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -572,21 +600,23 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "NO_DATA",
+        "reasons": [
+          "データ鮮度21分（閾値20分超）"
+        ],
         "warnings": [],
         "next_gated_event": null
       }
     },
     "EURGBP": {
-      "price": 0.83112,
-      "price_time_jst": "2027-01-02 06:15",
-      "bar_age_min": 1,
-      "data_status": "OK",
+      "price": 0.82609,
+      "price_time_jst": "2027-01-02 06:55",
+      "bar_age_min": 21,
+      "data_status": "STALE",
       "today": {
-        "session_start_jst": "2027-01-01 07:00",
-        "high": 0.83296,
-        "low": 0.83042
+        "session_start_jst": "2027-01-02 07:00",
+        "high": null,
+        "low": null
       },
       "sessions_today": {
         "tokyo": {
@@ -622,29 +652,33 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "date": "12-31",
-          "high": 0.83371,
-          "low": 0.83133,
+          "date": "01-01",
+          "high": 0.83566,
+          "low": 0.82467,
           "window_jst": "22:00-07:00"
         }
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2027-01-02 06:00",
-          "o": 0.83201,
-          "h": 0.83271,
-          "l": 0.83042,
-          "c": 0.8319,
+          "time_jst": "2027-01-02 06:45",
+          "o": 0.82641,
+          "h": 0.82834,
+          "l": 0.82467,
+          "c": 0.82609,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 06:00",
-          "source_m5_count": 3,
+          "time_jst": "2027-01-02 07:00",
+          "source_m5_count": 0,
           "expected_m5_count": 3,
-          "missing_m5_times": [],
-          "complete": true
+          "missing_m5_times": [
+            "2027-01-02 07:00",
+            "2027-01-02 07:05",
+            "2027-01-02 07:10"
+          ],
+          "complete": false
         },
         "swing_high": {
           "price": 0.83263,
@@ -657,17 +691,17 @@
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2027-01-02 05:00",
-          "o": 0.83215,
-          "h": 0.83245,
-          "l": 0.83173,
-          "c": 0.83193,
+          "time_jst": "2027-01-02 06:00",
+          "o": 0.83201,
+          "h": 0.83566,
+          "l": 0.82467,
+          "c": 0.82609,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 05:00",
+          "time_jst": "2027-01-02 06:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -683,21 +717,23 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "NO_DATA",
+        "reasons": [
+          "データ鮮度21分（閾値20分超）"
+        ],
         "warnings": [],
         "next_gated_event": null
       }
     },
     "USDCAD": {
-      "price": 1.40621,
-      "price_time_jst": "2027-01-02 06:15",
-      "bar_age_min": 1,
-      "data_status": "OK",
+      "price": 1.43531,
+      "price_time_jst": "2027-01-02 06:55",
+      "bar_age_min": 21,
+      "data_status": "STALE",
       "today": {
-        "session_start_jst": "2027-01-01 07:00",
-        "high": 1.44822,
-        "low": 1.40236
+        "session_start_jst": "2027-01-02 07:00",
+        "high": null,
+        "low": null
       },
       "sessions_today": {
         "tokyo": {
@@ -733,52 +769,56 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "date": "12-31",
-          "high": 1.44714,
-          "low": 1.44207,
+          "date": "01-01",
+          "high": 1.44822,
+          "low": 1.40236,
           "window_jst": "22:00-07:00"
         }
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2027-01-02 06:00",
-          "o": 1.44662,
-          "h": 1.44822,
-          "l": 1.42433,
-          "c": 1.42964,
+          "time_jst": "2027-01-02 06:45",
+          "o": 1.42566,
+          "h": 1.43887,
+          "l": 1.42566,
+          "c": 1.43531,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 06:00",
-          "source_m5_count": 3,
+          "time_jst": "2027-01-02 07:00",
+          "source_m5_count": 0,
           "expected_m5_count": 3,
-          "missing_m5_times": [],
-          "complete": true
+          "missing_m5_times": [
+            "2027-01-02 07:00",
+            "2027-01-02 07:05",
+            "2027-01-02 07:10"
+          ],
+          "complete": false
         },
         "swing_high": {
-          "price": 1.44721,
-          "time_jst": "2027-01-02 05:00"
+          "price": 1.44822,
+          "time_jst": "2027-01-02 06:00"
         },
         "swing_low": {
-          "price": 1.44585,
-          "time_jst": "2027-01-02 05:00"
+          "price": 1.40236,
+          "time_jst": "2027-01-02 06:15"
         }
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2027-01-02 05:00",
-          "o": 1.44658,
-          "h": 1.44721,
-          "l": 1.44585,
-          "c": 1.44654,
+          "time_jst": "2027-01-02 06:00",
+          "o": 1.44662,
+          "h": 1.44822,
+          "l": 1.40236,
+          "c": 1.43531,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 05:00",
+          "time_jst": "2027-01-02 06:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -794,21 +834,23 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "NO_DATA",
+        "reasons": [
+          "データ鮮度21分（閾値20分超）"
+        ],
         "warnings": [],
         "next_gated_event": null
       }
     },
     "USDCHF": {
-      "price": 0.87252,
-      "price_time_jst": "2027-01-02 06:15",
-      "bar_age_min": 1,
-      "data_status": "OK",
+      "price": 0.87402,
+      "price_time_jst": "2027-01-02 06:55",
+      "bar_age_min": 21,
+      "data_status": "STALE",
       "today": {
-        "session_start_jst": "2027-01-01 07:00",
-        "high": 0.87568,
-        "low": 0.87207
+        "session_start_jst": "2027-01-02 07:00",
+        "high": null,
+        "low": null
       },
       "sessions_today": {
         "tokyo": {
@@ -844,52 +886,56 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "date": "12-31",
-          "high": 0.87476,
-          "low": 0.86958,
+          "date": "01-01",
+          "high": 0.87545,
+          "low": 0.87235,
           "window_jst": "22:00-07:00"
         }
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2027-01-02 06:00",
-          "o": 0.87372,
-          "h": 0.87465,
-          "l": 0.87267,
-          "c": 0.87328,
+          "time_jst": "2027-01-02 06:45",
+          "o": 0.87403,
+          "h": 0.87545,
+          "l": 0.87263,
+          "c": 0.87402,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 06:00",
-          "source_m5_count": 3,
+          "time_jst": "2027-01-02 07:00",
+          "source_m5_count": 0,
           "expected_m5_count": 3,
-          "missing_m5_times": [],
-          "complete": true
+          "missing_m5_times": [
+            "2027-01-02 07:00",
+            "2027-01-02 07:05",
+            "2027-01-02 07:10"
+          ],
+          "complete": false
         },
         "swing_high": {
           "price": 0.87472,
           "time_jst": "2027-01-02 04:30"
         },
         "swing_low": {
-          "price": 0.8729,
-          "time_jst": "2027-01-02 05:15"
+          "price": 0.87235,
+          "time_jst": "2027-01-02 06:15"
         }
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2027-01-02 05:00",
-          "o": 0.87367,
-          "h": 0.87428,
-          "l": 0.8729,
-          "c": 0.87386,
+          "time_jst": "2027-01-02 06:00",
+          "o": 0.87372,
+          "h": 0.87545,
+          "l": 0.87235,
+          "c": 0.87402,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 05:00",
+          "time_jst": "2027-01-02 06:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -905,21 +951,23 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "NO_DATA",
+        "reasons": [
+          "データ鮮度21分（閾値20分超）"
+        ],
         "warnings": [],
         "next_gated_event": null
       }
     },
     "NZDUSD": {
-      "price": 0.53184,
-      "price_time_jst": "2027-01-02 06:15",
-      "bar_age_min": 1,
-      "data_status": "OK",
+      "price": 0.53199,
+      "price_time_jst": "2027-01-02 06:55",
+      "bar_age_min": 21,
+      "data_status": "STALE",
       "today": {
-        "session_start_jst": "2027-01-01 07:00",
-        "high": 0.53237,
-        "low": 0.53146
+        "session_start_jst": "2027-01-02 07:00",
+        "high": null,
+        "low": null
       },
       "sessions_today": {
         "tokyo": {
@@ -955,33 +1003,37 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "date": "12-31",
-          "high": 0.5346,
-          "low": 0.53181,
+          "date": "01-01",
+          "high": 0.53217,
+          "low": 0.53146,
           "window_jst": "22:00-07:00"
         }
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2027-01-02 06:00",
-          "o": 0.5318,
-          "h": 0.53216,
-          "l": 0.53173,
-          "c": 0.53187,
+          "time_jst": "2027-01-02 06:45",
+          "o": 0.53179,
+          "h": 0.53206,
+          "l": 0.53176,
+          "c": 0.53199,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 06:00",
-          "source_m5_count": 3,
+          "time_jst": "2027-01-02 07:00",
+          "source_m5_count": 0,
           "expected_m5_count": 3,
-          "missing_m5_times": [],
-          "complete": true
+          "missing_m5_times": [
+            "2027-01-02 07:00",
+            "2027-01-02 07:05",
+            "2027-01-02 07:10"
+          ],
+          "complete": false
         },
         "swing_high": {
-          "price": 0.53217,
-          "time_jst": "2027-01-02 05:00"
+          "price": 0.53216,
+          "time_jst": "2027-01-02 06:00"
         },
         "swing_low": {
           "price": 0.5317,
@@ -990,17 +1042,17 @@
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2027-01-02 05:00",
-          "o": 0.53191,
-          "h": 0.53217,
+          "time_jst": "2027-01-02 06:00",
+          "o": 0.5318,
+          "h": 0.53216,
           "l": 0.53173,
-          "c": 0.53184,
+          "c": 0.53199,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 05:00",
+          "time_jst": "2027-01-02 06:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -1016,21 +1068,23 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "NO_DATA",
+        "reasons": [
+          "データ鮮度21分（閾値20分超）"
+        ],
         "warnings": [],
         "next_gated_event": null
       }
     },
     "AUDNZD": {
-      "price": 1.21742,
-      "price_time_jst": "2027-01-02 06:15",
-      "bar_age_min": 1,
-      "data_status": "OK",
+      "price": 1.21814,
+      "price_time_jst": "2027-01-02 06:55",
+      "bar_age_min": 21,
+      "data_status": "STALE",
       "today": {
-        "session_start_jst": "2027-01-01 07:00",
-        "high": 1.21874,
-        "low": 1.21541
+        "session_start_jst": "2027-01-02 07:00",
+        "high": null,
+        "low": null
       },
       "sessions_today": {
         "tokyo": {
@@ -1066,52 +1120,56 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "date": "12-31",
-          "high": 1.2177,
-          "low": 1.21385,
+          "date": "01-01",
+          "high": 1.21888,
+          "low": 1.21592,
           "window_jst": "22:00-07:00"
         }
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2027-01-02 06:00",
-          "o": 1.21686,
-          "h": 1.21782,
-          "l": 1.21635,
-          "c": 1.21747,
+          "time_jst": "2027-01-02 06:45",
+          "o": 1.21798,
+          "h": 1.21888,
+          "l": 1.21658,
+          "c": 1.21814,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 06:00",
-          "source_m5_count": 3,
+          "time_jst": "2027-01-02 07:00",
+          "source_m5_count": 0,
           "expected_m5_count": 3,
-          "missing_m5_times": [],
-          "complete": true
+          "missing_m5_times": [
+            "2027-01-02 07:00",
+            "2027-01-02 07:05",
+            "2027-01-02 07:10"
+          ],
+          "complete": false
         },
         "swing_high": {
           "price": 1.21719,
           "time_jst": "2027-01-02 05:00"
         },
         "swing_low": {
-          "price": 1.21615,
-          "time_jst": "2027-01-02 04:30"
+          "price": 1.21635,
+          "time_jst": "2027-01-02 06:00"
         }
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2027-01-02 05:00",
-          "o": 1.21666,
-          "h": 1.21719,
-          "l": 1.21656,
-          "c": 1.21691,
+          "time_jst": "2027-01-02 06:00",
+          "o": 1.21686,
+          "h": 1.21888,
+          "l": 1.21635,
+          "c": 1.21814,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 05:00",
+          "time_jst": "2027-01-02 06:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -1122,26 +1180,28 @@
           "time_jst": "2027-01-02 01:00"
         },
         "swing_low": {
-          "price": 1.21592,
-          "time_jst": "2027-01-02 01:00"
+          "price": 1.21615,
+          "time_jst": "2027-01-02 04:00"
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "NO_DATA",
+        "reasons": [
+          "データ鮮度21分（閾値20分超）"
+        ],
         "warnings": [],
         "next_gated_event": null
       }
     },
     "XAUUSD": {
       "price": 3575.87,
-      "price_time_jst": "2027-01-02 06:15",
-      "bar_age_min": 1,
-      "data_status": "OK",
+      "price_time_jst": "2027-01-02 06:55",
+      "bar_age_min": 21,
+      "data_status": "STALE",
       "today": {
-        "session_start_jst": "2027-01-01 07:00",
-        "high": 3578.42,
-        "low": 3574.6
+        "session_start_jst": "2027-01-02 07:00",
+        "high": null,
+        "low": null
       },
       "sessions_today": {
         "tokyo": {
@@ -1177,29 +1237,33 @@
           "window_jst": "17:00-02:00"
         },
         "ny": {
-          "date": "12-31",
-          "high": 3593.63,
-          "low": 3551.01,
+          "date": "01-01",
+          "high": 3578.42,
+          "low": 3574.76,
           "window_jst": "22:00-07:00"
         }
       },
       "m15": {
         "last_closed": {
-          "time_jst": "2027-01-02 06:00",
-          "o": 3575.89,
-          "h": 3576.05,
+          "time_jst": "2027-01-02 06:45",
+          "o": 3575.84,
+          "h": 3576.06,
           "l": 3575.84,
-          "c": 3575.94,
+          "c": 3575.87,
           "source_m5_count": 3,
           "expected_m5_count": 3,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 06:00",
-          "source_m5_count": 3,
+          "time_jst": "2027-01-02 07:00",
+          "source_m5_count": 0,
           "expected_m5_count": 3,
-          "missing_m5_times": [],
-          "complete": true
+          "missing_m5_times": [
+            "2027-01-02 07:00",
+            "2027-01-02 07:05",
+            "2027-01-02 07:10"
+          ],
+          "complete": false
         },
         "swing_high": {
           "price": 3576.05,
@@ -1212,17 +1276,17 @@
       },
       "h1": {
         "last_closed": {
-          "time_jst": "2027-01-02 05:00",
+          "time_jst": "2027-01-02 06:00",
           "o": 3575.89,
-          "h": 3576.05,
-          "l": 3575.84,
+          "h": 3576.35,
+          "l": 3575.26,
           "c": 3575.87,
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 05:00",
+          "time_jst": "2027-01-02 06:00",
           "source_m5_count": 12,
           "expected_m5_count": 12,
           "missing_m5_times": [],
@@ -1238,8 +1302,10 @@
         }
       },
       "gate": {
-        "state": "TRADE_OK",
-        "reasons": [],
+        "state": "NO_DATA",
+        "reasons": [
+          "データ鮮度21分（閾値20分超）"
+        ],
         "warnings": [],
         "next_gated_event": null
       }
@@ -1247,12 +1313,12 @@
     "USOIL": {
       "price": 80.9,
       "price_time_jst": "2027-01-01 14:40",
-      "bar_age_min": 936,
+      "bar_age_min": 996,
       "data_status": "STALE",
       "today": {
-        "session_start_jst": "2027-01-01 07:00",
-        "high": 80.9,
-        "low": 80.6
+        "session_start_jst": "2027-01-02 07:00",
+        "high": null,
+        "low": null
       },
       "sessions_today": {
         "tokyo": {
@@ -1306,13 +1372,13 @@
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 06:00",
+          "time_jst": "2027-01-02 07:00",
           "source_m5_count": 0,
           "expected_m5_count": 3,
           "missing_m5_times": [
-            "2027-01-02 06:00",
-            "2027-01-02 06:05",
-            "2027-01-02 06:10"
+            "2027-01-02 07:00",
+            "2027-01-02 07:05",
+            "2027-01-02 07:10"
           ],
           "complete": false
         },
@@ -1337,22 +1403,22 @@
           "complete": true
         },
         "latest_expected_bucket": {
-          "time_jst": "2027-01-02 05:00",
+          "time_jst": "2027-01-02 06:00",
           "source_m5_count": 0,
           "expected_m5_count": 12,
           "missing_m5_times": [
-            "2027-01-02 05:00",
-            "2027-01-02 05:05",
-            "2027-01-02 05:10",
-            "2027-01-02 05:15",
-            "2027-01-02 05:20",
-            "2027-01-02 05:25",
-            "2027-01-02 05:30",
-            "2027-01-02 05:35",
-            "2027-01-02 05:40",
-            "2027-01-02 05:45",
-            "2027-01-02 05:50",
-            "2027-01-02 05:55"
+            "2027-01-02 06:00",
+            "2027-01-02 06:05",
+            "2027-01-02 06:10",
+            "2027-01-02 06:15",
+            "2027-01-02 06:20",
+            "2027-01-02 06:25",
+            "2027-01-02 06:30",
+            "2027-01-02 06:35",
+            "2027-01-02 06:40",
+            "2027-01-02 06:45",
+            "2027-01-02 06:50",
+            "2027-01-02 06:55"
           ],
           "complete": false
         },
@@ -1368,7 +1434,7 @@
       "gate": {
         "state": "NO_DATA",
         "reasons": [
-          "データ鮮度936分（閾値20分超）"
+          "データ鮮度996分（閾値20分超）"
         ],
         "warnings": [],
         "next_gated_event": null
